@@ -826,3 +826,296 @@ def status_sort_key(status, intensity):
     """Classement des newsletters : par statut (STATUS_RANK), puis ets_intensity decroissante."""
     rank = config.STATUS_RANK.index(status) if status in config.STATUS_RANK else len(config.STATUS_RANK)
     return (rank, -(intensity if intensity is not None else -1))
+
+
+# ===========================================================================
+# Section : API v1 pour le front (RG55). Regles du contrat docs/api/contrat_api_front.md,
+# reprises de front/maquette/tableau-commun.js et app.js. Fonctions pures, seuils dans config.py.
+# ===========================================================================
+
+MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+RANG_VERDICT = {"urgence": 0, "go": 1, "trop_tard": 2}
+
+
+def signe_mois(valeur):
+    """Nombre signé du libellé de marge : "+" pour un positif, "−" (moins) pour un négatif, "0" sinon. Exemple : -1 donne "−1"."""
+    if valeur > 0:
+        return "+" + str(valeur)
+    if valeur < 0:
+        return "−" + str(abs(valeur))
+    return "0"
+
+
+def fenetre_et_verdict(min_mois, max_mois, cycle):
+    """
+    RG55 : verdict de temps. centre = (min + max) / 2 - cycle. go si centre > 6, urgence si centre >= 1, sinon trop_tard.
+    marge_min = min - cycle, marge_max = max - cycle. Fenêtre ou cycle absent : None (jamais 0, RG05).
+    Exemple : (8, 14, 9) donne centre 2, urgence, marge "−1 à +5 mois".
+    """
+    if min_mois is None or max_mois is None or cycle is None:
+        return None
+    centre = (min_mois + max_mois) / 2 - cycle
+    if centre > config.GO_CENTRE_MIN:
+        verdict = "go"
+    elif centre >= config.URGENCE_CENTRE_MIN:
+        verdict = "urgence"
+    else:
+        verdict = "trop_tard"
+    marge_min, marge_max = min_mois - cycle, max_mois - cycle
+    return {"verdict": verdict, "centre": centre, "marge_min": marge_min, "marge_max": marge_max,
+            "marge_libelle": signe_mois(marge_min) + " à " + signe_mois(marge_max) + " mois"}
+
+
+def score_durabilite(notes, poids, penalite=0):
+    """
+    RG04, RG55 : moyenne pondérée des notes divisée par la somme des poids, moins la pénalité, entier de 0 à 100.
+    Une note None sort du calcul (RG05). poids : liste de même longueur, par défaut les poids de config (sum de WEIGHTS).
+    Exemple : notes (78, 76, 100, 70, 72), poids (30, 20, 20, 15, 10) donnent 7630 / 95 = 80,3 donc 80.
+    """
+    if poids is None:
+        poids = list(config.DURABILITY_WEIGHTS.values())
+    paires = [(n, w) for n, w in zip(notes, poids) if n is not None]
+    if not paires:
+        return None
+    brut = sum(n * w for n, w in paires) / sum(w for _, w in paires) - (penalite or 0)
+    return int(math.floor(min(100.0, max(0.0, brut)) + 0.5))
+
+
+def classe_v1(score):
+    """RG55 : classe du contrat. 0 buzz, 40 signal_faible, 60 emergente, 75 confirmee, 90 forte_acceleration. Exemple : 62 donne emergente."""
+    if score is None:
+        return None
+    for seuil, nom in config.CLASSES_V1:
+        if score >= seuil:
+            return nom
+    return config.CLASSES_V1[-1][1]
+
+
+def lecture(score):
+    """RG55 : "Tendance validée" à partir de 75, "Tendance émergente" de 60 à 74, sinon None (absent des deux listes)."""
+    if score is None:
+        return None
+    if score >= config.SCORE_VALIDEE:
+        return "Tendance validée"
+    if score >= config.SCORE_EMERGENTE:
+        return "Tendance émergente"
+    return None
+
+
+def preuves_suffisantes(confiance):
+    """RG55 : vrai si la confiance atteint 70. Confiance inconnue : None, jamais faux par défaut (RG05)."""
+    return None if confiance is None else confiance >= config.CONFIANCE_MIN
+
+
+def verdict_affiche(score, verdict):
+    """
+    RG55 : le verdict de temps si la tendance est validée ou trop_tard, sinon None. Les émergentes n'ont pas de pastille, sauf trop tard.
+    Exemple : (68, "trop_tard") donne "trop_tard", (68, "go") donne None, (80, "go") donne "go".
+    """
+    if verdict is None:
+        return None
+    if verdict == "trop_tard" or (score is not None and score >= config.SCORE_VALIDEE):
+        return verdict
+    return None
+
+
+def rubrique_proposee(secteur, domaines, score, confiance, nb_clients_concernes):
+    """
+    RG55, contrat 6.3, A VALIDER avec Gianni. ailleurs : secteur hors des domaines du lecteur. proposer : validée, preuves suffisantes
+    et au moins un client concerné. Sinon surveiller. Exemple : yuzu food pour un lecteur beauty donne ailleurs.
+    """
+    if secteur not in domaines:
+        return "ailleurs"
+    if score is not None and score >= config.SCORE_VALIDEE and preuves_suffisantes(confiance) and nb_clients_concernes >= 1:
+        return "proposer"
+    return "surveiller"
+
+
+def dans_mon_domaine(secteur, domaines):
+    """RG55 : le secteur de la tendance est l'un des domaines du lecteur."""
+    return secteur in (domaines or [])
+
+
+def nom_court(nom):
+    """RG55 : le nom avant la première virgule. Exemple : "Hojicha, le thé vert torréfié" donne "Hojicha"."""
+    return (nom or "").split(",")[0].strip()
+
+
+def validees(tendances, domaines):
+    """
+    RG55 : tendances de score au moins 75. Tri : domaine du lecteur d'abord, puis rang du verdict (urgence 0, go 1, trop_tard 2), puis score décroissant.
+    tendances : dicts allégés (secteur, score_durabilite, temps). Exemple : une validée du domaine à 76 passe avant une autre à 90.
+    """
+    def cle(t):
+        verdict = (t.get("temps") or {}).get("verdict")
+        return (0 if t["secteur"] in domaines else 1, RANG_VERDICT.get(verdict, 3), -t["score_durabilite"])
+    return sorted((t for t in tendances if (t.get("score_durabilite") or 0) >= config.SCORE_VALIDEE), key=cle)
+
+
+def emergentes(tendances, domaines):
+    """RG55 : tendances de score 60 à 74. Tri : domaine du lecteur d'abord, puis score décroissant."""
+    gardees = [t for t in tendances if t.get("score_durabilite") is not None
+               and config.SCORE_EMERGENTE <= t["score_durabilite"] < config.SCORE_VALIDEE]
+    return sorted(gardees, key=lambda t: (0 if t["secteur"] in domaines else 1, -t["score_durabilite"]))
+
+
+def listes_tableau(tendances, domaines, principale_id=None):
+    """
+    RG55 : listes du tableau. Les trop_tard sont exclus, la tendance principale de l'édition remonte en premier si elle est validée.
+    Retourne (validees, emergentes).
+    """
+    actives = [t for t in tendances if (t.get("temps") or {}).get("verdict") != "trop_tard"]
+    vals = validees(actives, domaines)
+    vals.sort(key=lambda t: 0 if t["id"] == principale_id else 1)  # tri stable : le reste garde son ordre
+    return vals, emergentes(actives, domaines)
+
+
+def proposable(rubrique, confiance, verdict):
+    """RG55 : rubrique proposer, confiance au moins 70, verdict différent de trop_tard. Confiance absente : non proposable."""
+    return rubrique == "proposer" and confiance is not None and confiance >= config.CONFIANCE_MIN and verdict != "trop_tard"
+
+
+def rapprochements(lignes):
+    """
+    RG55 : rapprochements d'un client. lignes : dicts avec proposable (bool) et opportunity. Proposables d'abord, puis Opportunity décroissante.
+    Exemple : (proposable, 70) passe avant (non proposable, 90).
+    """
+    return sorted(lignes, key=lambda r: (0 if r["proposable"] else 1, -(r.get("opportunity") or 0)))
+
+
+def pistes(lignes):
+    """RG55 : les rapprochements proposables d'un client, dans l'ordre de rapprochements()."""
+    return [r for r in rapprochements(lignes) if r["proposable"]]
+
+
+def pistes_a_proposer(tendances, ids_portefeuille):
+    """
+    RG55 : nombre de tendances proposables qui concernent au moins un client du portefeuille.
+    tendances : dicts avec proposable et clients (liste d'identifiants rapprochés).
+    """
+    return sum(1 for t in tendances if t["proposable"] and set(t.get("clients") or []) & set(ids_portefeuille))
+
+
+def compatibilite(opp, fit):
+    """
+    RG55 : forte "Compatible" 3 barres si opp >= 70 et fit >= 65, moyenne "À étudier" 2 barres si opp >= 55 et fit >= 50, sinon faible "Peu compatible".
+    Sans les deux scores : None (état profil_a_completer). Exemple : (70, 64) donne moyenne, (54, 90) donne faible.
+    """
+    if opp is None or fit is None:
+        return None
+    if opp >= config.OPP_MIN and fit >= config.FIT_MIN:
+        return {"cle": "forte", "label": "Compatible", "n": 3}
+    if opp >= config.WATCH_OPP and fit >= config.WATCH_FIT:
+        return {"cle": "moyenne", "label": "À étudier", "n": 2}
+    return {"cle": "faible", "label": "Peu compatible", "n": 1}
+
+
+def avis(score, confiance, verdict, cycle, opp, fit):
+    """
+    RG55 : avis avant rendez-vous, gabarits de tableau-commun.js, textes produits en Python (jamais par le LLM, RG17).
+    Ordre : trop_tard (cle non, rendez-vous impossible), confiance sous 70 (moyen), aucun seuil manqué (oui), sinon moyen.
+    Seul trop_tard bloque le rendez-vous. Exemple : confiance 65 donne "Preuves insuffisantes : confiance de 65 sur 100, pour un seuil de 70."
+    """
+    emergente = ""
+    if score is not None and score < config.SCORE_VALIDEE:
+        emergente = (" Tendance émergente, pas encore validée : durabilité de " + str(score)
+                     + " sur 100, pour un seuil de " + str(config.SCORE_VALIDEE) + ".")
+    sous = []
+    if opp is not None and opp < config.OPP_MIN:
+        sous.append("Opportunity sous " + str(config.OPP_MIN))
+    if fit is not None and fit < config.FIT_MIN:
+        sous.append("Client Fit sous " + str(config.FIT_MIN))
+    if verdict == "trop_tard":
+        texte = ("Trop tard avec un cycle de " + str(cycle) + " mois : le cycle dépasse le délai estimé. "
+                 "Pas de rendez-vous sur cette tendance.")
+        return {"cle": "non", "rdv_possible": False, "texte": texte}
+    if confiance is not None and confiance < config.CONFIANCE_MIN:
+        texte = "Preuves insuffisantes : confiance de " + str(confiance) + " sur 100, pour un seuil de " + str(config.CONFIANCE_MIN) + "."
+        if sous:
+            texte += " Sous les seuils de recommandation (" + ", ".join(sous) + ")."
+        texte += " Vous pouvez tout de même la proposer, en présentant ces preuves comme à confirmer." + emergente
+        return {"cle": "moyen", "rdv_possible": True, "texte": texte}
+    if not sous:
+        return {"cle": "oui", "rdv_possible": True,
+                "texte": "Les seuils de recommandation sont atteints : une piste à proposer." + emergente}
+    return {"cle": "moyen", "rdv_possible": True,
+            "texte": "Sous les seuils de recommandation (" + ", ".join(sous) + "). Vous pouvez tout de même la proposer." + emergente}
+
+
+def suivre_trop_tard(vus, verdicts, aujourdhui):
+    """
+    RG55, contrat 6.4 : suivi trop_tard par utilisateur. vus : {tendance_id: date de passage}. verdicts : {tendance_id: verdict}.
+    Première apparition trop_tard : la date du jour est enregistrée. retiree quand aujourd'hui >= depuis + 21 jours.
+    Verdict redevenu go ou urgence : l'entrée est supprimée. Retourne (nouveaux vus, suivi {id: {depuis, retrait_le, retiree}}).
+    """
+    nouveaux, suivi = dict(vus), {}
+    for tid, verdict in verdicts.items():
+        if verdict == "trop_tard":
+            depuis = nouveaux.setdefault(tid, aujourdhui)
+            retrait = depuis + timedelta(days=config.DELAI_RETRAIT_JOURS)
+            suivi[tid] = {"depuis": depuis, "retrait_le": retrait, "retiree": aujourdhui >= retrait}
+        elif verdict is not None:
+            nouveaux.pop(tid, None)
+    return nouveaux, suivi
+
+
+def croissance_annuelle_pct(valeurs):
+    """
+    RG55, contrat 6.5 : moyenne des 12 dernières semaines contre les 12 mêmes semaines un an avant, en % arrondi.
+    None si l'historique (depuis la première valeur) fait moins de 64 semaines, ou si une moyenne manque ou vaut 0 (RG05).
+    Exemple : 12 semaines à 12,5 contre 10 un an avant donnent 25.
+    """
+    premier = next((i for i, v in enumerate(valeurs) if v is not None), None)
+    if premier is None or len(valeurs) - premier < config.CROISSANCE_MIN_SEMAINES:
+        return None
+    n = config.CROISSANCE_SEMAINES
+    recent = [v for v in valeurs[-n:] if v is not None]
+    ancien = [v for v in valeurs[-(n + 52):-52] if v is not None]
+    if not recent or not ancien or sum(ancien) == 0:
+        return None
+    return int(math.floor((sum(recent) / len(recent)) / (sum(ancien) / len(ancien)) * 100 - 100 + 0.5))
+
+
+def etiquettes_serie(debut, nb_points):
+    """
+    RG55 : étiquettes de l'axe calculées à partir de la date de début : premier point, point central, dernier point.
+    Exemple : 156 points depuis le 2023-11-27 donnent index 0 "nov. 2023", 78 "mai 2025", 155 "nov. 2026".
+    """
+    if debut is None or not nb_points:
+        return []
+    indices = sorted({0, nb_points // 2, nb_points - 1})
+    sortie = []
+    for i in indices:
+        jour = debut + timedelta(weeks=i)
+        sortie.append({"index": i, "texte": MOIS_COURTS[jour.month - 1] + " " + str(jour.year)})
+    return sortie
+
+
+def prochain_mardi(aujourdhui):
+    """RG55 : le prochain mardi strictement après aujourd'hui. Exemple : le mercredi 2026-12-02 donne 2026-12-08."""
+    return aujourdhui + timedelta(days=(1 - aujourdhui.weekday()) % 7 or 7)
+
+
+def periode_info(rythme, aujourdhui):
+    """
+    RG55 : libellé, libellé d'action et prochain briefing d'un rythme (hebdo, quinzaine, mois). Rythme inconnu : quinzaine.
+    Exemple : quinzaine au 2026-12-02 donne "de la quinzaine", "cette quinzaine", 2026-12-15.
+    """
+    cle = rythme if rythme in config.PERIODES else config.CONTEXTE_DEFAUT["rythme"]
+    p = config.PERIODES[cle]
+    return {"cle": cle, "libelle": p["libelle"], "libelle_action": p["libelle_action"],
+            "prochain_briefing": prochain_mardi(aujourdhui) + timedelta(days=p["decalage_jours"])}
+
+
+def contexte_lecteur(profil):
+    """
+    RG55 : contexte du lecteur. Sans profil : domaine fragrance, rythme quinzaine, portefeuille E, G, H.
+    L'édition est le premier domaine qui en a une. profil : dict (domaines, rythme, clients) ou None.
+    """
+    d = config.CONTEXTE_DEFAUT
+    domaines = list((profil or {}).get("domaines") or d["domaines"])
+    edition = next((x for x in domaines if x in config.EDITIONS_MAQUETTE), "fragrance")
+    rythme = (profil or {}).get("rythme") or d["rythme"]
+    clients = (profil or {}).get("clients")
+    return {"domaines": domaines, "edition": edition, "rythme": rythme if rythme in config.PERIODES else d["rythme"],
+            "portefeuille": list(clients) if clients is not None else list(d["portefeuille"])}

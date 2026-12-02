@@ -1030,3 +1030,64 @@ def synthesis(conn, kind, trend_id=None, client_id=None, market=None, allowed_cl
     outputs = [(tool, tools.execute(tool, {k: v for k, v in args.items() if v})) for tool, args in plan]
     question = "Synthese " + kind + " " + " ".join(str(x) for x in (trend_id, client_id, market) if x)
     return write_answer(question, outputs)
+
+
+# ---------------------------------------------------------------------------
+# Inspiration inattendue (RG17, RG18, RG46, RG47) : le LLM recoit des faits JSON et rend titre et texte, puis des controles de code decident
+# ---------------------------------------------------------------------------
+
+def faits_pour_llm(faits):
+    """Les seuls faits envoyes au LLM : nom de la tendance, secteurs, notes et format. Aucun chiffre, aucun lieu."""
+    return {"tendance": faits["tendance"]["nom"], "secteur_origine": faits["secteur_origine"], "secteur_cible": faits["domaine"],
+            "notes": faits["notes"], "format": faits["format"]}
+
+
+def rediger_inspiration(faits):
+    """
+    RG17, RG18 : demande au LLM local un titre et un texte a partir de faits JSON seulement. Retourne {"titre", "texte"} ou None
+    (LLM desactive, injoignable, reponse illisible). Le LLM ne produit jamais le champ avertissement (gabarit fixe).
+    """
+    prompt = ("Ecris en francais une piste creative exploratoire, au format JSON avec les cles titre et texte. Le titre fait 80 caracteres "
+              "au plus. Le texte est une seule phrase de 220 caracteres au plus qui complete 'Piste a explorer :'. Aucun chiffre, aucun pays, "
+              "aucun lieu, aucune promesse de sante ou d'efficacite. Utilise uniquement ces faits :\n"
+              + json.dumps(faits_pour_llm(faits), ensure_ascii=False))
+    brut = _call_ollama(prompt)
+    if not brut:
+        return None
+    try:
+        data = json.loads(brut)
+        titre, texte = str(data.get("titre") or "").strip(), str(data.get("texte") or "").strip()
+    except (ValueError, AttributeError):
+        return None
+    return {"titre": titre, "texte": texte} if titre and texte else None
+
+
+def controler_inspiration(texte, faits, sources):
+    """
+    RG17, RG18 : controles avant publication. Refus si : un chiffre absent des faits, un pays ou lieu absent des sources de la tendance source,
+    une allegation de sante ou d'efficacite, un titre de plus de 80 caracteres, un texte de plus de 220. sources : lieux autorises.
+    Retourne (ok, liste des raisons de refus).
+    """
+    corps = (texte.get("titre") or "") + " " + (texte.get("texte") or "")
+    raisons = []
+    autorises = set(re.findall(r"\d+", json.dumps(faits_pour_llm(faits), ensure_ascii=False)))
+    if any(n not in autorises for n in re.findall(r"\d+", corps)):
+        raisons.append("chiffre absent des faits")
+    ok_lieux = {_sans_accent(x) for x in sources or []}
+    for nom in list(config.PAYS_NOMS.values()) + [c["nom"] for c in config.CONTINENTS_V1.values()]:
+        cle = _sans_accent(nom)
+        if re.search(r"(?<![a-z])" + re.escape(cle) + r"(?![a-z])", _sans_accent(corps)) and cle not in ok_lieux:
+            raisons.append("lieu absent des sources : " + nom)
+    if any(_sans_accent(a) in _sans_accent(corps) for a in config.INSPIRATION_ALLEGATIONS):
+        raisons.append("allegation de sante ou d'efficacite")
+    if len(texte.get("titre") or "") > config.INSPIRATION_TITRE_MAX:
+        raisons.append("titre trop long")
+    if len(texte.get("texte") or "") > config.INSPIRATION_TEXTE_MAX:
+        raisons.append("texte trop long")
+    return not raisons, raisons
+
+
+def _sans_accent(texte):
+    import unicodedata
+
+    return unicodedata.normalize("NFKD", str(texte)).encode("ascii", "ignore").decode("ascii").lower()

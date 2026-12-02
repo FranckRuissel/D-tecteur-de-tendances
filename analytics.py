@@ -1446,3 +1446,43 @@ def genetic_ideas(sector, iso_week, pools, ctx, stoplist=frozenset(), forbidden_
         if len(out) >= g["top_n"]:
             break
     return out
+
+
+# ===========================================================================
+# Section : inspiration inattendue (RG46, RG47), contrat 5. Ne depend pas de scoring.py.
+# ===========================================================================
+
+def choisir_inspiration(domaine, semaine_iso, candidats):
+    """
+    RG46, RG47 : choisit une piste creative venue d'un autre secteur que le domaine du lecteur. Graine deterministe : semaine ISO et domaine
+    (idea_seed), donc le meme appel dans la meme semaine renvoie la meme idee. Utilise genetic_ideas, idea_fitness et idea_constraints_ok sans
+    les modifier. candidats : dicts id, nom, secteur, lecture, score, confiance, notes, lieux, deja filtres (autre secteur, emergente ou plus,
+    confiance au moins 50, non retiree). Retourne les faits de l'idee (jamais un score propre a l'idee) ou None.
+    """
+    import random
+
+    donnees = load_components()
+    catalogue = (donnees.get("sectors") or {}).get(config.SECTEUR_FRONT_VERS_BASE.get(domaine, domaine))
+    if not candidats or not catalogue:
+        return None
+    graine = idea_seed(semaine_iso, domaine)
+    ordre = sorted(candidats, key=lambda c: c["id"])
+    depart = random.Random(graine).randrange(len(ordre))
+    stoplist, interdits = load_stoplist(), donnees.get("forbidden_claims") or []
+    for decalage in range(len(ordre)):
+        c = ordre[(depart + decalage) % len(ordre)]
+        # Contrat 5.2 regle 3 : on croise le profil aromatique de la tendance source avec les formats du secteur cible
+        notes = [n for n in (c.get("notes") or []) if n]
+        if len(notes) < 2:
+            notes = notes + [c["nom"].lower()]
+        pools = {"components": sorted(set(notes)), "formats": catalogue["formats"], "claims": catalogue.get("claims", []),
+                 "markets": list(config.MARKETS)}
+        ctx = {"durability": {n: c["score"] for n in notes}, "pair_counts": {}, "sector_components": set(notes),
+               "term_counts": {x: config.GENETIC["cooccurrence_min"] for x in notes}}
+        for idee in genetic_ideas(domaine, semaine_iso, pools, ctx, stoplist, interdits):
+            ind = idee["individual"]
+            utilisees = [x for x in (ind["a"], ind["b"]) if x]
+            return {"domaine": domaine, "secteur_origine": c["secteur"], "tendance": {"id": c["id"], "nom": c["nom"], "secteur": c["secteur"]},
+                    "notes": utilisees, "format": ind["format"], "graine": graine, "fitness": idee["fitness"],
+                    "lieux_autorises": list(c.get("lieux") or [])}
+    return None

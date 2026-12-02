@@ -1,0 +1,90 @@
+[
+ {
+  "id": "A",
+  "nom": "Maison Clairval",
+  "type": "Boissons premium",
+  "secteur": "food",
+  "marches": [
+   "FR",
+   "BE"
+  ],
+  "importe": false
+ },
+ {
+  "id": "B",
+  "nom": "Atelier Berlingot",
+  "type": "Confiserie artisanale",
+  "secteur": "food",
+  "marches": [
+   "FR"
+  ],
+  "importe": false
+ },
+ {
+  "id": "C",
+  "nom": "Laiterie Prairial",
+  "type": "Produits laitiers",
+  "secteur": "food",
+  "marches": [
+   "FR",
+   "DE",
+   "IT"
+  ],
+  "importe": false
+ },
+ {
+  "id": "D",
+  "nom": "Sel & Sillon",
+  "type": "Snacking salé",
+  "secteur": "food",
+  "marches": [
+   "FR",
+   "ES"
+  ],
+  "importe": false
+ },
+ {
+  "id": "E",
+  "nom": "Maison Ardoise",
+  "type": "Maison de parfumerie premium",
+  "secteur": "fragrance",
+  "marches": [
+   "FR",
+   "IT"
+  ],
+  "importe": false
+ },
+ {
+  "id": "F",
+  "nom": "Aube Botanique",
+  "type": "Soin visage",
+  "secteur": "beauty",
+  "marches": [
+   "FR",
+   "DE"
+  ],
+  "importe": false
+ },
+ {
+  "id": "G",
+  "nom": "Note Libre",
+  "type": "Parfums accessibles",
+  "secteur": "fragrance",
+  "marches": [
+   "FR",
+   "ES"
+  ],
+  "importe": false
+ },
+ {
+  "id": "H",
+  "nom": "Nacre & Coton",
+  "type": "Soins corps parfumés",
+  "secteur": "fragrance",
+  "marches": [
+   "FR",
+   "DE"
+  ],
+  "importe": false
+ }
+]

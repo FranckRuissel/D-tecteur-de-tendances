@@ -10,20 +10,35 @@ Toutes les reponses sont des modeles Pydantic.
 Lancement : uvicorn api:app --host 0.0.0.0 --port 8000
 """
 
+import csv
+import io
+import json
 import logging
+import math
+import re
 import secrets
+import unicodedata
+import uuid
+import zipfile
+from collections import defaultdict
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse
+import numpy as np
+
+from fastapi import APIRouter, Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy import func, select, text
 
 import agent
+import analytics
 import collect
 import config
 import newsletter
@@ -40,6 +55,10 @@ from models import (
     AccessLog, find_api_key,
     Alert, Client, ClientMatch, ComparableCase, EtsScore, Forecast, Narrative, NewsletterIssue, Run, Subscription,
     TimingEstimate, Trend, TrendScore, TrendStatusRow, WeeklySignal,
+    # API v1 (RG55)
+    AvisInspirationIn, Compatibilite, CycleIn, CycleOut, EditionNewsletter, Enveloppe, EnveloppeListe, ImportResultat, Inspiration,
+    InspirationAvis, InspirationJournal, LuIn, Parcours, Piste, Profil, Referentiels, RendezVous, RdvIn, SanteV1, Serie, SecteurFront, Tableau,
+    TendanceAllegee, TendanceFiche, UserCycle, UserNewsletterLu, UserProfile, UserRendezVous, UserTropTard, ClientImporte, utcnow,
 )
 
 VALIDATED_CLASSES = ("Validated Trend", "Accelerating Trend")
@@ -72,6 +91,939 @@ def check_client(request, principal, client_id):
         request.state.client_id = str(client_id)[:40]
         if not principal.sees(client_id):
             raise HTTPException(status_code=403, detail="Client hors du perimetre de cette cle")
+
+
+# ===========================================================================
+# Section : API v1 pour le front (RG55). Contrat docs/api/contrat_api_front.md.
+# Les chiffres viennent de Python (RG17, RG18). Une donnee absente vaut None (RG05).
+# Toutes les routes liees a l'utilisateur filtrent sur l'utilisateur connecte (RG48).
+# ===========================================================================
+
+def _aujourdhui():
+    """Date du jour. Fonction separee pour que les tests puissent la remplacer."""
+    return datetime.now(timezone.utc).date()
+
+
+@lru_cache(maxsize=1)
+def _depot_maquette():
+    """Mode maquette : les JSON de data/seed/maquette, lus une fois (voir DONNEES_SIMULEES)."""
+    dossier = Path(config.MAQUETTE_DIR)
+    out = {}
+    for nom in ("tendances", "series", "clients", "referentiels", "inspirations", "editions"):
+        out[nom] = json.loads((dossier / (nom + ".json")).read_text(encoding="utf-8"))
+    out["simule"] = True
+    return out
+
+
+def _serie_composite(lignes):
+    """
+    Indice composite d'affichage de 0 a 100 (contrat 4.3, A VALIDER) : mediane des series par source, chacune ramenee a 0 a 100
+    par son centile 95. lignes : (source, semaine, volume). Retourne (debut, valeurs avec None sans donnee). Ne sert pas au score.
+    """
+    par_source = defaultdict(lambda: defaultdict(list))
+    for source, semaine, volume in lignes:
+        par_source[source][semaine].append(volume)
+    if not par_source:
+        return None, []
+    semaines = sorted({w for s in par_source.values() for w in s})
+    debut, nb = semaines[0], (semaines[-1] - semaines[0]).days // 7 + 1
+    normalisees = []
+    for serie in par_source.values():
+        moyennes = {w: sum(v) / len(v) for w, v in serie.items()}
+        p95 = float(np.percentile(list(moyennes.values()), 95)) or 1.0
+        normalisees.append({w: min(100.0, m / p95 * 100) for w, m in moyennes.items()})
+    valeurs = []
+    for i in range(nb):
+        jour = debut + timedelta(weeks=i)
+        vus = [n[jour] for n in normalisees if jour in n]
+        valeurs.append(round(float(np.median(vus)), 1) if vus else None)
+    return debut, valeurs
+
+
+def _libelles_confiance(inputs):
+    """Libelles de confiance prets a afficher, ecrits en Python a partir des faits de confidence_v2 (RG17)."""
+    out = []
+    if inputs.get("n_source_types") is not None:
+        out.append(str(inputs["n_source_types"]) + " types de sources sur 8")
+    if inputs.get("observation_weeks") is not None:
+        out.append(str(round(inputs["observation_weeks"] / 4.345)) + " mois d'historique")
+    if inputs.get("days_since_last") is not None:
+        out.append("mise à jour il y a " + str(int(inputs["days_since_last"])) + " jours")
+    if inputs.get("verified_cases") is not None:
+        out.append(str(inputs["verified_cases"]) + " cas comparables")
+    return out
+
+
+def _base_reelle(trend, score, timing, matchs, recit, poids):
+    """Enregistrement de base d'une tendance reelle, meme forme que data/seed/maquette/tendances.json. Champ inconnu : None ou vide."""
+    crit = (score.criteria or {}) if score else {}
+    criteres, ordre = [], 0
+    for cle, nom in CRITERES_NOMS.items():
+        ordre += 1
+        valeur = (crit.get(cle) or {}).get("value")
+        criteres.append({"ordre": ordre, "nom": nom, "poids": poids[cle], "poids_libelle": str(poids[cle]) + " %",
+                         "note": None if valeur is None else int(round(valeur * 100)),
+                         "source": (crit.get(cle) or {}).get("source"), "penalite": False})
+    penalite = int(round((crit.get("_penalite") or {}).get("value") or 0))
+    inputs = (crit.get("_confiance") or {}).get("inputs") or {}
+    conf = None if score is None or score.confidence is None else int(round(score.confidence))
+    fenetre = None
+    if timing is not None and timing.analog_delay_low is not None and timing.analog_delay_high is not None:
+        niveau = {"faible": "faible", "moyen": "moyenne", "élevé": "forte"}.get(timing.confidence_level.value)
+        fenetre = {"min": int(round(timing.analog_delay_low)), "max": int(round(timing.analog_delay_high)),
+                   "cas": timing.analog_case_count, "confiance": niveau}
+    contenu = (recit.content if recit else None) or {}
+    return {
+        "id": trend.id, "nom": trend.label, "secteur": config.SECTEUR_BASE_VERS_FRONT.get(trend.sector.value, trend.sector.value),
+        "quoi": contenu.get("what"), "pourquoi": contenu.get("why"), "phrase": contenu.get("summary"), "stade": None,
+        "origine": trend.first_seen_market, "cible": None, "profil_aromatique": list((trend.profile or {}).get("notes") or []),
+        "photo": None, "visuel_url": None, "criteres": criteres, "penalite": penalite,
+        "score_stocke": None if score is None or score.durability is None else int(round(score.durability)),
+        "confiance": {"score": conf, "seuil": config.CONFIANCE_MIN, "suffisante": scoring.preuves_suffisantes(conf),
+                      "details": {"types_sources": inputs.get("n_source_types"), "types_total": 8,
+                                  "historique_mois": None if inputs.get("observation_weeks") is None else round(inputs["observation_weeks"] / 4.345),
+                                  "maj_jours": inputs.get("days_since_last"), "cas_comparables": inputs.get("verified_cases")},
+                      "libelles": _libelles_confiance(inputs)},
+        "signaux": None, "sources": [], "fenetre": fenetre, "rubrique_stockee": None,
+        "matching": [{"client": m.client_id, "opp": None if m.opportunity_score is None else int(round(m.opportunity_score)),
+                      "fit": None if m.fit_score is None else int(round(m.fit_score)), "raisons": []} for m in matchs],
+        "simulation": {},
+    }
+
+
+def _depot_base(session):
+    """Mode base : meme forme que le depot maquette, a partir des derniers scores, timings, rapprochements et recits (RG14 : lecture seule)."""
+    version = pipeline.primary_version()
+    sub = select(func.max(TrendScore.id)).where(TrendScore.market.is_(None), TrendScore.scoring_version == version).group_by(TrendScore.trend_id)
+    scores = {s.trend_id: s for s in session.scalars(select(TrendScore).where(TrendScore.id.in_(sub)))}
+    timings = {}
+    for t in session.scalars(select(TimingEstimate).where(TimingEstimate.client_id.is_(None)).order_by(TimingEstimate.id)):
+        timings[t.trend_id] = t
+    run_id = session.scalar(select(func.max(ClientMatch.run_id)))
+    matchs = defaultdict(list)
+    for m in session.scalars(select(ClientMatch).where(ClientMatch.run_id == run_id)) if run_id else []:
+        matchs[m.trend_id].append(m)
+    recits = {}
+    for r in session.scalars(select(Narrative).where(Narrative.entity_type == "trend").order_by(Narrative.id)):
+        recits[r.entity_id] = r
+    poids = config.DURABILITY_WEIGHTS
+    tendances, series = {}, {}
+    for trend in session.scalars(select(Trend).order_by(Trend.id)):
+        tendances[trend.id] = _base_reelle(trend, scores.get(trend.id), timings.get(trend.id), matchs.get(trend.id, []), recits.get(trend.id), poids)
+        lignes = [(w.source_name, w.week, w.signal_volume) for w in session.scalars(
+            select(WeeklySignal).where(WeeklySignal.trend_id == trend.id)) if w.signal_volume is not None]
+        debut, valeurs = _serie_composite(lignes)
+        series[trend.id] = {"debut": None if debut is None else debut.isoformat(), "valeurs": valeurs}
+    clients = [{"id": c.id, "nom": c.label, "type": c.brand_positioning, "importe": c.owner_key_id is not None,
+                "secteur": config.SECTEUR_BASE_VERS_FRONT.get(c.sector.value, c.sector.value), "marches": list(c.active_markets or [])}
+               for c in session.scalars(select(Client).order_by(Client.id))]
+    ref = {"secteurs": [{"id": k, "nom": v} for k, v in config.SECTEURS_FRONT.items()], "continents": [],
+           "rythmes": [{"id": k, "libelle": v} for k, v in config.RYTHMES_LIBELLES.items()],
+           "verdicts": VERDICTS_V1, "types_sources": TYPES_SOURCES,
+           "poids_durabilite": [{"nom": CRITERES_NOMS[k], "poids": w} for k, w in poids.items()],
+           "poids_client_fit": [{"nom": k, "poids": w} for k, w in config.FIT_WEIGHTS.items()]}
+    return {"tendances": tendances, "series": {"series": series, "profil_buzz": PROFIL_BUZZ}, "clients": clients,
+            "referentiels": ref, "inspirations": [], "editions": {}, "simule": False}
+
+
+def _depot(session):
+    return _depot_maquette() if config.DONNEES_SIMULEES else _depot_base(session)
+
+
+CRITERES_NOMS = {"persistance": "Persistance dans le temps", "regularite": "Régularité de croissance", "diversite": "Diversité des sources",
+                 "diffusion": "Diffusion géographique et catégorielle", "adoption_precoce": "Adoption précoce crédible"}
+VERDICTS_V1 = [{"id": "go", "libelle": "GO", "phrase": "Le temps de créer avant le pic"},
+               {"id": "urgence", "libelle": "Urgence", "phrase": "Marge courte : lancer le brief maintenant"},
+               {"id": "trop_tard", "libelle": "Trop tard", "phrase": "Le cycle dépasse le délai estimé"}]
+TYPES_SOURCES = ["Lancements produits", "Presse professionnelle", "Retail et e-commerce", "Recherche académique", "Brevets",
+                 "Réseaux sociaux", "Institutionnel et réglementaire", "Salons professionnels"]
+# Profil type d'un buzz (un pic puis un retour au niveau de depart), constant et illustratif (contrat 4.3)
+PROFIL_BUZZ = [8.0] * 70 + [round(8 + 83.4 * math.exp(-((i - 14) ** 2) / 18), 1) for i in range(30)] + [8.0] * 56
+
+
+def _poids_de(base):
+    return [c["poids"] for c in base["criteres"] if not c["penalite"]]
+
+
+def _score_de(base):
+    """Score de durabilite entier : moyenne ponderee / somme des poids moins la penalite (RG04, RG31)."""
+    notes = [c["note"] for c in base["criteres"] if not c["penalite"]]
+    return scoring.score_durabilite(notes, _poids_de(base), base.get("penalite") or 0)
+
+
+def _criteres_contrat(base):
+    """criteres[] du contrat 4.2 : poids numerique et poids_libelle venus de la configuration, ligne de penalite en points retires."""
+    out = []
+    for c in base["criteres"]:
+        ligne = dict(c)
+        if c["penalite"]:
+            ligne["note"] = -int(base.get("penalite") or 0) if base.get("penalite") else 0
+        out.append(ligne)
+    return out
+
+
+def _sparkline(valeurs):
+    """Au plus 60 points, un sur trois, None quand la donnee est absente (RG05)."""
+    pas = max(1, math.ceil(len(valeurs) / config.SPARKLINE_MAX_POINTS))
+    return [None if v is None else round(v, 1) for v in valeurs[::pas]][:config.SPARKLINE_MAX_POINTS]
+
+
+# --- construction des reponses (fonctions pures sur les dicts du depot) ---------------------------------
+
+def _charger_contexte(session, user):
+    """Profil, cycles et rendez-vous de l'utilisateur connecte, rien d'un autre utilisateur (RG48)."""
+    row = session.get(UserProfile, user)
+    profil = None if row is None else {"prenom": row.prenom, "fonction": row.fonction, "domaines": row.domaines or [],
+                                       "continents": row.continents or [], "marches": row.marches or [], "rythme": row.rythme,
+                                       "clients": row.clients or [], "importes": row.importes or []}
+    cycles = {c.tendance_id: c.cycle_mois for c in session.scalars(select(UserCycle).where(UserCycle.user_id == user))}
+    rdvs = list(session.scalars(select(UserRendezVous).where(UserRendezVous.user_id == user).order_by(UserRendezVous.id)))
+    return {"profil": profil, "ctx": scoring.contexte_lecteur(profil), "cycles": cycles, "rdvs": rdvs,
+            "importes": list((profil or {}).get("importes") or [])}
+
+
+def _clients_visibles(depot, contexte):
+    """CRM plus clients importes par l'utilisateur seul (RG48)."""
+    return list(depot["clients"]) + list(contexte["importes"])
+
+
+def _ids_edition(depot, allegees, edition):
+    """(tendance principale, trouvaille) de l'edition. Maquette : editions.json. Base : meilleure validee du secteur, pas de trouvaille."""
+    stockee = depot["editions"].get(edition)
+    if stockee:
+        return stockee["tendance"], stockee["trouvaille"]
+    candidats = [a for a in allegees.values() if a["secteur"] == edition and (a["score_durabilite"] or 0) >= config.SCORE_VALIDEE]
+    candidats.sort(key=lambda a: -a["score_durabilite"])
+    return (candidats[0]["id"] if candidats else None), None
+
+
+def _rubrique(base, contexte, score):
+    """Rubrique contextuelle. Maquette : valeur stockee (donnees-tableau.js). Base : regle du contrat 6.3, A VALIDER avec Gianni."""
+    if base.get("rubrique_stockee"):
+        return base["rubrique_stockee"]
+    portefeuille = set(contexte["ctx"]["portefeuille"])
+    concernes = sum(1 for m in base["matching"] if m["client"] in portefeuille)
+    return scoring.rubrique_proposee(base["secteur"], contexte["ctx"]["domaines"], score, base["confiance"]["score"], concernes)
+
+
+def _allegee(base, depot, contexte, principal_id):
+    """Tendance allegee du contrat 4.1 pour un lecteur : rubrique, temps et dans_newsletter dependent de son profil et de ses cycles."""
+    score = _score_de(base)
+    conf = base["confiance"]["score"]
+    rubrique = _rubrique(base, contexte, score)
+    fenetre = base.get("fenetre")
+    cycle = contexte["cycles"].get(base["id"], config.CYCLE_DEFAUT_MOIS)
+    temps = None
+    if fenetre and rubrique != "ailleurs":
+        # RG55 : fenetre absente ou rubrique ailleurs : temps, cycle et marges a None (le cycle ne s'applique pas)
+        temps = scoring.fenetre_et_verdict(fenetre["min"], fenetre["max"], cycle)
+    serie = depot["series"]["series"].get(base["id"]) or {}
+    valeurs = serie.get("valeurs") or []
+    photo = base.get("photo") or {}
+    return {
+        "id": base["id"], "nom": base["nom"], "secteur": base["secteur"], "rubrique": rubrique, "classe": scoring.classe_v1(score),
+        "lecture": scoring.lecture(score), "score_durabilite": score, "confiance_score": conf,
+        "preuves_suffisantes": scoring.preuves_suffisantes(conf), "cible": base.get("cible"), "fenetre": fenetre,
+        "cycle_mois": None if temps is None else cycle,
+        "temps": None if temps is None else {k: temps[k] for k in ("verdict", "marge_min", "marge_max", "marge_libelle")},
+        "verdict_affiche": scoring.verdict_affiche(score, None if temps is None else temps["verdict"]),
+        "croissance_annuelle_pct": scoring.croissance_annuelle_pct(valeurs), "sparkline": _sparkline(valeurs),
+        "vignette_url": photo.get("vignette_url"), "trop_tard": {"depuis": None, "retrait_le": None, "retiree": None},
+        "dans_newsletter": base["id"] == principal_id,
+    }
+
+
+def _vue(session, user, today):
+    """Tout ce qu'il faut a une reponse pour un utilisateur. Met a jour le suivi trop_tard de cet utilisateur seulement (RG48)."""
+    depot = _depot(session)
+    contexte = _charger_contexte(session, user)
+    brouillons = {tid: _allegee(b, depot, contexte, None) for tid, b in depot["tendances"].items()}
+    principal_id, trouvaille_id = _ids_edition(depot, brouillons, contexte["ctx"]["edition"])
+    allegees = {tid: _allegee(b, depot, contexte, principal_id) for tid, b in depot["tendances"].items()}
+    lignes = list(session.scalars(select(UserTropTard).where(UserTropTard.user_id == user)))
+    vus = {r.tendance_id: r.depuis for r in lignes}
+    verdicts = {tid: (a["temps"] or {}).get("verdict") for tid, a in allegees.items()}
+    nouveaux, suivi = scoring.suivre_trop_tard(vus, verdicts, today)
+    for tid in set(nouveaux) - set(vus):
+        session.add(UserTropTard(user_id=user, tendance_id=tid, depuis=nouveaux[tid]))
+    for r in lignes:
+        if r.tendance_id not in nouveaux:
+            session.delete(r)
+    session.commit()
+    for tid, s in suivi.items():
+        allegees[tid]["trop_tard"] = {"depuis": s["depuis"], "retrait_le": s["retrait_le"], "retiree": s["retiree"]}
+    return {"depot": depot, "contexte": contexte, "allegees": allegees, "principal_id": principal_id, "trouvaille_id": trouvaille_id,
+            "periode": scoring.periode_info(contexte["ctx"]["rythme"], today), "today": today, "user": user}
+
+
+def _compat_brut(base, client_id):
+    """Un rapprochement stocke prime sur la simulation (tableau-commun.js, compat). None sans les deux (profil_a_completer)."""
+    stocke = next((m for m in base["matching"] if m["client"] == client_id), None)
+    sim = (base.get("simulation") or {}).get(client_id)
+    if not stocke and not sim:
+        return None
+    return {"opp": stocke["opp"] if stocke else sim["opp"], "fit": stocke["fit"] if stocke else sim["fit"],
+            "raisons": (stocke["raisons"] if stocke and stocke["raisons"] else (sim or {}).get("raisons")) or [],
+            "criteres": sim["criteres"] if sim else None}
+
+
+def _rdv_de(vue, tendance_id, client_id):
+    return next((r for r in vue["contexte"]["rdvs"] if r.tendance_id == tendance_id and r.client_id == client_id), None)
+
+
+def _client_ref(vue, client_id):
+    c = next((x for x in _clients_visibles(vue["depot"], vue["contexte"]) if x["id"] == client_id), None)
+    return {"id": client_id, "nom": c["nom"] if c else client_id, "type": c.get("type") if c else None}
+
+
+def _rdv_sortie(r, vue):
+    base = vue["depot"]["tendances"].get(r.tendance_id) or {}
+    photo = base.get("photo") or {}
+    return {"id": r.id, "tendance": {"id": r.tendance_id, "nom": base.get("nom", r.tendance_id), "vignette_url": photo.get("vignette_url"),
+                                     "pos": photo.get("position")},
+            "client": _client_ref(vue, r.client_id), "declare": r.declare, "prevu": r.prevu, "marge_libelle": r.marge_libelle,
+            "verdict": r.verdict, "cycle_mois": r.cycle_mois, "preparation": r.preparation or None}
+
+
+def _compat_sortie(base, allegee, client_id, vue):
+    """Compatibilite du contrat 4.4. etat : rdv_declare, profil_a_completer, trop_tard, preuves_insuffisantes ou a_proposer."""
+    brut = _compat_brut(base, client_id)
+    rdv = _rdv_de(vue, base["id"], client_id)
+    verdict = (allegee["temps"] or {}).get("verdict")
+    niveau = None if brut is None else (scoring.compatibilite(brut["opp"], brut["fit"]) or {}).get("cle")
+    if rdv is not None:
+        etat = "rdv_declare"
+    elif brut is None:
+        etat = "profil_a_completer"
+    elif verdict == "trop_tard":
+        etat = "trop_tard"
+    elif allegee["preuves_suffisantes"] is False:
+        etat = "preuves_insuffisantes"
+    else:
+        etat = "a_proposer"
+    avis = None
+    if brut is not None:
+        avis = scoring.avis(allegee["score_durabilite"], allegee["confiance_score"], verdict, allegee["cycle_mois"], brut["opp"], brut["fit"])
+    return {"tendance_id": base["id"], "client_id": client_id, "opportunity": None if brut is None else brut["opp"],
+            "client_fit": None if brut is None else brut["fit"], "niveau": niveau,
+            "criteres": None if brut is None else brut["criteres"], "raisons": None if brut is None else brut["raisons"],
+            "etat": etat, "avis": avis, "rendez_vous": None if rdv is None else _rdv_sortie(rdv, vue)}
+
+
+def _piste(base, allegee, client_id, vue):
+    """Une ligne de rapprochement d'un client (TB.rapprochements), avec son indicateur proposable."""
+    brut = _compat_brut(base, client_id)
+    verdict = (allegee["temps"] or {}).get("verdict")
+    return {"tendance": allegee, "opportunity": None if brut is None else brut["opp"], "client_fit": None if brut is None else brut["fit"],
+            "niveau": None if brut is None else scoring.compatibilite(brut["opp"], brut["fit"])["cle"],
+            "proposable": scoring.proposable(allegee["rubrique"], allegee["confiance_score"], verdict),
+            "rdv_declare": _rdv_de(vue, base["id"], client_id) is not None}
+
+
+def _rapprochements_client(vue, client_id):
+    lignes = []
+    for tid, base in vue["depot"]["tendances"].items():
+        if any(m["client"] == client_id for m in base["matching"]):
+            lignes.append(_piste(base, vue["allegees"][tid], client_id, vue))
+    return scoring.rapprochements(lignes)
+
+
+def _fiche(base, vue, inspiration):
+    """Fiche tendance du contrat 4.2 : l'allegee plus le detail. inspiration seulement si la rubrique est ailleurs."""
+    a = dict(vue["allegees"][base["id"]])
+    confiance = base["confiance"]
+    a.update({"quoi": base.get("quoi"), "pourquoi": base.get("pourquoi"), "phrase": base.get("phrase"), "stade": base.get("stade"),
+              "origine": base.get("origine"), "profil_aromatique": base.get("profil_aromatique") or [], "photo": base.get("photo"),
+              "visuel_url": base.get("visuel_url"), "criteres": _criteres_contrat(base),
+              "confiance": {**confiance, "suffisante": scoring.preuves_suffisantes(confiance["score"])},
+              "signaux": base.get("signaux"), "sources": base.get("sources") or [], "inspiration": inspiration})
+    return a
+
+
+def _tendance_source(base):
+    score = _score_de(base)
+    return {"nom": base["nom"], "secteur": base["secteur"], "lecture": scoring.lecture(score), "score_durabilite": score,
+            "confiance_score": base["confiance"]["score"]}
+
+
+def _inspiration_complete(brut, depot):
+    """Ajoute les scores de la tendance source, jamais un score propre a l'idee (contrat 5.2 regle 1)."""
+    base = depot["tendances"].get(brut["tendance_id"])
+    return {**brut, "tendance_source": _tendance_source(base) if base else {"nom": brut["tendance_id"], "secteur": brut["secteur_origine"]}}
+
+
+def _inspiration_du_domaine(session, vue, domaine):
+    """Inspiration du moment pour un domaine, ou None (repli sans erreur). Maquette : JSON stocke. Base : choisie, redigee et controlee."""
+    depot = vue["depot"]
+    if depot["simule"]:
+        brut = next((i for i in depot["inspirations"] if i["domaine"] == domaine), None)
+        return None if brut is None else _inspiration_complete(brut, depot)
+    return _inspiration_reelle(session, vue, domaine)
+
+
+def _monogramme(nom):
+    """Initiales du client : "Maison Ardoise" donne MA, "Client E" donne E."""
+    m = re.match(r"^Client (\S+)$", nom or "")
+    if m:
+        return m.group(1)
+    mots = [w for w in (nom or "").split() if w[:1].isalpha()]
+    return "".join(w[0].upper() for w in mots[:2])
+
+
+def _edition(session, vue, domaine):
+    """Edition de newsletter du contrat 4.6 pour un domaine (apercu web)."""
+    depot, ctx, contexte = vue["depot"], vue["contexte"]["ctx"], vue["contexte"]
+    principal, _ = _ids_edition(depot, vue["allegees"], domaine)
+    base = depot["tendances"].get(principal) if principal else None
+    if base is None:
+        raise HTTPException(status_code=404, detail={"code": "edition_introuvable", "message": "Aucune édition pour ce domaine"})
+    allegee = vue["allegees"][principal]
+    periode = vue["periode"]
+    portefeuille = set(ctx["portefeuille"]) if domaine in ctx["domaines"] else {m["client"] for m in base["matching"]}
+    matchs = sorted((m for m in base["matching"] if m["client"] in portefeuille), key=lambda m: -(m["opp"] or 0))
+    temps = allegee["temps"]
+    client = None
+    if matchs:
+        ref = _client_ref(vue, matchs[0]["client"])
+        brut = _compat_brut(base, ref["id"])
+        marge = ", tant que la marge le permet" if temps and temps["verdict"] == "urgence" else ""
+        client = {**ref, "monogramme": _monogramme(ref["nom"]), "raisons": brut["raisons"][:3],
+                  "action": "lancer le brief et présenter la piste à " + ref["nom"] + " " + periode["libelle_action"] + marge,
+                  "autres": [_client_ref(vue, m["client"])["nom"] for m in matchs[1:]]}
+    accroche = {"urgence": "à proposer maintenant", "go": "le temps de bien faire", "trop_tard": "trop tard pour ce cycle"}
+    objet = config.SECTEURS_FRONT[domaine] + " · " + base["nom"] + (", " + accroche[temps["verdict"]] if temps else "")
+    opp = None if not matchs else matchs[0]["opp"]
+    pre = ("La tendance " + periode["libelle"] + ", et une opportunité à " + str(opp) + "/100 pour " + client["nom"]) if client \
+        else "La tendance " + periode["libelle"] + " : " + base["nom"]
+    temps_edition = None
+    if temps and base.get("fenetre"):
+        f = base["fenetre"]
+        cycle = allegee["cycle_mois"]
+        phrases = {v["id"]: v["phrase"] for v in depot["referentiels"]["verdicts"]}
+        temps_edition = {"fenetre": f, "cycle_mois": cycle, "echelle_mois": int(math.ceil((max(f["max"], cycle) + 2) / 6) * 6),
+                         "marge_libelle": temps["marge_libelle"], "statut": temps["verdict"], "phrase": phrases.get(temps["verdict"], "")}
+    return {"domaine": domaine, "objet": objet, "preentete": pre, "periode": {"libelle": periode["libelle"], "libelle_action": periode["libelle_action"]},
+            "tendance": _fiche(base, vue, None),
+            "scores": {"durabilite": allegee["score_durabilite"], "client_fit": None if not matchs else matchs[0]["fit"], "opportunity": opp,
+                       "confiance": allegee["confiance_score"]},
+            "client": client, "temps": temps_edition, "inspiration": _inspiration_du_domaine(session, vue, domaine),
+            "prochain_briefing": periode["prochain_briefing"]}
+
+
+def _tableau(session, vue):
+    """Agregat du tableau de bord du contrat 4.5, en un appel."""
+    ctx, contexte, today = vue["contexte"]["ctx"], vue["contexte"], vue["today"]
+    liste = list(vue["allegees"].values())
+    vals, emes = scoring.listes_tableau(liste, ctx["domaines"], vue["principal_id"])
+    portefeuille = ctx["portefeuille"]
+    clients, avec_piste = [], 0
+    for cid in portefeuille:
+        ref = _client_ref(vue, cid)
+        pistes = scoring.pistes(_rapprochements_client(vue, cid))
+        meilleure = None
+        if pistes:
+            avec_piste += 1
+            p = pistes[0]
+            meilleure = {"tendance_id": p["tendance"]["id"], "nom": scoring_nom(p["tendance"]), "verdict_affiche": p["tendance"]["verdict_affiche"],
+                         "opportunity": p["opportunity"]}
+        clients.append({**ref, "rdv_declare": any(r.client_id == cid for r in contexte["rdvs"]), "meilleure_piste": meilleure})
+    clients.sort(key=lambda c: -((c["meilleure_piste"] or {}).get("opportunity") or 0))
+    pour_pistes = [{"proposable": scoring.proposable(a["rubrique"], a["confiance_score"], (a["temps"] or {}).get("verdict")),
+                    "clients": [m["client"] for m in vue["depot"]["tendances"][a["id"]]["matching"]]} for a in liste]
+    mois = [r for r in contexte["rdvs"] if (r.declare.year, r.declare.month) == (today.year, today.month)]
+    dernier = None
+    if contexte["rdvs"]:
+        d = contexte["rdvs"][-1]
+        dernier = {"tendance_nom": (vue["depot"]["tendances"].get(d.tendance_id) or {}).get("nom", d.tendance_id),
+                   "client_nom": _client_ref(vue, d.client_id)["nom"]}
+    return {"prenom": (contexte["profil"] or {}).get("prenom"),
+            "periode": {"libelle": vue["periode"]["libelle"], "libelle_action": vue["periode"]["libelle_action"]},
+            "pistes_a_proposer": scoring.pistes_a_proposer(pour_pistes, portefeuille), "validees": vals, "emergentes": emes,
+            "portefeuille": {"nb_clients": len(portefeuille), "nb_avec_piste": avec_piste, "clients": clients},
+            "newsletter": {"tendance_principale_id": vue["principal_id"], "trouvaille_id": vue["trouvaille_id"],
+                           "prochain_briefing": vue["periode"]["prochain_briefing"]},
+            "rendez_vous": {"nb_mois": len(mois), "dernier": dernier}}
+
+
+def scoring_nom(allegee):
+    """Nom court d'une tendance pour les cases etroites (RG55)."""
+    return scoring.nom_court(allegee["nom"])
+
+
+# --- import du portefeuille (RG48 : rattache a l'utilisateur seul) -------------------------------------
+
+SECTEURS_IMPORT = {"food": "food", "food & beverage": "food", "food and beverage": "food", "alimentaire": "food", "boissons": "food",
+                   "fragrance": "fragrance", "parfum": "fragrance", "parfumerie": "fragrance",
+                   "beauty": "beauty", "beaute": "beauty", "hygiene": "beauty"}
+COLONNES_IMPORT = ["nom", "type", "secteur", "pays"]
+
+
+class RefusImport(Exception):
+    """Fichier refuse en entier : code et statut HTTP pour la reponse d'erreur du contrat."""
+
+    def __init__(self, statut, code, message):
+        super().__init__(message)
+        self.statut, self.code, self.message = statut, code, message
+
+
+def _normaliser(texte):
+    """Minuscules sans accents ni espaces autour. Exemple : " Beauté " donne "beaute"."""
+    sans = unicodedata.normalize("NFKD", str(texte or "")).encode("ascii", "ignore").decode("ascii")
+    return sans.strip().lower()
+
+
+def _lignes_csv(contenu):
+    texte = contenu.decode("utf-8-sig")
+    entete = texte.splitlines()[0] if texte.strip() else ""
+    delimiteur = ";" if entete.count(";") >= entete.count(",") else ","
+    return [list(r) for r in csv.reader(io.StringIO(texte), delimiter=delimiteur)]
+
+
+def _lignes_markdown(contenu):
+    lignes = []
+    for brut in contenu.decode("utf-8-sig").splitlines():
+        brut = brut.strip()
+        if not brut.startswith("|"):
+            continue
+        cellules = [c.strip() for c in brut.strip("|").split("|")]
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cellules if c):
+            continue  # ligne de separation
+        lignes.append(cellules)
+    return lignes
+
+
+def _lignes_xlsx(contenu):
+    """Premiere feuille seulement, en lecture seule, formules non evaluees, macros refusees."""
+    if not contenu.startswith(b"PK"):
+        raise RefusImport(422, "fichier_illisible", "Le fichier n'est pas un classeur .xlsx valide")
+    if any("vbaProject" in n for n in zipfile.ZipFile(io.BytesIO(contenu)).namelist()):
+        raise RefusImport(422, "xlsm_refuse", "Les classeurs avec macros (.xlsm) sont refusés")
+    try:
+        from openpyxl import load_workbook
+    except ImportError:
+        raise RefusImport(503, "openpyxl_absent", "La lecture des fichiers Excel n'est pas installée sur le serveur")
+    classeur = load_workbook(io.BytesIO(contenu), read_only=True, data_only=False)
+    lignes = [["" if c is None else str(c) for c in row] for row in classeur.worksheets[0].iter_rows(values_only=True)]
+    classeur.close()
+    return [r for r in lignes if any(c.strip() for c in r)]
+
+
+def lire_import(nom_fichier, contenu):
+    """
+    Lit un fichier du portefeuille (.xlsx, .csv, .md). Refus entier : 413 plus de 500 Ko, 422 xlsm, format inconnu, colonnes absentes,
+    plus de 200 lignes. Retourne la liste des lignes (dict nom, type, secteur, pays) avec leur numero dans le fichier.
+    """
+    nom = (nom_fichier or "").lower()
+    if len(contenu) > config.IMPORT_MAX_OCTETS:
+        raise RefusImport(413, "fichier_trop_gros", "Le fichier dépasse 500 Ko")
+    if nom.endswith(".xlsm"):
+        raise RefusImport(422, "xlsm_refuse", "Les classeurs avec macros (.xlsm) sont refusés")
+    if not nom.endswith(config.IMPORT_EXTENSIONS):
+        raise RefusImport(422, "format_non_supporte", "Formats acceptés : .xlsx, .csv, .md")
+    try:
+        brutes = _lignes_xlsx(contenu) if nom.endswith(".xlsx") else _lignes_markdown(contenu) if nom.endswith(".md") else _lignes_csv(contenu)
+    except UnicodeDecodeError:
+        raise RefusImport(422, "fichier_illisible", "Le fichier doit être en UTF-8")
+    if not brutes:
+        raise RefusImport(422, "fichier_vide", "Le fichier ne contient aucune ligne")
+    entete = [_normaliser(c) for c in brutes[0]]
+    if any(c not in entete for c in COLONNES_IMPORT):
+        raise RefusImport(422, "colonnes_manquantes", "Colonnes attendues : nom, type, secteur, pays")
+    if len(brutes) - 1 > config.IMPORT_MAX_LIGNES:
+        raise RefusImport(422, "trop_de_lignes", "Plus de 200 lignes")
+    position = {c: entete.index(c) for c in COLONNES_IMPORT}
+    sortie = []
+    for numero, cellules in enumerate(brutes[1:], start=2):
+        ligne = {c: (cellules[i].strip() if i < len(cellules) else "") for c, i in position.items()}
+        sortie.append({"ligne": numero, **ligne})
+    return sortie
+
+
+def _codes_pays(texte):
+    """Noms ou codes de pays separes par virgule, point virgule ou barre. Retourne (codes, inconnus)."""
+    par_nom = {_normaliser(n): c for c, n in config.PAYS_NOMS.items()}
+    codes, inconnus = [], []
+    for morceau in re.split(r"[,;/]", texte or ""):
+        cle = _normaliser(morceau)
+        if not cle:
+            continue
+        code = par_nom.get(cle) or (cle.upper() if cle.upper() in config.PAYS_NOMS else None)
+        (codes if code else inconnus).append(code or morceau.strip())
+    return codes, inconnus
+
+
+def valider_import(lignes, existants):
+    """
+    Valide les lignes une a une. Ignorees avec raison : formule non evaluee, nom vide, doublon, secteur inconnu, pays inconnu.
+    existants : noms deja connus de l'utilisateur. Identifiant : "imp-" et six caracteres uniques, importe a true.
+    """
+    vus = {_normaliser(n) for n in existants}
+    importes, ignorees = [], []
+    for ligne in lignes:
+        raison = None
+        codes = []
+        if any(str(v).startswith("=") for v in ligne.values()):
+            raison = "formule non évaluée"
+        elif not ligne["nom"]:
+            raison = "nom vide"
+        elif _normaliser(ligne["nom"]) in vus:
+            raison = "doublon"
+        elif _normaliser(ligne["secteur"]) not in SECTEURS_IMPORT:
+            raison = "secteur inconnu"
+        else:
+            codes, inconnus = _codes_pays(ligne["pays"])
+            raison = "pays inconnu" if inconnus else None
+        if raison:
+            ignorees.append({"ligne": ligne["ligne"], "raison": raison})
+            continue
+        vus.add(_normaliser(ligne["nom"]))
+        importes.append({"id": "imp-" + uuid.uuid4().hex[:6], "nom": ligne["nom"], "type": ligne["type"] or None,
+                         "secteur": SECTEURS_IMPORT[_normaliser(ligne["secteur"])], "marches": codes, "importe": True})
+    return importes, ignorees
+
+
+# --- inspiration reelle (RG46, RG47) : choix, redaction par le LLM local, controles, journal en ajout seul ---
+
+def _candidats_inspiration(vue, domaine):
+    """Tendances d'un autre secteur, emergentes ou plus, confiance au moins 50, non retirees (contrat 5.2 regle 2)."""
+    sortie = []
+    for tid, a in vue["allegees"].items():
+        base = vue["depot"]["tendances"][tid]
+        if a["secteur"] == domaine or (a["score_durabilite"] or 0) < config.SCORE_EMERGENTE:
+            continue
+        if (a["confiance_score"] or 0) < config.INSPIRATION_CONFIANCE_MIN or a["trop_tard"]["retiree"]:
+            continue
+        lieux = sorted({s["marche"] for s in base.get("sources") or [] if s.get("marche")} | {x for x in (base.get("origine"), base.get("cible")) if x})
+        sortie.append({"id": tid, "nom": base["nom"], "secteur": a["secteur"], "lecture": a["lecture"], "score": a["score_durabilite"],
+                       "confiance": a["confiance_score"], "notes": base.get("profil_aromatique") or [], "lieux": lieux})
+    return sortie
+
+
+def _inspiration_reelle(session, vue, domaine):
+    """Mode base : meme idee la meme semaine (journal), sinon choix deterministe, redaction (2 essais) et controles. Repli : None."""
+    semaine = "%d-W%02d" % vue["today"].isocalendar()[:2]
+    deja = session.scalar(select(InspirationJournal).where(InspirationJournal.domaine == domaine, InspirationJournal.semaine_iso == semaine,
+                                                           InspirationJournal.publiee.is_(True)).order_by(InspirationJournal.id.desc()))
+    if deja is not None:
+        return _inspiration_complete(deja.controles["inspiration"], vue["depot"])
+    faits = analytics.choisir_inspiration(domaine, semaine, _candidats_inspiration(vue, domaine))
+    if faits is None:
+        return None
+    for _essai in range(config.INSPIRATION_ESSAIS):
+        texte = agent.rediger_inspiration(faits)
+        if texte is None:
+            continue
+        ok, raisons = agent.controler_inspiration(texte, faits, faits["lieux_autorises"])
+        if ok:
+            expert = config.EXPERTS[domaine]
+            brut = {"id": "insp-" + semaine.lower().replace("-", "") + "-" + domaine, "domaine": domaine, "secteur_origine": faits["secteur_origine"],
+                    "secteur_cible": domaine, "tendance_id": faits["tendance"]["id"], "titre": texte["titre"], "accroche": config.INSPIRATION_ACCROCHE,
+                    "texte": texte["texte"], "expert": expert, "avertissement": config.INSPIRATION_AVERTISSEMENT.format(expert=expert),
+                    "profil_aromatique": faits["notes"], "origine_idee": "algorithme_genetique", "statut": "hypothese",
+                    "semaine_iso": semaine, "genere_le": vue["today"]}
+            session.add(InspirationJournal(inspiration_id=brut["id"], domaine=domaine, semaine_iso=semaine, graine=faits["graine"] % (2 ** 31),
+                                           faits=faits, modele=config.LLM_MODEL, publiee=True,
+                                           controles={"resultats": raisons, "inspiration": json.loads(json.dumps(brut, default=str))}))
+            session.commit()
+            return _inspiration_complete(brut, vue["depot"])
+    return None
+
+
+# --- routes /api/v1 -------------------------------------------------------------------------------------------
+
+def erreur(statut, code, message):
+    """Erreur du contrat (section 2) : {code, message} avec le statut HTTP adapte."""
+    return HTTPException(status_code=statut, detail={"code": code, "message": message})
+
+
+def creer_routeur_v1(state, current_principal):
+    """RG55 : routeur /api/v1. L'authentification est un jeton de test en mode maquette, a remplacer par le SSO (decision 8 du contrat)."""
+    routeur = APIRouter(prefix="/api/v1", tags=["v1"])
+
+    def get_session():
+        with state["factory"]() as s:
+            yield s
+
+    def utilisateur(request: Request, authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)):
+        """Utilisateur connecte. Maquette : jeton Bearer MAQUETTE_TOKEN (utilisateur "maquette") ou "test-<nom>". Base : cle API (RG36)."""
+        jeton = (authorization or "").removeprefix("Bearer ").strip()
+        if config.DONNEES_SIMULEES:
+            if jeton == config.MAQUETTE_TOKEN:
+                return "maquette"
+            if jeton.startswith("test-") and len(jeton) > 5:
+                return jeton
+            raise erreur(401, "non_authentifie", "Jeton absent ou invalide")
+        try:
+            principal = current_principal(request, x_api_key or jeton or None)
+        except HTTPException:
+            raise erreur(401, "non_authentifie", "Clé API absente ou invalide")
+        return "cle-" + str(principal.key_id)
+
+    def vue_de(session, user):
+        return _vue(session, user, _aujourdhui())
+
+    def env(data, session=None, **extra):
+        return {"donnees_simulees": bool(config.DONNEES_SIMULEES), "maj_le": _aujourdhui(), "version": config.API_V1_VERSION, "data": data, **extra}
+
+    def page(items, limit, offset):
+        return items[offset:offset + limit], {"total": len(items), "limit": limit, "offset": offset}
+
+    def tendance_ou_404(vue, tendance_id):
+        base = vue["depot"]["tendances"].get(tendance_id)
+        if base is None:
+            raise erreur(404, "tendance_inconnue", "Tendance inconnue")
+        return base
+
+    def client_ou_404(vue, client_id):
+        if not any(c["id"] == client_id for c in _clients_visibles(vue["depot"], vue["contexte"])):
+            raise erreur(404, "client_inconnu", "Client inconnu")
+
+    auth = Depends(utilisateur)
+
+    @routeur.get("/sante", response_model=Enveloppe[SanteV1])
+    def sante(session=Depends(get_session)):
+        """Etat du service, public."""
+        try:
+            session.execute(text("SELECT 1"))
+            base_ok = True
+        except Exception:
+            base_ok = False
+        return env({"status": "ok" if base_ok else "degrade", "database": base_ok, "donnees_simulees": bool(config.DONNEES_SIMULEES),
+                    "version": config.API_V1_VERSION})
+
+    @routeur.get("/referentiels", response_model=Enveloppe[Referentiels])
+    def referentiels(session=Depends(get_session), user=auth):
+        ref = dict(_depot(session)["referentiels"])
+        ref["continents"] = [{"id": k, "nom": v["nom"], "pays": [{"code": c, "nom": n} for c, n in v["pays"].items()]}
+                             for k, v in config.CONTINENTS_V1.items()]
+        ref["rythmes"] = [{"id": k, "libelle": config.RYTHMES_LIBELLES[k], "prochaine": scoring.periode_info(k, _aujourdhui())["prochain_briefing"].isoformat()}
+                          for k in config.PERIODES]
+        return env(ref)
+
+    @routeur.get("/me", response_model=Enveloppe[Profil])
+    def lire_profil(session=Depends(get_session), user=auth):
+        return env((_charger_contexte(session, user)["profil"]) or {})
+
+    @routeur.put("/me", response_model=Enveloppe[Profil])
+    def ecrire_profil(corps: Profil, session=Depends(get_session), user=auth):
+        """Enregistre le profil. Les clients importes ne se changent que par l'import. Un client inconnu de l'utilisateur est refuse."""
+        vue = vue_de(session, user)
+        if corps.rythme is not None and corps.rythme not in config.PERIODES:
+            raise erreur(422, "rythme_inconnu", "Rythme inconnu")
+        connus = {c["id"] for c in _clients_visibles(vue["depot"], vue["contexte"])}
+        if any(c not in connus for c in corps.clients):
+            raise erreur(422, "client_inconnu", "Un client du portefeuille est inconnu")
+        row = session.get(UserProfile, user) or UserProfile(user_id=user, importes=[])
+        row.prenom, row.fonction, row.rythme = corps.prenom, corps.fonction, corps.rythme
+        row.domaines, row.continents = [d.value for d in corps.domaines], list(corps.continents)
+        row.marches, row.clients, row.updated_at = list(corps.marches), list(corps.clients), utcnow()
+        session.merge(row)
+        session.commit()
+        return env(_charger_contexte(session, user)["profil"])
+
+    @routeur.get("/clients", response_model=EnveloppeListe[list[ClientImporte]])
+    def liste_clients(q: Optional[str] = None, secteur: Optional[str] = None, pays: Optional[str] = None,
+                      limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), session=Depends(get_session), user=auth):
+        vue = vue_de(session, user)
+        items = _clients_visibles(vue["depot"], vue["contexte"])
+        if q:
+            items = [c for c in items if _normaliser(q) in _normaliser(c["nom"])]
+        if secteur:
+            items = [c for c in items if c.get("secteur") == secteur]
+        if pays:
+            items = [c for c in items if pays.upper() in (c.get("marches") or [])]
+        morceau, meta = page(items, limit, offset)
+        return env(morceau, **meta)
+
+    @routeur.post("/me/portefeuille/import", response_model=Enveloppe[ImportResultat])
+    async def importer(fichier: UploadFile = File(...), session=Depends(get_session), user=auth):
+        """Import .xlsx, .csv ou .md (500 Ko et 200 lignes au plus). Aucune donnee client n'est journalisee."""
+        contenu = await fichier.read(config.IMPORT_MAX_OCTETS + 1)
+        try:
+            lignes = lire_import(fichier.filename, contenu)
+        except RefusImport as exc:
+            raise erreur(exc.statut, exc.code, exc.message)
+        vue = vue_de(session, user)
+        existants = [c["nom"] for c in _clients_visibles(vue["depot"], vue["contexte"])]
+        importes, ignorees = valider_import(lignes, existants)
+        row = session.get(UserProfile, user) or UserProfile(user_id=user, domaines=[], continents=[], marches=[], clients=[], importes=[])
+        row.importes = list(row.importes or []) + importes
+        row.clients = list(row.clients or []) + [c["id"] for c in importes]
+        row.updated_at = utcnow()
+        session.merge(row)
+        session.commit()
+        return env({"importes": importes, "ignorees": ignorees})
+
+    @routeur.get("/tendances", response_model=EnveloppeListe[list[TendanceAllegee]])
+    def liste_tendances(inclure: Optional[str] = None, secteur: Optional[str] = None, rubrique: Optional[str] = None, q: Optional[str] = None,
+                        limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), session=Depends(get_session), user=auth):
+        """Radar : emergentes et au dessus par defaut, inclure=signal_faible ajoute les autres. Les trop_tard retirees sont masquees."""
+        vue = vue_de(session, user)
+        items = [a for a in vue["allegees"].values() if not a["trop_tard"]["retiree"]]
+        if inclure != "signal_faible":
+            items = [a for a in items if (a["score_durabilite"] or 0) >= config.SCORE_EMERGENTE]
+        if secteur:
+            items = [a for a in items if a["secteur"] == secteur]
+        if rubrique:
+            items = [a for a in items if a["rubrique"] == rubrique]
+        if q:
+            items = [a for a in items if _normaliser(q) in _normaliser(a["nom"])]
+        ordre = {"proposer": 0, "surveiller": 1, "ailleurs": 2}
+        items.sort(key=lambda a: (ordre[a["rubrique"]], scoring.RANG_VERDICT.get((a["temps"] or {}).get("verdict"), 3), -(a["score_durabilite"] or 0)))
+        morceau, meta = page(items, limit, offset)
+        return env(morceau, **meta)
+
+    @routeur.get("/tendances/{tendance_id}", response_model=Enveloppe[TendanceFiche])
+    def fiche(tendance_id: str, session=Depends(get_session), user=auth):
+        vue = vue_de(session, user)
+        base = tendance_ou_404(vue, tendance_id)
+        # Rubrique ailleurs : l'inspiration du domaine du lecteur, cycle et marges a None (contrat 5.2 regle 6)
+        inspiration = None
+        if vue["allegees"][tendance_id]["rubrique"] == "ailleurs":
+            inspiration = _inspiration_du_domaine(session, vue, vue["contexte"]["ctx"]["edition"])
+        return env(_fiche(base, vue, inspiration))
+
+    @routeur.get("/tendances/{tendance_id}/serie", response_model=Enveloppe[Serie])
+    def serie(tendance_id: str, session=Depends(get_session), user=auth):
+        vue = vue_de(session, user)
+        tendance_ou_404(vue, tendance_id)
+        s = vue["depot"]["series"]["series"].get(tendance_id) or {}
+        valeurs = s.get("valeurs") or []
+        debut = date.fromisoformat(s["debut"]) if s.get("debut") else None
+        return env({"tendance_id": tendance_id, "pas": "semaine", "debut": debut,
+                    "fin": None if debut is None else debut + timedelta(weeks=len(valeurs) - 1), "nb_points": len(valeurs), "valeurs": valeurs,
+                    "profil_buzz": vue["depot"]["series"].get("profil_buzz"), "etiquettes": scoring.etiquettes_serie(debut, len(valeurs)),
+                    "echelle": "indice de 0 à 100", "croissance_annuelle_pct": scoring.croissance_annuelle_pct(valeurs)})
+
+    @routeur.put("/me/cycles/{tendance_id}", response_model=Enveloppe[CycleOut])
+    def regler_cycle(tendance_id: str, corps: CycleIn, session=Depends(get_session), user=auth):
+        """Cycle de 3 a 24 mois pour cette tendance. Renvoie le temps recalcule (None si la fenetre n'est pas estimable)."""
+        vue = vue_de(session, user)
+        base = tendance_ou_404(vue, tendance_id)
+        row = session.scalar(select(UserCycle).where(UserCycle.user_id == user, UserCycle.tendance_id == tendance_id))
+        if row is None:
+            row = UserCycle(user_id=user, tendance_id=tendance_id, cycle_mois=corps.cycle_mois)
+            session.add(row)
+        row.cycle_mois, row.updated_at = corps.cycle_mois, utcnow()
+        session.commit()
+        f = base.get("fenetre")
+        temps = scoring.fenetre_et_verdict(f["min"], f["max"], corps.cycle_mois) if f else None
+        return env({"tendance_id": tendance_id, "cycle_mois": corps.cycle_mois,
+                    "temps": None if temps is None else {k: temps[k] for k in ("verdict", "marge_min", "marge_max", "marge_libelle")}})
+
+    @routeur.get("/tendances/{tendance_id}/clients", response_model=EnveloppeListe[list[Compatibilite]])
+    def clients_de_tendance(tendance_id: str, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
+                            session=Depends(get_session), user=auth):
+        """Clients du portefeuille classes par compatibilite. Rubrique ailleurs : liste vide (le classement ne s'applique pas)."""
+        vue = vue_de(session, user)
+        base = tendance_ou_404(vue, tendance_id)
+        allegee = vue["allegees"][tendance_id]
+        if allegee["rubrique"] == "ailleurs":
+            return env([], total=0, limit=limit, offset=offset)
+        items = [_compat_sortie(base, allegee, cid, vue) for cid in vue["contexte"]["ctx"]["portefeuille"]]
+        items.sort(key=lambda c: -(c["opportunity"] if c["opportunity"] is not None else -1))
+        morceau, meta = page(items, limit, offset)
+        return env(morceau, **meta)
+
+    @routeur.get("/tendances/{tendance_id}/clients/{client_id}", response_model=Enveloppe[Compatibilite])
+    def compat_client(tendance_id: str, client_id: str, session=Depends(get_session), user=auth):
+        vue = vue_de(session, user)
+        base = tendance_ou_404(vue, tendance_id)
+        client_ou_404(vue, client_id)
+        return env(_compat_sortie(base, vue["allegees"][tendance_id], client_id, vue))
+
+    @routeur.get("/clients/{client_id}/pistes", response_model=EnveloppeListe[list[Piste]])
+    def pistes_client(client_id: str, inclure_non_proposables: bool = False, limit: int = Query(50, ge=1, le=200),
+                      offset: int = Query(0, ge=0), session=Depends(get_session), user=auth):
+        """Tendances rapprochees d'un client : les proposables seulement, ou tous les rapprochements si demande."""
+        vue = vue_de(session, user)
+        client_ou_404(vue, client_id)
+        lignes = _rapprochements_client(vue, client_id)
+        if not inclure_non_proposables:
+            lignes = scoring.pistes(lignes)
+        morceau, meta = page(lignes, limit, offset)
+        return env(morceau, **meta)
+
+    @routeur.get("/tableau", response_model=Enveloppe[Tableau])
+    def tableau(session=Depends(get_session), user=auth):
+        return env(_tableau(session, vue_de(session, user)))
+
+    @routeur.get("/newsletter/edition", response_model=Enveloppe[EditionNewsletter])
+    def edition(domaine: Optional[SecteurFront] = None, session=Depends(get_session), user=auth):
+        vue = vue_de(session, user)
+        return env(_edition(session, vue, domaine.value if domaine else vue["contexte"]["ctx"]["edition"]))
+
+    @routeur.post("/newsletter/lu", response_model=Enveloppe[dict[str, bool]])
+    def newsletter_lue(corps: Optional[LuIn] = None, session=Depends(get_session), user=auth):
+        session.add(UserNewsletterLu(user_id=user, domaine=corps.domaine.value if corps and corps.domaine else None))
+        session.commit()
+        return env({"lu": True})
+
+    @routeur.get("/inspirations", response_model=EnveloppeListe[list[Inspiration]])
+    def inspirations(domaine: Optional[SecteurFront] = None, session=Depends(get_session), user=auth):
+        vue = vue_de(session, user)
+        domaines = [domaine.value] if domaine else vue["contexte"]["ctx"]["domaines"]
+        items = [i for i in (_inspiration_du_domaine(session, vue, d) for d in domaines) if i is not None]
+        return env(items, total=len(items), limit=len(items) or 1, offset=0)
+
+    def trouver_inspiration(session, vue, inspiration_id):
+        for d in config.SECTEURS_FRONT:
+            i = _inspiration_du_domaine(session, vue, d)
+            if i is not None and i["id"] == inspiration_id:
+                return i
+        raise erreur(404, "inspiration_inconnue", "Inspiration inconnue")
+
+    @routeur.get("/inspirations/{inspiration_id}", response_model=Enveloppe[Inspiration])
+    def inspiration(inspiration_id: str, session=Depends(get_session), user=auth):
+        return env(trouver_inspiration(session, vue_de(session, user), inspiration_id))
+
+    @routeur.post("/inspirations/{inspiration_id}/avis", status_code=201, response_model=Enveloppe[dict[str, str]])
+    def avis_inspiration(inspiration_id: str, corps: AvisInspirationIn, session=Depends(get_session), user=auth):
+        """RG20 : l'avis est stocke seulement. Aucun score, poids ni seuil n'est lu ni modifie ici."""
+        trouver_inspiration(session, vue_de(session, user), inspiration_id)
+        session.add(InspirationAvis(user_id=user, inspiration_id=inspiration_id, avis=corps.avis))
+        session.commit()
+        return env({"inspiration_id": inspiration_id, "avis": corps.avis})
+
+    @routeur.get("/rendez-vous", response_model=EnveloppeListe[list[RendezVous]])
+    def liste_rdv(limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), session=Depends(get_session), user=auth):
+        vue = vue_de(session, user)
+        items = [_rdv_sortie(r, vue) for r in reversed(vue["contexte"]["rdvs"])]
+        morceau, meta = page(items, limit, offset)
+        return env(morceau, **meta)
+
+    @routeur.post("/rendez-vous", status_code=201, response_model=Enveloppe[RendezVous])
+    def declarer_rdv(corps: RdvIn, session=Depends(get_session), user=auth):
+        """201. 409 si deja declare, 422 si trop tard. La marge, le verdict et le cycle sont figes a la declaration."""
+        vue = vue_de(session, user)
+        base = tendance_ou_404(vue, corps.tendance_id)
+        client_ou_404(vue, corps.client_id)
+        if _rdv_de(vue, corps.tendance_id, corps.client_id) is not None:
+            raise erreur(409, "rdv_deja_declare", "Un rendez-vous est déjà déclaré pour ce couple tendance et client")
+        allegee = vue["allegees"][corps.tendance_id]
+        temps = allegee["temps"]
+        if temps is not None and temps["verdict"] == "trop_tard":
+            raise erreur(422, "trop_tard", "Trop tard pour cette tendance avec ce cycle : pas de rendez-vous")
+        brut = _compat_brut(base, corps.client_id)
+        f = base.get("fenetre")
+        prep = {"quoi": base.get("quoi"), "pourquoi": base.get("pourquoi"), "raisons": (brut or {}).get("raisons") or [],
+                "sources": [{**s, "date": s.get("date")} for s in base.get("sources") or []],
+                "temps": None if not f else "Arrivée estimée en " + str(base.get("cible") or "le marché visé") + " dans " + str(f["min"]) + " à "
+                         + str(f["max"]) + " mois, d'après " + str(f.get("cas")) + " cas comparables (confiance " + str(f.get("confiance")) + ")."}
+        row = UserRendezVous(user_id=user, tendance_id=corps.tendance_id, client_id=corps.client_id, declare=vue["today"], prevu=corps.prevu,
+                             marge_libelle=None if temps is None else temps["marge_libelle"], verdict=None if temps is None else temps["verdict"],
+                             cycle_mois=allegee["cycle_mois"], preparation=json.loads(json.dumps(prep, default=str)))
+        session.add(row)
+        session.commit()
+        return env(_rdv_sortie(row, vue_de(session, user)))
+
+    @routeur.get("/parcours", response_model=Enveloppe[Parcours])
+    def parcours(session=Depends(get_session), user=auth):
+        contexte = _charger_contexte(session, user)
+        lue = session.scalar(select(func.count(UserNewsletterLu.id)).where(UserNewsletterLu.user_id == user)) or 0
+        return env({"configure": contexte["profil"] is not None, "newsletter_lue": lue > 0, "rendez_vous_pris": bool(contexte["rdvs"])})
+
+    return routeur
 
 
 def create_app(session_factory=None):
@@ -761,6 +1713,14 @@ def create_app(session_factory=None):
         _sections, _subject, html_value, _text, _unsub = newsletter.build_email(issue, sub)
         return HTMLResponse(html_value)
 
+    # RG55 : erreurs du contrat {code, message} pour toutes les routes, comportement FastAPI inchange pour les autres
+    @app.exception_handler(HTTPException)
+    async def erreurs_v1(request: Request, exc: HTTPException):
+        if isinstance(exc.detail, dict) and "code" in exc.detail:
+            return JSONResponse(status_code=exc.status_code, content=exc.detail)
+        return await http_exception_handler(request, exc)
+
+    app.include_router(creer_routeur_v1(state, current_principal))
     return app
 
 

@@ -1,0 +1,14 @@
+{
+ "food": {
+  "tendance": "yuzu",
+  "trouvaille": "osmanthus"
+ },
+ "fragrance": {
+  "tendance": "osmanthus",
+  "trouvaille": "hojicha"
+ },
+ "beauty": {
+  "tendance": "tremella",
+  "trouvaille": "yuzu"
+ }
+}

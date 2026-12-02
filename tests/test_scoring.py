@@ -1149,3 +1149,146 @@ def test_rg31_somme_des_contributions_egale_le_score_et_expose_ratio_et_part():
     crit["diversite"] = scoring.criterion(None, config.DURABILITY_WEIGHTS["diversite"])
     r = scoring.durability_score(crit, 5)
     assert sum(i["points"] for i in scoring.explain_contributions(crit, 5, r["score"])) == pytest.approx(r["score"])
+
+
+# ---------------------------------------------------------------------------
+# API v1 (RG55) : regles serveur du contrat docs/api/contrat_api_front.md, reprises de tableau-commun.js
+# ---------------------------------------------------------------------------
+
+from datetime import date as _date, timedelta as _timedelta  # noqa: E402
+
+POIDS_MAQUETTE = [30, 20, 20, 15, 10]  # poids de la maquette (division par 95), ceux du contrat 6.2
+
+
+@pytest.mark.parametrize("nom,mini,maxi,verdict,marge", [
+    ("osmanthus", 10, 18, "urgence", "+1 à +9 mois"), ("yuzu", 8, 14, "urgence", "−1 à +5 mois"), ("tremella", 14, 22, "go", "+5 à +13 mois"),
+    ("centella", 6, 12, "trop_tard", "−3 à +3 mois"), ("black-garlic", 12, 20, "go", "+3 à +11 mois"),
+    ("matcha-sale", 14, 22, "go", "+5 à +13 mois"), ("hojicha", 18, 30, "go", "+9 à +21 mois"), ("lait-de-riz", 12, 26, "go", "+3 à +17 mois"),
+])
+def test_rg55_vecteurs_de_fenetre_cycle_9(nom, mini, maxi, verdict, marge):
+    t = scoring.fenetre_et_verdict(mini, maxi, 9)
+    assert t["verdict"] == verdict and t["marge_libelle"] == marge
+
+
+def test_rg55_vecteurs_de_fenetre_cycle_12():
+    assert scoring.fenetre_et_verdict(8, 14, 12)["verdict"] == "trop_tard"
+    assert scoring.fenetre_et_verdict(10, 18, 12)["verdict"] == "urgence"
+    assert scoring.fenetre_et_verdict(14, 22, 12)["verdict"] == "urgence"
+    assert scoring.fenetre_et_verdict(12, 20, 12)["verdict"] == "urgence"
+
+
+def test_rg55_fenetre_nulle_donne_temps_nul_sans_erreur():
+    assert scoring.fenetre_et_verdict(None, None, 9) is None
+    assert scoring.fenetre_et_verdict(8, 14, None) is None
+
+
+def test_rg55_durabilite_moyenne_ponderee_sur_somme_des_poids():
+    assert scoring.score_durabilite((78, 76, 100, 70, 72), POIDS_MAQUETTE) == 80
+    assert scoring.score_durabilite((84, 80, 100, 72, 70), POIDS_MAQUETTE) == 83
+    # Sans poids fournis : la somme de WEIGHTS de config sert de diviseur
+    attendu = sum(n * w for n, w in zip((84, 80, 100, 72, 70), config.DURABILITY_WEIGHTS.values())) / sum(config.DURABILITY_WEIGHTS.values())
+    assert scoring.score_durabilite((84, 80, 100, 72, 70), None) == int(attendu + 0.5)
+    assert scoring.score_durabilite((80, None, 80, 80, 80), POIDS_MAQUETTE) == 80  # note absente : sort du calcul (RG05)
+    assert scoring.score_durabilite((80, 80, 80, 80, 80), POIDS_MAQUETTE, penalite=10) == 70
+
+
+@pytest.mark.parametrize("opp,fit,cle", [(70, 65, "forte"), (70, 64, "moyenne"), (69, 80, "moyenne"), (55, 50, "moyenne"),
+                                         (54, 90, "faible"), (80, 49, "faible")])
+def test_rg55_compatibilite(opp, fit, cle):
+    assert scoring.compatibilite(opp, fit)["cle"] == cle
+
+
+def test_rg55_compatibilite_sans_scores_donne_none():
+    assert scoring.compatibilite(None, 80) is None and scoring.compatibilite(80, None) is None
+
+
+def test_rg55_avis_trop_tard_bloque_le_rendez_vous():
+    a = scoring.avis(83, 92, "trop_tard", 12, 86, 94)
+    assert a["cle"] == "non" and a["rdv_possible"] is False
+
+
+def test_rg55_avis_confiance_65():
+    a = scoring.avis(83, 65, "go", 9, 86, 94)
+    assert a["cle"] == "moyen" and a["rdv_possible"] is True
+    assert "Preuves insuffisantes : confiance de 65 sur 100, pour un seuil de 70." in a["texte"]
+
+
+def test_rg55_avis_opportunity_72_fit_60():
+    a = scoring.avis(80, 90, "go", 9, 72, 60)
+    assert a["cle"] == "moyen" and "Client Fit sous 65" in a["texte"] and "Opportunity sous" not in a["texte"]
+
+
+def test_rg55_avis_tous_seuils_atteints_et_emergente():
+    assert scoring.avis(80, 90, "urgence", 9, 82, 92)["cle"] == "oui"
+    a = scoring.avis(68, 90, "go", 9, 82, 92)
+    assert "Tendance émergente, pas encore validée : durabilité de 68 sur 100, pour un seuil de 75." in a["texte"]
+
+
+def test_rg55_pastille_verdict_affiche():
+    assert scoring.verdict_affiche(68, "go") is None
+    assert scoring.verdict_affiche(68, "trop_tard") == "trop_tard"
+    assert scoring.verdict_affiche(80, "urgence") == "urgence"
+    assert scoring.verdict_affiche(80, None) is None
+
+
+def _t(id, secteur, score, verdict):
+    return {"id": id, "secteur": secteur, "score_durabilite": score, "temps": None if verdict is None else {"verdict": verdict}}
+
+
+def test_rg55_tri_domaine_puis_verdict_puis_score():
+    liste = [_t("autre-haut", "food", 95, "urgence"), _t("mien-bas", "fragrance", 76, "go"), _t("mien-urgence", "fragrance", 77, "urgence"),
+             _t("mien-go-haut", "fragrance", 90, "go")]
+    ordre = [t["id"] for t in scoring.validees(liste, ["fragrance"])]
+    assert ordre == ["mien-urgence", "mien-go-haut", "mien-bas", "autre-haut"]
+
+
+def test_rg55_listes_tableau_excluent_trop_tard_et_remontent_la_principale():
+    liste = [_t("a", "fragrance", 90, "urgence"), _t("b", "fragrance", 80, "go"), _t("c", "fragrance", 85, "trop_tard"), _t("e", "fragrance", 65, "go")]
+    vals, emes = scoring.listes_tableau(liste, ["fragrance"], principale_id="b")
+    assert [t["id"] for t in vals] == ["b", "a"] and [t["id"] for t in emes] == ["e"]
+
+
+def test_rg55_lecture_proposable_et_preuves():
+    assert scoring.lecture(75) == "Tendance validée" and scoring.lecture(74) == "Tendance émergente" and scoring.lecture(59) is None
+    assert scoring.preuves_suffisantes(70) is True and scoring.preuves_suffisantes(69) is False and scoring.preuves_suffisantes(None) is None
+    assert scoring.proposable("proposer", 70, "go") and not scoring.proposable("proposer", 69, "go")
+    assert not scoring.proposable("proposer", 90, "trop_tard") and not scoring.proposable("surveiller", 90, "go")
+
+
+def test_rg55_rapprochements_proposables_d_abord_puis_opportunity():
+    lignes = [{"id": 1, "proposable": False, "opportunity": 90}, {"id": 2, "proposable": True, "opportunity": 70}, {"id": 3, "proposable": True, "opportunity": 80}]
+    assert [r["id"] for r in scoring.rapprochements(lignes)] == [3, 2, 1]
+    assert [r["id"] for r in scoring.pistes(lignes)] == [3, 2]
+    assert scoring.pistes_a_proposer([{"proposable": True, "clients": ["A"]}, {"proposable": True, "clients": ["Z"]}, {"proposable": False, "clients": ["A"]}], ["A"]) == 1
+
+
+def test_rg55_trop_tard_date_enregistree_retrait_a_21_jours_et_suppression():
+    jour0 = _date(2026, 12, 2)
+    vus, suivi = scoring.suivre_trop_tard({}, {"centella": "trop_tard"}, jour0)
+    assert vus == {"centella": jour0} and suivi["centella"]["retiree"] is False
+    _v, s20 = scoring.suivre_trop_tard(vus, {"centella": "trop_tard"}, jour0 + _timedelta(days=20))
+    _v, s21 = scoring.suivre_trop_tard(vus, {"centella": "trop_tard"}, jour0 + _timedelta(days=21))
+    assert s20["centella"]["retiree"] is False and s21["centella"]["retiree"] is True
+    assert s21["centella"]["retrait_le"] == jour0 + _timedelta(days=21)
+    vus2, suivi2 = scoring.suivre_trop_tard(vus, {"centella": "go"}, jour0 + _timedelta(days=5))
+    assert vus2 == {} and suivi2 == {}
+
+
+def test_rg55_croissance_annuelle_et_serie_courte():
+    assert scoring.croissance_annuelle_pct([10.0] * 52 + [12.5] * 12) == 25
+    assert scoring.croissance_annuelle_pct([10.0] * 63) is None
+    assert scoring.croissance_annuelle_pct([None] * 20 + [10.0] * 60) is None  # moins de 64 semaines depuis la premiere valeur
+
+
+def test_rg55_contexte_par_defaut_et_periodes():
+    ctx = scoring.contexte_lecteur(None)
+    assert ctx["domaines"] == ["fragrance"] and ctx["rythme"] == "quinzaine" and ctx["portefeuille"] == ["E", "G", "H"]
+    assert scoring.periode_info("hebdo", _date(2026, 12, 2))["prochain_briefing"] == _date(2026, 12, 8)
+    assert scoring.periode_info("quinzaine", _date(2026, 12, 2))["prochain_briefing"] == _date(2026, 12, 15)
+    assert scoring.periode_info("mois", _date(2026, 12, 2))["prochain_briefing"] == _date(2026, 12, 29)
+    assert scoring.nom_court("Hojicha, le thé vert torréfié") == "Hojicha"
+
+
+def test_rg55_etiquettes_calculees_depuis_la_date_de_debut():
+    et = scoring.etiquettes_serie(_date(2023, 11, 27), 156)
+    assert [(e["index"], e["texte"]) for e in et] == [(0, "nov. 2023"), (78, "mai 2025"), (155, "nov. 2026")]

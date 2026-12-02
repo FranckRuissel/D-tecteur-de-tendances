@@ -759,3 +759,84 @@ PARAMS_A_VALIDER = [
     "TIKTOK_CREATIVE_CENTER.industry_by_sector", "SEASONAL_MAX_GAP_PCT", "ETS_WINDOW_MIN_POINTS_WEEKLY",
     "RADAR_NEW_MIN_RECENT",
 ]
+
+# ---------------------------------------------------------------------------
+# API v1 pour le front (RG55) : contrat docs/api/contrat_api_front.md
+# Tous les seuils ci dessous sont A VALIDER avec les Product Owners.
+# ---------------------------------------------------------------------------
+
+API_V1_VERSION = "v1"
+# 1 : l'API sert les JSON de data/seed/maquette (donnees_simulees = true). 0 : donnees de la base.
+DONNEES_SIMULEES = os.environ.get("DONNEES_SIMULEES", "0") == "1"
+MAQUETTE_DIR = str(SEED_DIR / "maquette")
+# Jeton de test du mode maquette, a remplacer par le SSO (decision 8 du contrat). Un jeton "test-<nom>" donne l'utilisateur <nom>.
+MAQUETTE_TOKEN = os.environ.get("MAQUETTE_TOKEN", "maquette-test")
+SCORE_VALIDEE = 75  # durabilite minimale d'une tendance validee (A VALIDER)
+SCORE_EMERGENTE = 60  # durabilite minimale d'une tendance emergente (A VALIDER)
+CONFIANCE_MIN = 70  # confiance minimale : preuves suffisantes (A VALIDER)
+OPP_MIN = 70  # Opportunity minimale d'une compatibilite forte (A VALIDER)
+FIT_MIN = 65  # Client Fit minimal d'une compatibilite forte (A VALIDER)
+WATCH_OPP = 55  # Opportunity minimale d'une compatibilite moyenne (A VALIDER)
+WATCH_FIT = 50  # Client Fit minimal d'une compatibilite moyenne (A VALIDER)
+DELAI_RETRAIT_JOURS = 21  # retrait d'une tendance trop tard, en jours (A VALIDER)
+INSPIRATION_CONFIANCE_MIN = 50  # confiance minimale d'une tendance source d'inspiration (A VALIDER)
+CYCLE_DEFAUT_MOIS = 9
+CYCLE_MIN_MOIS = 3
+CYCLE_MAX_MOIS = 24
+# Verdict de temps : centre = (min + max) / 2 - cycle. Au dessus de GO_CENTRE_MIN : go. A partir de URGENCE_CENTRE_MIN : urgence (A VALIDER).
+GO_CENTRE_MIN = 6
+URGENCE_CENTRE_MIN = 1
+# Classes du contrat (bornes basses), A VALIDER : 0 buzz, 40 signal faible, 60 emergente, 75 confirmee, 90 forte acceleration
+CLASSES_V1 = [(90, "forte_acceleration"), (75, "confirmee"), (60, "emergente"), (40, "signal_faible"), (0, "buzz")]
+# Croissance annuelle : 12 dernieres semaines contre les 12 memes semaines un an avant, null sous 64 semaines
+CROISSANCE_SEMAINES = 12
+CROISSANCE_MIN_SEMAINES = 64
+SPARKLINE_MAX_POINTS = 60
+# Contexte par defaut sans profil (maquette)
+CONTEXTE_DEFAUT = {"domaines": ["fragrance"], "rythme": "quinzaine", "portefeuille": ["E", "G", "H"]}
+# Periodes : cle -> (libelle, libelle_action), jours apres le prochain mardi pour le briefing (A VALIDER)
+PERIODES = {
+    "hebdo": {"libelle": "de la semaine", "libelle_action": "cette semaine", "decalage_jours": 0},
+    "quinzaine": {"libelle": "de la quinzaine", "libelle_action": "cette quinzaine", "decalage_jours": 7},
+    "mois": {"libelle": "du mois", "libelle_action": "ce mois-ci", "decalage_jours": 21},
+}
+RYTHMES_LIBELLES = {"hebdo": "Toutes les semaines", "quinzaine": "Toutes les deux semaines", "mois": "Tous les mois"}
+SECTEURS_FRONT = {"food": "Food & Beverage", "fragrance": "Fragrance", "beauty": "Beauty"}
+# Correspondance secteur de la base vers secteur du front (hygiene vers beauty, a confirmer)
+SECTEUR_BASE_VERS_FRONT = {"food_beverage": "food", "fragrance": "fragrance", "beauty": "beauty"}
+EXPERTS = {"food": "aromaticien", "fragrance": "parfumeur", "beauty": "formulateur"}
+# Edition de chaque domaine : (tendance principale, trouvaille), recopie de la maquette (EDITION de tableau-commun.js)
+EDITIONS_MAQUETTE = {"food": ["yuzu", "osmanthus"], "fragrance": ["osmanthus", "hojicha"], "beauty": ["tremella", "yuzu"]}
+# Import du portefeuille
+IMPORT_MAX_OCTETS = 500 * 1024
+IMPORT_MAX_LIGNES = 200
+IMPORT_EXTENSIONS = (".xlsx", ".csv", ".md")
+# Inspiration : longueurs maximales et allegations refusees (RG17, RG18)
+INSPIRATION_TITRE_MAX = 80
+INSPIRATION_TEXTE_MAX = 220
+INSPIRATION_ESSAIS = 2
+INSPIRATION_ALLEGATIONS = ["anti-âge", "anti-age", "booste", "guérit", "guerit", "détox", "detox", "efficace", "prouvé", "prouve"]
+INSPIRATION_ACCROCHE = "Piste à explorer :"
+INSPIRATION_AVERTISSEMENT = "À valider avec des données et un {expert}."
+INSPIRATION_FORMATS = {"food": ["infusion", "sirop", "boisson", "dessert"], "fragrance": ["accord boisé", "accord gourmand", "note de coeur"],
+                       "beauty": ["soin éclat", "sérum", "soin hydratant"]}
+
+PARAMS_A_VALIDER += [
+    "SCORE_VALIDEE", "SCORE_EMERGENTE", "CONFIANCE_MIN", "OPP_MIN", "FIT_MIN", "WATCH_OPP", "WATCH_FIT",
+    "DELAI_RETRAIT_JOURS", "INSPIRATION_CONFIANCE_MIN", "GO_CENTRE_MIN", "URGENCE_CENTRE_MIN", "CLASSES_V1",
+    "CROISSANCE_MIN_SEMAINES", "PERIODES.decalage_jours",
+]
+
+# Continents et pays du front (referentiels, import du portefeuille, controle des lieux d'une inspiration)
+CONTINENTS_V1 = {
+    "europe": {"nom": "Europe", "pays": {"FR": "France", "DE": "Allemagne", "IT": "Italie", "ES": "Espagne", "BE": "Belgique",
+                                          "GB": "Royaume-Uni", "NL": "Pays-Bas", "CH": "Suisse"}},
+    "amnord": {"nom": "Amérique du Nord", "pays": {"US": "États-Unis", "CA": "Canada"}},
+    "amlatine": {"nom": "Amérique latine", "pays": {"MX": "Mexique", "BR": "Brésil", "AR": "Argentine", "CO": "Colombie", "CL": "Chili"}},
+    "asie": {"nom": "Asie-Pacifique", "pays": {"CN": "Chine", "JP": "Japon", "KR": "Corée du Sud", "IN": "Inde", "SG": "Singapour",
+                                                  "TH": "Thaïlande", "ID": "Indonésie", "AU": "Australie"}},
+    "mea": {"nom": "Moyen-Orient et Afrique", "pays": {"AE": "Émirats arabes unis", "SA": "Arabie saoudite", "TR": "Turquie",
+                                                         "EG": "Égypte", "MA": "Maroc", "ZA": "Afrique du Sud", "NG": "Nigeria"}},
+}
+PAYS_NOMS = {code: nom for c in CONTINENTS_V1.values() for code, nom in c["pays"].items()}
+SECTEUR_FRONT_VERS_BASE = {"food": "food_beverage", "fragrance": "fragrance", "beauty": "beauty"}

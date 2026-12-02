@@ -1,0 +1,3890 @@
+{
+ "osmanthus": {
+  "id": "osmanthus",
+  "nom": "Osmanthus",
+  "secteur": "fragrance",
+  "quoi": "La note d'osmanthus quitte les lancements de niche pour gagner le prestige.",
+  "pourquoi": "Il reste de quoi développer avant son arrivée en France, mais la marge est courte : c'est le moment de lancer le brief.",
+  "phrase": "Repérée dans de plus en plus de lancements de niche et reprise par la presse spécialisée, la note d'osmanthus passe de la niche au prestige.",
+  "stade": "Accélération",
+  "origine": "Chine",
+  "cible": "France",
+  "profil_aromatique": [
+   "abricot",
+   "cuir doux",
+   "floral",
+   "thé"
+  ],
+  "photo": {
+   "url": "https://images.unsplash.com/photo-1763088841151-95d7cceae928?auto=format&fit=crop&q=80&w=1600",
+   "vignette_url": "https://images.unsplash.com/photo-1763088841151-95d7cceae928?auto=format&fit=crop&q=80&w=120&h=120",
+   "position": "50% 30%",
+   "credit": null,
+   "licence": "Unsplash"
+  },
+  "visuel_url": null,
+  "criteres": [
+   {
+    "ordre": 1,
+    "nom": "Persistance dans le temps",
+    "poids": 30,
+    "poids_libelle": "30 %",
+    "note": 78,
+    "source": "Lancements et presse spécialisée, 36 mois d'historique",
+    "penalite": false
+   },
+   {
+    "ordre": 2,
+    "nom": "Régularité de croissance",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 76,
+    "source": "Courbe hebdomadaire : écart à la tendance de fond, hausses suivies de rechutes",
+    "penalite": false
+   },
+   {
+    "ordre": 3,
+    "nom": "Diversité des sources",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 100,
+    "source": "6 types de sources distincts sur 8, 76 signaux",
+    "penalite": false
+   },
+   {
+    "ordre": 4,
+    "nom": "Diffusion géographique et catégorielle",
+    "poids": 15,
+    "poids_libelle": "15 %",
+    "note": 70,
+    "source": "Pays et catégories où le signal apparaît (lancements, retail)",
+    "penalite": false
+   },
+   {
+    "ordre": 5,
+    "nom": "Adoption précoce crédible",
+    "poids": 10,
+    "poids_libelle": "10 %",
+    "note": 72,
+    "source": "Maisons de niche, nez indépendants, salons professionnels",
+    "penalite": false
+   },
+   {
+    "ordre": 6,
+    "nom": "Pénalité pic événementiel",
+    "poids": null,
+    "poids_libelle": "−5 à −15",
+    "note": 0,
+    "source": "Détection de pic : hausse brutale puis retour au niveau de départ",
+    "penalite": true
+   }
+  ],
+  "penalite": 0,
+  "score_stocke": 80,
+  "confiance": {
+   "score": 90,
+   "seuil": 70,
+   "suffisante": true,
+   "details": {
+    "types_sources": 6,
+    "types_total": 8,
+    "historique_mois": 36,
+    "maj_jours": 5,
+    "part_marche_cible_pct": 68,
+    "cas_comparables": 8
+   },
+   "libelles": [
+    "6 types de sources sur 8",
+    "36 mois d'historique",
+    "mise à jour il y a 5 jours",
+    "68 % des signaux sur le marché visé",
+    "8 cas comparables"
+   ]
+  },
+  "signaux": 76,
+  "sources": [
+   {
+    "texte": "Quatre eaux de parfum de niche avec l'osmanthus en tête de pyramide",
+    "type": "Lancements produits",
+    "marche": "France",
+    "date": "2026-11-14"
+   },
+   {
+    "texte": "Matière de l’année citée par un magazine de la parfumerie",
+    "type": "Presse professionnelle",
+    "marche": "France",
+    "date": "2026-10-14"
+   },
+   {
+    "texte": "Procédé d’extraction d’absolue déposé",
+    "type": "Brevets",
+    "marche": "Chine",
+    "date": "2026-09-14"
+   }
+  ],
+  "fenetre": {
+   "min": 10,
+   "max": 18,
+   "cas": 8,
+   "confiance": "forte"
+  },
+  "rubrique_stockee": "proposer",
+  "matching": [
+   {
+    "client": "E",
+    "opp": 82,
+    "fit": 92,
+    "raisons": [
+     "Même positionnement : premium et naturel",
+     "Même cible : CSP+ et 25-40 ans",
+     "Le parfum fin est sa catégorie principale",
+     "Prochaine fenêtre de lancement dans 12 mois environ"
+    ]
+   },
+   {
+    "client": "G",
+    "opp": 76,
+    "fit": 77,
+    "raisons": [
+     "Le parfum fin est sa catégorie principale",
+     "Peut agir vite : prochaine fenêtre de lancement dans 8 mois environ",
+     "Cible en partie commune : 25-40 ans",
+     "La France fait partie de ses marchés actifs"
+    ]
+   },
+   {
+    "client": "H",
+    "opp": 71,
+    "fit": 65,
+    "raisons": [
+     "La France fait partie de ses marchés actifs",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer"
+    ]
+   }
+  ],
+  "simulation": {
+   "A": {
+    "opp": 69,
+    "fit": 60,
+    "raisons": [
+     "Même positionnement : premium et naturel",
+     "Même cible : CSP+ et 25-40 ans",
+     "Catégorie différente (boissons) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 80
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 70
+     }
+    ]
+   },
+   "B": {
+    "opp": 65,
+    "fit": 51,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : CSP+",
+     "Catégorie différente (confiserie) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 55
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 80
+     }
+    ]
+   },
+   "C": {
+    "opp": 65,
+    "fit": 47,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 14 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 85
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 50
+     }
+    ]
+   },
+   "D": {
+    "opp": 64,
+    "fit": 48,
+    "raisons": [
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (snacking) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 5 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "E": {
+    "opp": 82,
+    "fit": 92,
+    "raisons": [
+     "Même positionnement : premium et naturel",
+     "Même cible : CSP+ et 25-40 ans",
+     "Le parfum fin est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 75
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 60
+     }
+    ]
+   },
+   "F": {
+    "opp": 66,
+    "fit": 52,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soin du visage) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 75
+     }
+    ]
+   },
+   "G": {
+    "opp": 76,
+    "fit": 77,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Le parfum fin est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 60
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "H": {
+    "opp": 71,
+    "fit": 65,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 65
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 68
+     }
+    ]
+   }
+  },
+  "croissance_stockee": 26
+ },
+ "lait-de-riz": {
+  "id": "lait-de-riz",
+  "nom": "Accord lait de riz",
+  "secteur": "fragrance",
+  "quoi": "Un accord gourmand peu sucré, lacté et poudré, apparaît dans quelques lancements coréens.",
+  "pourquoi": "Prometteur pour le parfum fin, mais trop peu de sources pour le proposer à un client aujourd'hui.",
+  "phrase": "Un accord gourmand peu sucré, lacté et poudré, repéré sur quelques lancements coréens. Prometteur, mais trop peu de sources pour le proposer à vos clients.",
+  "stade": "Émergence",
+  "origine": "Corée du Sud",
+  "cible": "France",
+  "profil_aromatique": [
+   "lacté",
+   "poudré",
+   "riz",
+   "vanille légère"
+  ],
+  "photo": {
+   "url": "https://images.unsplash.com/photo-1635586506547-4dbe01d7ba5d?auto=format&fit=crop&q=80&w=1600",
+   "vignette_url": "https://images.unsplash.com/photo-1635586506547-4dbe01d7ba5d?auto=format&fit=crop&q=80&w=120&h=120",
+   "position": "50% 60%",
+   "credit": null,
+   "licence": "Unsplash"
+  },
+  "visuel_url": null,
+  "criteres": [
+   {
+    "ordre": 1,
+    "nom": "Persistance dans le temps",
+    "poids": 30,
+    "poids_libelle": "30 %",
+    "note": 70,
+    "source": "Lancements et presse spécialisée, 14 mois d'historique",
+    "penalite": false
+   },
+   {
+    "ordre": 2,
+    "nom": "Régularité de croissance",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 72,
+    "source": "Courbe hebdomadaire : écart à la tendance de fond, hausses suivies de rechutes",
+    "penalite": false
+   },
+   {
+    "ordre": 3,
+    "nom": "Diversité des sources",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 50,
+    "source": "3 types de sources distincts sur 8, 26 signaux",
+    "penalite": false
+   },
+   {
+    "ordre": 4,
+    "nom": "Diffusion géographique et catégorielle",
+    "poids": 15,
+    "poids_libelle": "15 %",
+    "note": 62,
+    "source": "Pays et catégories où le signal apparaît (lancements, retail)",
+    "penalite": false
+   },
+   {
+    "ordre": 5,
+    "nom": "Adoption précoce crédible",
+    "poids": 10,
+    "poids_libelle": "10 %",
+    "note": 66,
+    "source": "Maisons de niche, nez indépendants, salons professionnels",
+    "penalite": false
+   },
+   {
+    "ordre": 6,
+    "nom": "Pénalité pic événementiel",
+    "poids": null,
+    "poids_libelle": "−5 à −15",
+    "note": 0,
+    "source": "Détection de pic : hausse brutale puis retour au niveau de départ",
+    "penalite": true
+   }
+  ],
+  "penalite": 0,
+  "score_stocke": 65,
+  "confiance": {
+   "score": 41,
+   "seuil": 70,
+   "suffisante": false,
+   "details": {
+    "types_sources": 3,
+    "types_total": 8,
+    "historique_mois": 14,
+    "maj_jours": 21,
+    "part_marche_cible_pct": 30,
+    "cas_comparables": 2
+   },
+   "libelles": [
+    "3 types de sources sur 8",
+    "14 mois d'historique",
+    "mise à jour il y a 21 jours",
+    "30 % des signaux sur le marché visé",
+    "2 cas comparables"
+   ]
+  },
+  "signaux": 26,
+  "sources": [
+   {
+    "texte": "Brume corporelle à la note de riz, lancée par une maison coréenne de niche",
+    "type": "Lancements produits",
+    "marche": "Corée du Sud",
+    "date": "2026-10-14"
+   },
+   {
+    "texte": "Note de riz citée dans un dossier de tendances gourmandes d’une revue professionnelle",
+    "type": "Presse professionnelle",
+    "marche": "Corée du Sud",
+    "date": "2026-11-14"
+   }
+  ],
+  "fenetre": {
+   "min": 12,
+   "max": 26,
+   "cas": 2,
+   "confiance": "faible"
+  },
+  "rubrique_stockee": "surveiller",
+  "matching": [],
+  "simulation": {
+   "A": {
+    "opp": 61,
+    "fit": 56,
+    "raisons": [
+     "Même positionnement : premium, naturel et audace",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (boissons) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 80
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 70
+     }
+    ]
+   },
+   "B": {
+    "opp": 57,
+    "fit": 46,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (confiserie) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 6 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 55
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 80
+     }
+    ]
+   },
+   "C": {
+    "opp": 57,
+    "fit": 46,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 14 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 85
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 50
+     }
+    ]
+   },
+   "D": {
+    "opp": 61,
+    "fit": 56,
+    "raisons": [
+     "Même positionnement : audace",
+     "Même cible : 25-40 ans et 18-25 ans",
+     "Catégorie différente (snacking) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "E": {
+    "opp": 73,
+    "fit": 85,
+    "raisons": [
+     "Même positionnement : premium, naturel et audace",
+     "Cible en partie commune : 25-40 ans",
+     "Le parfum fin est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 75
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 60
+     }
+    ]
+   },
+   "F": {
+    "opp": 60,
+    "fit": 54,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Même cible : 25-40 ans et 18-25 ans",
+     "Catégorie différente (soin du visage) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 75
+     }
+    ]
+   },
+   "G": {
+    "opp": 72,
+    "fit": 84,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Même cible : 25-40 ans et 18-25 ans",
+     "Le parfum fin est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 60
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "H": {
+    "opp": 64,
+    "fit": 65,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 65
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 68
+     }
+    ]
+   }
+  },
+  "croissance_stockee": 45
+ },
+ "hojicha": {
+  "id": "hojicha",
+  "nom": "Hojicha, le thé vert torréfié",
+  "secteur": "food",
+  "quoi": "Le thé vert torréfié japonais gagne les boissons et les desserts en France.",
+  "pourquoi": "Ses notes torréfiées, de noisette et de bois doux peuvent inspirer un accord boisé et gourmand : une idée neuve à soumettre à un parfumeur.",
+  "phrase": "Ce thé japonais torréfié gagne les boissons et les desserts en France. Ses notes torréfiées, de noisette et de bois doux pourraient inspirer un accord boisé et gourmand.",
+  "stade": "Émergence",
+  "origine": "Japon",
+  "cible": "France",
+  "profil_aromatique": [
+   "torréfié",
+   "noisette",
+   "boisé doux"
+  ],
+  "photo": {
+   "url": "https://images.unsplash.com/photo-1610902025378-6677a59aa0d8?auto=format&fit=crop&q=80&w=1600",
+   "vignette_url": "https://images.unsplash.com/photo-1610902025378-6677a59aa0d8?auto=format&fit=crop&q=80&w=120&h=120",
+   "position": "50% 45%",
+   "credit": null,
+   "licence": "Unsplash"
+  },
+  "visuel_url": null,
+  "criteres": [
+   {
+    "ordre": 1,
+    "nom": "Persistance dans le temps",
+    "poids": 30,
+    "poids_libelle": "30 %",
+    "note": 62,
+    "source": "Mentions sociales et volume de recherche, 24 mois d'historique",
+    "penalite": false
+   },
+   {
+    "ordre": 2,
+    "nom": "Régularité de croissance",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 72,
+    "source": "Courbe hebdomadaire : écart à la tendance de fond, hausses suivies de rechutes",
+    "penalite": false
+   },
+   {
+    "ordre": 3,
+    "nom": "Diversité des sources",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 67,
+    "source": "4 types de sources distincts sur 8, 46 signaux",
+    "penalite": false
+   },
+   {
+    "ordre": 4,
+    "nom": "Diffusion géographique et catégorielle",
+    "poids": 15,
+    "poids_libelle": "15 %",
+    "note": 48,
+    "source": "Pays et catégories où le signal apparaît (lancements, retail)",
+    "penalite": false
+   },
+   {
+    "ordre": 5,
+    "nom": "Adoption précoce crédible",
+    "poids": 10,
+    "poids_libelle": "10 %",
+    "note": 58,
+    "source": "Lancements de marques de niche, chefs, salons professionnels",
+    "penalite": false
+   },
+   {
+    "ordre": 6,
+    "nom": "Pénalité pic événementiel",
+    "poids": null,
+    "poids_libelle": "−5 à −15",
+    "note": 0,
+    "source": "Détection de pic : hausse brutale puis retour au niveau de départ",
+    "penalite": true
+   }
+  ],
+  "penalite": 0,
+  "score_stocke": 63,
+  "confiance": {
+   "score": 61,
+   "seuil": 70,
+   "suffisante": false,
+   "details": {
+    "types_sources": 4,
+    "types_total": 8,
+    "historique_mois": 24,
+    "maj_jours": 4,
+    "part_marche_cible_pct": 40,
+    "cas_comparables": 4
+   },
+   "libelles": [
+    "4 types de sources sur 8",
+    "24 mois d'historique",
+    "mise à jour il y a 4 jours",
+    "40 % des signaux sur le marché visé",
+    "4 cas comparables"
+   ]
+  },
+  "signaux": 46,
+  "sources": [
+   {
+    "texte": "Recettes de latte torréfié en hausse sur les plateformes vidéo",
+    "type": "Réseaux sociaux",
+    "marche": "France",
+    "date": "2026-11-14"
+   },
+   {
+    "texte": "Desserts glacés à la hojicha lancés par une enseigne de pâtisserie",
+    "type": "Lancements produits",
+    "marche": "France",
+    "date": "2026-10-14"
+   }
+  ],
+  "fenetre": {
+   "min": 18,
+   "max": 30,
+   "cas": 4,
+   "confiance": "faible"
+  },
+  "rubrique_stockee": "ailleurs",
+  "matching": [],
+  "simulation": {
+   "A": {
+    "opp": 68,
+    "fit": 81,
+    "raisons": [
+     "Même positionnement : naturel et premium",
+     "Cible en partie commune : 25-40 ans",
+     "Les boissons sont sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 77
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 80
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 70
+     }
+    ]
+   },
+   "B": {
+    "opp": 58,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (confiserie) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 6 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 55
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 80
+     }
+    ]
+   },
+   "C": {
+    "opp": 67,
+    "fit": 76,
+    "raisons": [
+     "Même positionnement : bien-être et naturel",
+     "Cible en partie commune : seniors",
+     "Les produits laitiers sont sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 77
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 85
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 85
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 50
+     }
+    ]
+   },
+   "D": {
+    "opp": 60,
+    "fit": 59,
+    "raisons": [
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (snacking) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 5 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "E": {
+    "opp": 57,
+    "fit": 52,
+    "raisons": [
+     "Même positionnement : naturel et premium",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 75
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 60
+     }
+    ]
+   },
+   "F": {
+    "opp": 57,
+    "fit": 53,
+    "raisons": [
+     "Même positionnement : bien-être et naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soin du visage) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 75
+     }
+    ]
+   },
+   "G": {
+    "opp": 57,
+    "fit": 52,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 60
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "H": {
+    "opp": 58,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : bien-être et naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 65
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 68
+     }
+    ]
+   }
+  },
+  "croissance_stockee": 65
+ },
+ "yuzu": {
+  "id": "yuzu",
+  "nom": "Yuzu",
+  "secteur": "food",
+  "quoi": "L'agrume japonais s'installe dans les boissons premium et la confiserie.",
+  "pourquoi": "Il reste de quoi développer avant son arrivée en France, mais la marge est courte : c'est le moment de lancer le brief.",
+  "phrase": "L'intérêt progresse régulièrement depuis trois ans au Japon, sans retomber après ses hausses : une tendance installée.",
+  "stade": "Accélération",
+  "origine": "Japon",
+  "cible": "France",
+  "profil_aromatique": [
+   "agrume",
+   "zesté",
+   "floral",
+   "acidulé"
+  ],
+  "photo": {
+   "url": "https://images.unsplash.com/photo-1604132720695-3603377f8dcc?auto=format&fit=crop&q=80&w=1600",
+   "vignette_url": "https://images.unsplash.com/photo-1604132720695-3603377f8dcc?auto=format&fit=crop&q=80&w=120&h=120",
+   "position": "50% 35%",
+   "credit": null,
+   "licence": "Unsplash"
+  },
+  "visuel_url": null,
+  "criteres": [
+   {
+    "ordre": 1,
+    "nom": "Persistance dans le temps",
+    "poids": 30,
+    "poids_libelle": "30 %",
+    "note": 84,
+    "source": "Mentions sociales et volume de recherche, 36 mois d'historique",
+    "penalite": false
+   },
+   {
+    "ordre": 2,
+    "nom": "Régularité de croissance",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 80,
+    "source": "Courbe hebdomadaire : écart à la tendance de fond, hausses suivies de rechutes",
+    "penalite": false
+   },
+   {
+    "ordre": 3,
+    "nom": "Diversité des sources",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 100,
+    "source": "6 types de sources distincts sur 8, 134 signaux",
+    "penalite": false
+   },
+   {
+    "ordre": 4,
+    "nom": "Diffusion géographique et catégorielle",
+    "poids": 15,
+    "poids_libelle": "15 %",
+    "note": 72,
+    "source": "Pays et catégories où le signal apparaît (lancements, retail)",
+    "penalite": false
+   },
+   {
+    "ordre": 5,
+    "nom": "Adoption précoce crédible",
+    "poids": 10,
+    "poids_libelle": "10 %",
+    "note": 70,
+    "source": "Lancements de marques de niche, chefs, salons professionnels",
+    "penalite": false
+   },
+   {
+    "ordre": 6,
+    "nom": "Pénalité pic événementiel",
+    "poids": null,
+    "poids_libelle": "−5 à −15",
+    "note": 0,
+    "source": "Détection de pic : hausse brutale puis retour au niveau de départ",
+    "penalite": true
+   }
+  ],
+  "penalite": 0,
+  "score_stocke": 83,
+  "confiance": {
+   "score": 92,
+   "seuil": 70,
+   "suffisante": true,
+   "details": {
+    "types_sources": 6,
+    "types_total": 8,
+    "historique_mois": 36,
+    "maj_jours": 3,
+    "part_marche_cible_pct": 72,
+    "cas_comparables": 9
+   },
+   "libelles": [
+    "6 types de sources sur 8",
+    "36 mois d'historique",
+    "mise à jour il y a 3 jours",
+    "72 % des signaux sur le marché visé",
+    "9 cas comparables"
+   ]
+  },
+  "signaux": 134,
+  "sources": [
+   {
+    "texte": "Boisson pétillante agrumes lancée par une marque régionale",
+    "type": "Lancements produits",
+    "marche": "France",
+    "date": "2026-11-20"
+   },
+   {
+    "texte": "Dossier « agrumes japonais » dans un titre de la presse ingrédients",
+    "type": "Presse professionnelle",
+    "marche": "France",
+    "date": "2026-11-11"
+   },
+   {
+    "texte": "Douze références yuzu en ligne chez un distributeur spécialisé",
+    "type": "Retail et e-commerce",
+    "marche": "France",
+    "date": "2026-11-02"
+   }
+  ],
+  "fenetre": {
+   "min": 8,
+   "max": 14,
+   "cas": 9,
+   "confiance": "forte"
+  },
+  "rubrique_stockee": "proposer",
+  "matching": [
+   {
+    "client": "A",
+    "opp": 86,
+    "fit": 94,
+    "raisons": [
+     "Même positionnement : premium, naturel et audace",
+     "Même cible : 25-40 ans et CSP+",
+     "Les boissons sont sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ]
+   },
+   {
+    "client": "B",
+    "opp": 76,
+    "fit": 70,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : CSP+",
+     "La confiserie est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ]
+   },
+   {
+    "client": "D",
+    "opp": 74,
+    "fit": 67,
+    "raisons": [
+     "Même positionnement : audace",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (snacking) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ]
+   },
+   {
+    "client": "C",
+    "opp": 70,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 14 mois environ"
+    ]
+   }
+  ],
+  "simulation": {
+   "A": {
+    "opp": 86,
+    "fit": 94,
+    "raisons": [
+     "Même positionnement : premium, naturel et audace",
+     "Même cible : 25-40 ans et CSP+",
+     "Les boissons sont sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 80
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 70
+     }
+    ]
+   },
+   "B": {
+    "opp": 76,
+    "fit": 70,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : CSP+",
+     "La confiserie est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 85
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 55
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 80
+     }
+    ]
+   },
+   "C": {
+    "opp": 70,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 14 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 85
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 50
+     }
+    ]
+   },
+   "D": {
+    "opp": 74,
+    "fit": 67,
+    "raisons": [
+     "Même positionnement : audace",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (snacking) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "E": {
+    "opp": 71,
+    "fit": 58,
+    "raisons": [
+     "Même positionnement : premium, naturel et audace",
+     "Même cible : 25-40 ans et CSP+",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 75
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 60
+     }
+    ]
+   },
+   "F": {
+    "opp": 68,
+    "fit": 50,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soin du visage) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 75
+     }
+    ]
+   },
+   "G": {
+    "opp": 69,
+    "fit": 52,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 60
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "H": {
+    "opp": 68,
+    "fit": 50,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 65
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 68
+     }
+    ]
+   }
+  },
+  "croissance_stockee": 37
+ },
+ "tremella": {
+  "id": "tremella",
+  "nom": "Tremella",
+  "secteur": "beauty",
+  "quoi": "Le champignon des neiges arrive dans les soins hydratants.",
+  "pourquoi": "Il reste le temps de développer avant son arrivée en France : de quoi préparer une piste solide.",
+  "phrase": "Le champignon des neiges, utilisé en Asie pour hydrater la peau, passe des soins chinois et coréens aux lancements européens : la courbe monte sans à-coups.",
+  "stade": "Émergence",
+  "origine": "Chine",
+  "cible": "France",
+  "profil_aromatique": [
+   "hydratant",
+   "texture gelée",
+   "végétal",
+   "doux"
+  ],
+  "photo": {
+   "url": "https://images.pexels.com/photos/27558297/pexels-photo-27558297.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=1600",
+   "vignette_url": "https://images.pexels.com/photos/27558297/pexels-photo-27558297.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=120&h=120",
+   "position": "50% 50%",
+   "credit": null,
+   "licence": "Pexels"
+  },
+  "visuel_url": null,
+  "criteres": [
+   {
+    "ordre": 1,
+    "nom": "Persistance dans le temps",
+    "poids": 30,
+    "poids_libelle": "30 %",
+    "note": 76,
+    "source": "Mentions sociales et volume de recherche, 30 mois d'historique",
+    "penalite": false
+   },
+   {
+    "ordre": 2,
+    "nom": "Régularité de croissance",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 80,
+    "source": "Courbe hebdomadaire : écart à la tendance de fond, hausses suivies de rechutes",
+    "penalite": false
+   },
+   {
+    "ordre": 3,
+    "nom": "Diversité des sources",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 100,
+    "source": "6 types de sources distincts sur 8, 102 signaux",
+    "penalite": false
+   },
+   {
+    "ordre": 4,
+    "nom": "Diffusion géographique et catégorielle",
+    "poids": 15,
+    "poids_libelle": "15 %",
+    "note": 66,
+    "source": "Pays et catégories où le signal apparaît (lancements, retail)",
+    "penalite": false
+   },
+   {
+    "ordre": 5,
+    "nom": "Adoption précoce crédible",
+    "poids": 10,
+    "poids_libelle": "10 %",
+    "note": 68,
+    "source": "Lancements de marques de niche, chefs, salons professionnels",
+    "penalite": false
+   },
+   {
+    "ordre": 6,
+    "nom": "Pénalité pic événementiel",
+    "poids": null,
+    "poids_libelle": "−5 à −15",
+    "note": 0,
+    "source": "Détection de pic : hausse brutale puis retour au niveau de départ",
+    "penalite": true
+   }
+  ],
+  "penalite": 0,
+  "score_stocke": 79,
+  "confiance": {
+   "score": 81,
+   "seuil": 70,
+   "suffisante": true,
+   "details": {
+    "types_sources": 6,
+    "types_total": 8,
+    "historique_mois": 30,
+    "maj_jours": 4,
+    "part_marche_cible_pct": 62,
+    "cas_comparables": 6
+   },
+   "libelles": [
+    "6 types de sources sur 8",
+    "30 mois d'historique",
+    "mise à jour il y a 4 jours",
+    "62 % des signaux sur le marché visé",
+    "6 cas comparables"
+   ]
+  },
+  "signaux": 102,
+  "sources": [
+   {
+    "texte": "Sérum hydratant à la tremella lancé par une marque coréenne",
+    "type": "Lancements produits",
+    "marche": "Corée du Sud",
+    "date": "2026-11-20"
+   },
+   {
+    "texte": "Rubrique « hydratation végétale » ouverte par un e-commerçant beauté",
+    "type": "Retail et e-commerce",
+    "marche": "France",
+    "date": "2026-11-11"
+   },
+   {
+    "texte": "Étude sur les polysaccharides de la tremella et la rétention d’eau",
+    "type": "Recherche académique",
+    "marche": "Chine",
+    "date": "2026-11-02"
+   }
+  ],
+  "fenetre": {
+   "min": 14,
+   "max": 22,
+   "cas": 6,
+   "confiance": "moyenne"
+  },
+  "rubrique_stockee": "proposer",
+  "matching": [
+   {
+    "client": "F",
+    "opp": 82,
+    "fit": 93,
+    "raisons": [
+     "Même positionnement : bien-être, naturel et clean",
+     "Même cible : 25-40 ans et 18-25 ans",
+     "Le soin du visage est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ]
+   }
+  ],
+  "simulation": {
+   "A": {
+    "opp": 65,
+    "fit": 51,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (boissons) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 80
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 70
+     }
+    ]
+   },
+   "B": {
+    "opp": 63,
+    "fit": 46,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (confiserie) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 6 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 55
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 80
+     }
+    ]
+   },
+   "C": {
+    "opp": 64,
+    "fit": 48,
+    "raisons": [
+     "Même positionnement : bien-être et naturel",
+     "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 14 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 85
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 50
+     }
+    ]
+   },
+   "D": {
+    "opp": 65,
+    "fit": 52,
+    "raisons": [
+     "Même cible : 25-40 ans et 18-25 ans",
+     "Catégorie différente (snacking) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 5 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "E": {
+    "opp": 65,
+    "fit": 49,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 75
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 60
+     }
+    ]
+   },
+   "F": {
+    "opp": 82,
+    "fit": 93,
+    "raisons": [
+     "Même positionnement : bien-être, naturel et clean",
+     "Même cible : 25-40 ans et 18-25 ans",
+     "Le soin du visage est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 75
+     }
+    ]
+   },
+   "G": {
+    "opp": 67,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Même cible : 25-40 ans et 18-25 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 60
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "H": {
+    "opp": 67,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : bien-être et naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 65
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 68
+     }
+    ]
+   }
+  },
+  "croissance_stockee": 57
+ },
+ "centella": {
+  "id": "centella",
+  "nom": "Centella barrière",
+  "secteur": "beauty",
+  "quoi": "Les soins « barrière cutanée » à la centella passent des réseaux à l’e-commerce, puis aux rayons.",
+  "pourquoi": "La tendance arrivera en France avant le produit : à garder pour un cycle plus court.",
+  "phrase": "Les soins « barrière cutanée » à la centella passent des réseaux à l’e-commerce, puis aux rayons : le signal est là, le temps manque.",
+  "stade": "Accélération",
+  "origine": "Corée du Sud",
+  "cible": "France",
+  "profil_aromatique": [
+   "herbacé",
+   "frais",
+   "vert",
+   "texture gel"
+  ],
+  "photo": {
+   "url": "https://images.unsplash.com/photo-1750437527283-2958f14e15ce?auto=format&fit=crop&q=80&w=1600",
+   "vignette_url": "https://images.unsplash.com/photo-1750437527283-2958f14e15ce?auto=format&fit=crop&q=80&w=120&h=120",
+   "position": "50% 45%",
+   "credit": null,
+   "licence": "Unsplash"
+  },
+  "visuel_url": null,
+  "criteres": [
+   {
+    "ordre": 1,
+    "nom": "Persistance dans le temps",
+    "poids": 30,
+    "poids_libelle": "30 %",
+    "note": 82,
+    "source": "Mentions sociales et volume de recherche, 36 mois d'historique",
+    "penalite": false
+   },
+   {
+    "ordre": 2,
+    "nom": "Régularité de croissance",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 78,
+    "source": "Courbe hebdomadaire : écart à la tendance de fond, hausses suivies de rechutes",
+    "penalite": false
+   },
+   {
+    "ordre": 3,
+    "nom": "Diversité des sources",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 100,
+    "source": "6 types de sources distincts sur 8, 122 signaux",
+    "penalite": false
+   },
+   {
+    "ordre": 4,
+    "nom": "Diffusion géographique et catégorielle",
+    "poids": 15,
+    "poids_libelle": "15 %",
+    "note": 76,
+    "source": "Pays et catégories où le signal apparaît (lancements, retail)",
+    "penalite": false
+   },
+   {
+    "ordre": 5,
+    "nom": "Adoption précoce crédible",
+    "poids": 10,
+    "poids_libelle": "10 %",
+    "note": 68,
+    "source": "Lancements de marques de niche, chefs, salons professionnels",
+    "penalite": false
+   },
+   {
+    "ordre": 6,
+    "nom": "Pénalité pic événementiel",
+    "poids": null,
+    "poids_libelle": "−5 à −15",
+    "note": 0,
+    "source": "Détection de pic : hausse brutale puis retour au niveau de départ",
+    "penalite": true
+   }
+  ],
+  "penalite": 0,
+  "score_stocke": 83,
+  "confiance": {
+   "score": 95,
+   "seuil": 70,
+   "suffisante": true,
+   "details": {
+    "types_sources": 6,
+    "types_total": 8,
+    "historique_mois": 36,
+    "maj_jours": 2,
+    "part_marche_cible_pct": 74,
+    "cas_comparables": 10
+   },
+   "libelles": [
+    "6 types de sources sur 8",
+    "36 mois d'historique",
+    "mise à jour il y a 2 jours",
+    "74 % des signaux sur le marché visé",
+    "10 cas comparables"
+   ]
+  },
+  "signaux": 122,
+  "sources": [
+   {
+    "texte": "Catégorie « barrière cutanée » créée par un e-commerçant beauté",
+    "type": "Retail et e-commerce",
+    "marche": "France",
+    "date": "2026-11-20"
+   },
+   {
+    "texte": "Revue sur les actifs apaisants de la centella asiatica",
+    "type": "Recherche académique",
+    "marche": "Corée du Sud",
+    "date": "2026-11-11"
+   },
+   {
+    "texte": "Ingrédient conforme au règlement cosmétique européen",
+    "type": "Institutionnel et réglementaire",
+    "marche": "France",
+    "date": "2026-11-02"
+   }
+  ],
+  "fenetre": {
+   "min": 6,
+   "max": 12,
+   "cas": 10,
+   "confiance": "forte"
+  },
+  "rubrique_stockee": "proposer",
+  "matching": [
+   {
+    "client": "F",
+    "opp": 85,
+    "fit": 93,
+    "raisons": [
+     "Même positionnement : bien-être, naturel et clean",
+     "Même cible : 18-25 ans et 25-40 ans",
+     "Le soin du visage est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ]
+   }
+  ],
+  "simulation": {
+   "A": {
+    "opp": 68,
+    "fit": 51,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (boissons) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 80
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 70
+     }
+    ]
+   },
+   "B": {
+    "opp": 66,
+    "fit": 46,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (confiserie) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 6 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 55
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 80
+     }
+    ]
+   },
+   "C": {
+    "opp": 66,
+    "fit": 48,
+    "raisons": [
+     "Même positionnement : bien-être et naturel",
+     "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 14 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 85
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 50
+     }
+    ]
+   },
+   "D": {
+    "opp": 68,
+    "fit": 52,
+    "raisons": [
+     "Même cible : 18-25 ans et 25-40 ans",
+     "Catégorie différente (snacking) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 5 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "E": {
+    "opp": 67,
+    "fit": 49,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 75
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 60
+     }
+    ]
+   },
+   "F": {
+    "opp": 85,
+    "fit": 93,
+    "raisons": [
+     "Même positionnement : bien-être, naturel et clean",
+     "Même cible : 18-25 ans et 25-40 ans",
+     "Le soin du visage est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 75
+     }
+    ]
+   },
+   "G": {
+    "opp": 70,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Même cible : 18-25 ans et 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 60
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "H": {
+    "opp": 70,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : bien-être et naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 65
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 68
+     }
+    ]
+   }
+  },
+  "croissance_stockee": 16
+ },
+ "black-garlic": {
+  "id": "black-garlic",
+  "nom": "Black garlic",
+  "secteur": "food",
+  "quoi": "L’ail noir fermenté, venu de Corée, monte dans la restauration avant d’arriver en rayon.",
+  "pourquoi": "Il reste le temps de développer avant son arrivée en France : de quoi préparer une piste solide.",
+  "phrase": "Montée régulière dans la restauration, puis en rayon : à préparer avec les clients du salé.",
+  "stade": "Émergence",
+  "origine": "Corée du Sud",
+  "cible": "France",
+  "profil_aromatique": [
+   "umami",
+   "balsamique",
+   "caramélisé"
+  ],
+  "photo": {
+   "url": "https://images.pexels.com/photos/13800740/pexels-photo-13800740.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=1600",
+   "vignette_url": "https://images.pexels.com/photos/13800740/pexels-photo-13800740.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=120&h=120",
+   "position": "50% 50%",
+   "credit": null,
+   "licence": "Pexels"
+  },
+  "visuel_url": null,
+  "criteres": [
+   {
+    "ordre": 1,
+    "nom": "Persistance dans le temps",
+    "poids": 30,
+    "poids_libelle": "30 %",
+    "note": 68,
+    "source": "Mentions sociales et volume de recherche, 30 mois d'historique",
+    "penalite": false
+   },
+   {
+    "ordre": 2,
+    "nom": "Régularité de croissance",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 70,
+    "source": "Courbe hebdomadaire : écart à la tendance de fond, hausses suivies de rechutes",
+    "penalite": false
+   },
+   {
+    "ordre": 3,
+    "nom": "Diversité des sources",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 100,
+    "source": "6 types de sources distincts sur 8, 60 signaux",
+    "penalite": false
+   },
+   {
+    "ordre": 4,
+    "nom": "Diffusion géographique et catégorielle",
+    "poids": 15,
+    "poids_libelle": "15 %",
+    "note": 58,
+    "source": "Pays et catégories où le signal apparaît (lancements, retail)",
+    "penalite": false
+   },
+   {
+    "ordre": 5,
+    "nom": "Adoption précoce crédible",
+    "poids": 10,
+    "poids_libelle": "10 %",
+    "note": 60,
+    "source": "Lancements de marques de niche, chefs, salons professionnels",
+    "penalite": false
+   },
+   {
+    "ordre": 6,
+    "nom": "Pénalité pic événementiel",
+    "poids": null,
+    "poids_libelle": "−5 à −15",
+    "note": 0,
+    "source": "Détection de pic : hausse brutale puis retour au niveau de départ",
+    "penalite": true
+   }
+  ],
+  "penalite": 0,
+  "score_stocke": 73,
+  "confiance": {
+   "score": 80,
+   "seuil": 70,
+   "suffisante": true,
+   "details": {
+    "types_sources": 6,
+    "types_total": 8,
+    "historique_mois": 30,
+    "maj_jours": 6,
+    "part_marche_cible_pct": 55,
+    "cas_comparables": 6
+   },
+   "libelles": [
+    "6 types de sources sur 8",
+    "30 mois d'historique",
+    "mise à jour il y a 6 jours",
+    "55 % des signaux sur le marché visé",
+    "6 cas comparables"
+   ]
+  },
+  "signaux": 60,
+  "sources": [
+   {
+    "texte": "Ail noir cité dans un panorama des cartes de bistronomie",
+    "type": "Presse professionnelle",
+    "marche": "France",
+    "date": "2026-11-20"
+   },
+   {
+    "texte": "Étude sur les composés aromatiques de l’ail fermenté",
+    "type": "Recherche académique",
+    "marche": "Corée du Sud",
+    "date": "2026-11-11"
+   }
+  ],
+  "fenetre": {
+   "min": 12,
+   "max": 20,
+   "cas": 6,
+   "confiance": "moyenne"
+  },
+  "rubrique_stockee": "proposer",
+  "matching": [
+   {
+    "client": "D",
+    "opp": 76,
+    "fit": 87,
+    "raisons": [
+     "Même positionnement : gourmand et audace",
+     "Cible en partie commune : 25-40 ans",
+     "Le snacking est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ]
+   },
+   {
+    "client": "A",
+    "opp": 73,
+    "fit": 77,
+    "raisons": [
+     "Même positionnement : audace et premium",
+     "Même cible : 25-40 ans et CSP+",
+     "Catégorie différente (boissons) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ]
+   }
+  ],
+  "simulation": {
+   "A": {
+    "opp": 73,
+    "fit": 77,
+    "raisons": [
+     "Même positionnement : audace et premium",
+     "Même cible : 25-40 ans et CSP+",
+     "Catégorie différente (boissons) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 77
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 80
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 70
+     }
+    ]
+   },
+   "B": {
+    "opp": 64,
+    "fit": 57,
+    "raisons": [
+     "Cible en partie commune : CSP+",
+     "Catégorie différente (confiserie) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 6 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 55
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 80
+     }
+    ]
+   },
+   "C": {
+    "opp": 62,
+    "fit": 50,
+    "raisons": [
+     "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 14 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 85
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 50
+     }
+    ]
+   },
+   "D": {
+    "opp": 76,
+    "fit": 87,
+    "raisons": [
+     "Même positionnement : gourmand et audace",
+     "Cible en partie commune : 25-40 ans",
+     "Le snacking est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "E": {
+    "opp": 64,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : audace et premium",
+     "Même cible : 25-40 ans et CSP+",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 75
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 60
+     }
+    ]
+   },
+   "F": {
+    "opp": 61,
+    "fit": 47,
+    "raisons": [
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soin du visage) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 8 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 75
+     }
+    ]
+   },
+   "G": {
+    "opp": 61,
+    "fit": 47,
+    "raisons": [
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 8 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 60
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "H": {
+    "opp": 60,
+    "fit": 46,
+    "raisons": [
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 10 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 65
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 68
+     }
+    ]
+   }
+  },
+  "croissance_stockee": 65
+ },
+ "matcha-sale": {
+  "id": "matcha-sale",
+  "nom": "Matcha salé",
+  "secteur": "food",
+  "quoi": "Le matcha passe au salé, porté par les snacks : une croissance lente mais continue.",
+  "pourquoi": "Il reste le temps de développer avant son arrivée en France : de quoi préparer une piste solide.",
+  "phrase": "Croissance lente mais continue sur 36 mois, portée par les snacks salés.",
+  "stade": "Émergence",
+  "origine": "Japon",
+  "cible": "France",
+  "profil_aromatique": [
+   "végétal",
+   "umami",
+   "amer doux"
+  ],
+  "photo": {
+   "url": "https://images.unsplash.com/photo-1704079698754-5e621edb610b?auto=format&fit=crop&q=80&w=1600",
+   "vignette_url": "https://images.unsplash.com/photo-1704079698754-5e621edb610b?auto=format&fit=crop&q=80&w=120&h=120",
+   "position": "50% 50%",
+   "credit": null,
+   "licence": "Unsplash"
+  },
+  "visuel_url": null,
+  "criteres": [
+   {
+    "ordre": 1,
+    "nom": "Persistance dans le temps",
+    "poids": 30,
+    "poids_libelle": "30 %",
+    "note": 72,
+    "source": "Mentions sociales et volume de recherche, 36 mois d'historique",
+    "penalite": false
+   },
+   {
+    "ordre": 2,
+    "nom": "Régularité de croissance",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 74,
+    "source": "Courbe hebdomadaire : écart à la tendance de fond, hausses suivies de rechutes",
+    "penalite": false
+   },
+   {
+    "ordre": 3,
+    "nom": "Diversité des sources",
+    "poids": 20,
+    "poids_libelle": "20 %",
+    "note": 83,
+    "source": "5 types de sources distincts sur 8, 81 signaux",
+    "penalite": false
+   },
+   {
+    "ordre": 4,
+    "nom": "Diffusion géographique et catégorielle",
+    "poids": 15,
+    "poids_libelle": "15 %",
+    "note": 60,
+    "source": "Pays et catégories où le signal apparaît (lancements, retail)",
+    "penalite": false
+   },
+   {
+    "ordre": 5,
+    "nom": "Adoption précoce crédible",
+    "poids": 10,
+    "poids_libelle": "10 %",
+    "note": 64,
+    "source": "Lancements de marques de niche, chefs, salons professionnels",
+    "penalite": false
+   },
+   {
+    "ordre": 6,
+    "nom": "Pénalité pic événementiel",
+    "poids": null,
+    "poids_libelle": "−5 à −15",
+    "note": 0,
+    "source": "Détection de pic : hausse brutale puis retour au niveau de départ",
+    "penalite": true
+   }
+  ],
+  "penalite": 0,
+  "score_stocke": 72,
+  "confiance": {
+   "score": 82,
+   "seuil": 70,
+   "suffisante": true,
+   "details": {
+    "types_sources": 5,
+    "types_total": 8,
+    "historique_mois": 36,
+    "maj_jours": 5,
+    "part_marche_cible_pct": 60,
+    "cas_comparables": 7
+   },
+   "libelles": [
+    "5 types de sources sur 8",
+    "36 mois d'historique",
+    "mise à jour il y a 5 jours",
+    "60 % des signaux sur le marché visé",
+    "7 cas comparables"
+   ]
+  },
+  "signaux": 81,
+  "sources": [
+   {
+    "texte": "Chips au matcha et sel marin en édition limitée",
+    "type": "Lancements produits",
+    "marche": "Japon",
+    "date": "2026-11-20"
+   },
+   {
+    "texte": "Trois stands snacking avec une référence matcha salé",
+    "type": "Salons professionnels",
+    "marche": "France",
+    "date": "2026-11-11"
+   }
+  ],
+  "fenetre": {
+   "min": 14,
+   "max": 22,
+   "cas": 7,
+   "confiance": "moyenne"
+  },
+  "rubrique_stockee": "proposer",
+  "matching": [
+   {
+    "client": "D",
+    "opp": 79,
+    "fit": 94,
+    "raisons": [
+     "Même positionnement : audace et gourmand",
+     "Même cible : 18-25 ans et 25-40 ans",
+     "Le snacking est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ]
+   },
+   {
+    "client": "A",
+    "opp": 74,
+    "fit": 81,
+    "raisons": [
+     "Même positionnement : audace et naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Les boissons sont sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ]
+   }
+  ],
+  "simulation": {
+   "A": {
+    "opp": 74,
+    "fit": 81,
+    "raisons": [
+     "Même positionnement : audace et naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Les boissons sont sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 77
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 80
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 70
+     }
+    ]
+   },
+   "B": {
+    "opp": 63,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (confiserie) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 6 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 55
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 80
+     }
+    ]
+   },
+   "C": {
+    "opp": 64,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Catégorie différente (produits laitiers) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs",
+     "Prochaine fenêtre de lancement dans 14 mois environ"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 30
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 45
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 85
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 50
+     }
+    ]
+   },
+   "D": {
+    "opp": 79,
+    "fit": 94,
+    "raisons": [
+     "Même positionnement : audace et gourmand",
+     "Même cible : 18-25 ans et 25-40 ans",
+     "Le snacking est sa catégorie principale",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 100
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "E": {
+    "opp": 63,
+    "fit": 52,
+    "raisons": [
+     "Même positionnement : audace et naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 53
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 75
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 60
+     }
+    ]
+   },
+   "F": {
+    "opp": 63,
+    "fit": 54,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Même cible : 18-25 ans et 25-40 ans",
+     "Catégorie différente (soin du visage) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 42
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 70
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 75
+     }
+    ]
+   },
+   "G": {
+    "opp": 63,
+    "fit": 55,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Même cible : 18-25 ans et 25-40 ans",
+     "Catégorie différente (parfum fin) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 65
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 60
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 85
+     }
+    ]
+   },
+   "H": {
+    "opp": 62,
+    "fit": 50,
+    "raisons": [
+     "Même positionnement : naturel",
+     "Cible en partie commune : 25-40 ans",
+     "Catégorie différente (soins corps) : une déclinaison à imaginer",
+     "La France fait partie de ses marchés actifs"
+    ],
+    "criteres": [
+     {
+      "nom": "Alignement de marque",
+      "poids": 25,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité avec la cible",
+      "poids": 20,
+      "note": 48
+     },
+     {
+      "nom": "Compatibilité portefeuille",
+      "poids": 20,
+      "note": 10
+     },
+     {
+      "nom": "Pertinence marché",
+      "poids": 15,
+      "note": 90
+     },
+     {
+      "nom": "Potentiel commercial",
+      "poids": 10,
+      "note": 65
+     },
+     {
+      "nom": "Capacité à agir maintenant",
+      "poids": 10,
+      "note": 68
+     }
+    ]
+   }
+  },
+  "croissance_stockee": 40
+ }
+}

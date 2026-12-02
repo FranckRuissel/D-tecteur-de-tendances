@@ -1543,6 +1543,546 @@ class SystemState(Base):
 # (pas d'Alembic, choix de la stack).
 # ===========================================================================
 
+# ===========================================================================
+# Section : API v1 pour le front (RG55). Contrat docs/api/contrat_api_front.md
+# Scores entiers de 0 a 100 ou None, une donnee absente vaut None, jamais 0 (RG05).
+# ===========================================================================
+
+from typing import Annotated, Generic, TypeVar  # noqa: E402
+
+Score = Annotated[int, Field(ge=0, le=100)]
+
+
+class SecteurFront(str, Enum):
+    food = "food"
+    fragrance = "fragrance"
+    beauty = "beauty"
+
+
+class Rubrique(str, Enum):
+    proposer = "proposer"
+    surveiller = "surveiller"
+    ailleurs = "ailleurs"
+
+
+class ClasseV1(str, Enum):
+    buzz = "buzz"
+    signal_faible = "signal_faible"
+    emergente = "emergente"
+    confirmee = "confirmee"
+    forte_acceleration = "forte_acceleration"
+
+
+class VerdictTemps(str, Enum):
+    go = "go"
+    urgence = "urgence"
+    trop_tard = "trop_tard"
+
+
+class ConfianceFenetre(str, Enum):
+    forte = "forte"
+    moyenne = "moyenne"
+    faible = "faible"
+
+
+class EtatCompat(str, Enum):
+    a_proposer = "a_proposer"
+    rdv_declare = "rdv_declare"
+    trop_tard = "trop_tard"
+    preuves_insuffisantes = "preuves_insuffisantes"
+    profil_a_completer = "profil_a_completer"
+
+
+class NiveauCompat(str, Enum):
+    forte = "forte"
+    bonne = "bonne"
+    moyenne = "moyenne"
+    faible = "faible"
+
+
+class ExpertV1(str, Enum):
+    aromaticien = "aromaticien"
+    parfumeur = "parfumeur"
+    formulateur = "formulateur"
+
+
+class Fenetre(BaseModel):
+    min: int
+    max: int
+    cas: Optional[int] = None
+    confiance: Optional[ConfianceFenetre] = None
+
+
+class Temps(BaseModel):
+    verdict: VerdictTemps
+    marge_min: int
+    marge_max: int
+    marge_libelle: str
+
+
+class TropTard(BaseModel):
+    depuis: Optional[date] = None
+    retrait_le: Optional[date] = None
+    retiree: Optional[bool] = None
+
+
+class PhotoV1(BaseModel):
+    url: Optional[str] = None
+    vignette_url: Optional[str] = None
+    position: Optional[str] = None
+    credit: Optional[str] = None
+    licence: Optional[str] = None
+
+
+_Jour = date  # alias : un champ nomme date masquerait le type date dans le corps de la classe
+
+
+class SourceV1(BaseModel):
+    texte: str
+    type: str
+    marche: Optional[str] = None
+    date: Optional[_Jour] = None
+
+
+class Critere(BaseModel):
+    ordre: int
+    nom: str
+    poids: Optional[float] = None
+    poids_libelle: str
+    note: Optional[int] = Field(default=None, ge=-100, le=100)  # la ligne de penalite porte des points retires
+    source: Optional[str] = None
+    penalite: bool = False
+
+
+class Confiance(BaseModel):
+    score: Optional[Score] = None
+    seuil: int
+    suffisante: Optional[bool] = None
+    details: dict[str, Any] = Field(default_factory=dict)
+    libelles: list[str] = Field(default_factory=list)
+
+
+class TendanceSource(BaseModel):
+    nom: str
+    secteur: SecteurFront
+    lecture: Optional[str] = None
+    score_durabilite: Optional[Score] = None
+    confiance_score: Optional[Score] = None
+
+
+class Inspiration(BaseModel):
+    """RG46, RG47 : une hypothese, jamais une tendance. Aucun score propre, seulement ceux de la tendance source."""
+    id: str
+    domaine: SecteurFront
+    secteur_origine: SecteurFront
+    secteur_cible: SecteurFront
+    tendance_id: str
+    titre: str = Field(max_length=80)
+    accroche: str
+    texte: str = Field(max_length=220)
+    expert: ExpertV1
+    avertissement: str
+    profil_aromatique: list[str] = Field(default_factory=list)
+    origine_idee: str = "algorithme_genetique"
+    statut: str = "hypothese"
+    tendance_source: TendanceSource
+    semaine_iso: str
+    genere_le: date
+
+
+class TendanceAllegee(BaseModel):
+    id: str
+    nom: str
+    secteur: SecteurFront
+    rubrique: Rubrique
+    classe: Optional[ClasseV1] = None
+    lecture: Optional[str] = None
+    score_durabilite: Optional[Score] = None
+    confiance_score: Optional[Score] = None
+    preuves_suffisantes: Optional[bool] = None
+    cible: Optional[str] = None
+    fenetre: Optional[Fenetre] = None
+    cycle_mois: Optional[int] = None
+    temps: Optional[Temps] = None
+    verdict_affiche: Optional[VerdictTemps] = None
+    croissance_annuelle_pct: Optional[int] = None
+    sparkline: list[Optional[float]] = Field(default_factory=list, max_length=60)
+    vignette_url: Optional[str] = None
+    trop_tard: TropTard = Field(default_factory=TropTard)
+    dans_newsletter: bool = False
+
+
+class TendanceFiche(TendanceAllegee):
+    quoi: Optional[str] = None
+    pourquoi: Optional[str] = None
+    phrase: Optional[str] = None
+    stade: Optional[str] = None
+    origine: Optional[str] = None
+    profil_aromatique: list[str] = Field(default_factory=list)
+    photo: Optional[PhotoV1] = None
+    visuel_url: Optional[str] = None
+    criteres: list[Critere] = Field(default_factory=list)
+    confiance: Optional[Confiance] = None
+    signaux: Optional[int] = None
+    sources: list[SourceV1] = Field(default_factory=list)
+    inspiration: Optional[Inspiration] = None
+
+
+class Etiquette(BaseModel):
+    index: int
+    texte: str
+
+
+class Serie(BaseModel):
+    tendance_id: str
+    pas: str = "semaine"
+    debut: Optional[date] = None
+    fin: Optional[date] = None
+    nb_points: int
+    valeurs: list[Optional[float]]
+    profil_buzz: Optional[list[float]] = None
+    etiquettes: list[Etiquette] = Field(default_factory=list)
+    echelle: str = "indice de 0 à 100"
+    croissance_annuelle_pct: Optional[int] = None
+
+
+class CritereCompat(BaseModel):
+    nom: str
+    poids: int
+    note: Optional[Score] = None
+
+
+class AvisV1(BaseModel):
+    cle: str
+    texte: str
+    rdv_possible: bool
+
+
+class PreparationRdv(BaseModel):
+    quoi: Optional[str] = None
+    pourquoi: Optional[str] = None
+    raisons: list[str] = Field(default_factory=list)
+    sources: list[SourceV1] = Field(default_factory=list)
+    temps: Optional[str] = None
+
+
+class TendanceRef(BaseModel):
+    id: str
+    nom: str
+    vignette_url: Optional[str] = None
+    pos: Optional[str] = None
+
+
+class ClientRef(BaseModel):
+    id: str
+    nom: str
+    type: Optional[str] = None
+
+
+class RendezVous(BaseModel):
+    id: int
+    tendance: TendanceRef
+    client: ClientRef
+    declare: date
+    prevu: Optional[date] = None
+    marge_libelle: Optional[str] = None
+    verdict: Optional[VerdictTemps] = None
+    cycle_mois: Optional[int] = None
+    preparation: Optional[PreparationRdv] = None
+
+
+class Compatibilite(BaseModel):
+    tendance_id: str
+    client_id: str
+    opportunity: Optional[Score] = None
+    client_fit: Optional[Score] = None
+    niveau: Optional[NiveauCompat] = None
+    criteres: Optional[list[CritereCompat]] = None
+    raisons: Optional[list[str]] = None
+    etat: EtatCompat
+    avis: Optional[AvisV1] = None
+    rendez_vous: Optional[RendezVous] = None
+
+
+class Piste(BaseModel):
+    """Un rapprochement client x tendance (contrat 4.5, TB.rapprochements)."""
+    tendance: TendanceAllegee
+    opportunity: Optional[Score] = None
+    client_fit: Optional[Score] = None
+    niveau: Optional[NiveauCompat] = None
+    proposable: bool
+    rdv_declare: bool = False
+
+
+class Periode(BaseModel):
+    libelle: str
+    libelle_action: str
+
+
+class MeilleurePiste(BaseModel):
+    tendance_id: str
+    nom: str
+    verdict_affiche: Optional[VerdictTemps] = None
+    opportunity: Optional[Score] = None
+
+
+class ClientTableau(BaseModel):
+    id: str
+    nom: str
+    type: Optional[str] = None
+    rdv_declare: bool = False
+    meilleure_piste: Optional[MeilleurePiste] = None
+
+
+class PortefeuilleTableau(BaseModel):
+    nb_clients: int
+    nb_avec_piste: int
+    clients: list[ClientTableau]
+
+
+class NewsletterTableau(BaseModel):
+    tendance_principale_id: Optional[str] = None
+    trouvaille_id: Optional[str] = None
+    prochain_briefing: Optional[date] = None
+
+
+class RdvTableau(BaseModel):
+    nb_mois: int
+    dernier: Optional[dict[str, str]] = None
+
+
+class Tableau(BaseModel):
+    prenom: Optional[str] = None
+    periode: Periode
+    pistes_a_proposer: int
+    validees: list[TendanceAllegee]
+    emergentes: list[TendanceAllegee]
+    portefeuille: PortefeuilleTableau
+    newsletter: NewsletterTableau
+    rendez_vous: RdvTableau
+
+
+class ScoresEdition(BaseModel):
+    durabilite: Optional[Score] = None
+    client_fit: Optional[Score] = None
+    opportunity: Optional[Score] = None
+    confiance: Optional[Score] = None
+
+
+class ClientEdition(BaseModel):
+    id: str
+    nom: str
+    type: Optional[str] = None
+    monogramme: str
+    raisons: list[str]
+    action: str
+    autres: list[str] = Field(default_factory=list)
+
+
+class TempsEdition(BaseModel):
+    fenetre: Fenetre
+    cycle_mois: int
+    echelle_mois: int
+    marge_libelle: str
+    statut: VerdictTemps
+    phrase: str
+
+
+class EditionNewsletter(BaseModel):
+    domaine: SecteurFront
+    objet: str
+    preentete: str
+    periode: Periode
+    tendance: TendanceFiche
+    scores: ScoresEdition
+    client: Optional[ClientEdition] = None
+    temps: Optional[TempsEdition] = None
+    inspiration: Optional[Inspiration] = None
+    prochain_briefing: Optional[date] = None
+
+
+class ClientImporte(BaseModel):
+    id: str
+    nom: str
+    type: Optional[str] = None
+    secteur: Optional[SecteurFront] = None
+    marches: list[str] = Field(default_factory=list)
+    importe: bool = False
+
+
+class Profil(BaseModel):
+    prenom: Optional[str] = None
+    fonction: Optional[str] = None
+    domaines: list[SecteurFront] = Field(default_factory=list)
+    continents: list[str] = Field(default_factory=list)
+    marches: list[str] = Field(default_factory=list)
+    rythme: Optional[str] = None
+    clients: list[str] = Field(default_factory=list)
+    importes: list[ClientImporte] = Field(default_factory=list)
+
+
+class Referentiels(BaseModel):
+    secteurs: list[dict[str, Any]]
+    continents: list[dict[str, Any]]
+    rythmes: list[dict[str, Any]]
+    verdicts: list[dict[str, Any]]
+    types_sources: list[str]
+    poids_durabilite: list[dict[str, Any]]
+    poids_client_fit: list[dict[str, Any]]
+
+
+class RdvIn(BaseModel):
+    tendance_id: str
+    client_id: str
+    prevu: Optional[date] = None
+
+
+class CycleIn(BaseModel):
+    cycle_mois: int = Field(ge=3, le=24)
+
+
+class AvisInspirationIn(BaseModel):
+    avis: str = Field(pattern="^(utile|pas_utile)$")
+
+
+class LuIn(BaseModel):
+    domaine: Optional[SecteurFront] = None
+
+
+class LigneIgnoree(BaseModel):
+    ligne: int
+    raison: str
+
+
+class ImportResultat(BaseModel):
+    importes: list[ClientImporte]
+    ignorees: list[LigneIgnoree]
+
+
+class CycleOut(BaseModel):
+    tendance_id: str
+    cycle_mois: int
+    temps: Optional[Temps] = None
+
+
+class Parcours(BaseModel):
+    configure: bool
+    newsletter_lue: bool
+    rendez_vous_pris: bool
+
+
+class SanteV1(BaseModel):
+    status: str
+    database: bool
+    donnees_simulees: bool
+    version: str
+
+
+class ErreurV1(BaseModel):
+    code: str
+    message: str
+
+
+T = TypeVar("T")
+
+
+class Enveloppe(BaseModel, Generic[T]):
+    """Enveloppe de toute reponse /api/v1 (contrat section 2)."""
+    donnees_simulees: bool
+    maj_le: date
+    version: str = "v1"
+    data: T
+
+
+class EnveloppeListe(Enveloppe[T], Generic[T]):
+    total: int
+    limit: int
+    offset: int
+
+
+# --- Tables utilisateur (RG48 : toutes filtrees sur l'utilisateur connecte). RG14 : avis et journal en ajout seul. ---
+
+class UserProfile(Base):
+    __tablename__ = "v1_user_profiles"
+    user_id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    prenom: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    fonction: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    domaines: Mapped[list] = mapped_column(JSONType, default=list)
+    continents: Mapped[list] = mapped_column(JSONType, default=list)
+    marches: Mapped[list] = mapped_column(JSONType, default=list)
+    rythme: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    clients: Mapped[list] = mapped_column(JSONType, default=list)
+    importes: Mapped[list] = mapped_column(JSONType, default=list)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class UserCycle(Base):
+    __tablename__ = "v1_user_cycles"
+    __table_args__ = (UniqueConstraint("user_id", "tendance_id", name="uq_v1_cycle"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(String(120), index=True)
+    tendance_id: Mapped[str] = mapped_column(String(80))
+    cycle_mois: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class UserRendezVous(Base):
+    __tablename__ = "v1_user_rendez_vous"
+    __table_args__ = (UniqueConstraint("user_id", "tendance_id", "client_id", name="uq_v1_rdv"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(String(120), index=True)
+    tendance_id: Mapped[str] = mapped_column(String(80))
+    client_id: Mapped[str] = mapped_column(String(80))
+    declare: Mapped[date] = mapped_column(Date)
+    prevu: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    marge_libelle: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    verdict: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    cycle_mois: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    preparation: Mapped[dict] = mapped_column(JSONType, default=dict)
+
+
+class UserTropTard(Base):
+    __tablename__ = "v1_user_trop_tard"
+    __table_args__ = (UniqueConstraint("user_id", "tendance_id", name="uq_v1_trop_tard"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(String(120), index=True)
+    tendance_id: Mapped[str] = mapped_column(String(80))
+    depuis: Mapped[date] = mapped_column(Date)
+
+
+class UserNewsletterLu(Base):
+    __tablename__ = "v1_user_newsletter_lu"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(String(120), index=True)
+    domaine: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    lu_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class InspirationAvis(Base):
+    """RG20 : avis stocke seulement, sans effet sur un score, un poids ou un seuil. Ajout seul."""
+    __tablename__ = "v1_inspiration_avis"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(String(120), index=True)
+    inspiration_id: Mapped[str] = mapped_column(String(80), index=True)
+    avis: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class InspirationJournal(Base):
+    """RG14, RG46 : chaque idee publiee est gardee en ajout seul avec ses faits d'entree, sa graine, le modele et les controles."""
+    __tablename__ = "v1_inspiration_journal"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    inspiration_id: Mapped[str] = mapped_column(String(80), index=True)
+    domaine: Mapped[str] = mapped_column(String(20))
+    semaine_iso: Mapped[str] = mapped_column(String(10))
+    graine: Mapped[int] = mapped_column(Integer)
+    faits: Mapped[dict] = mapped_column(JSONType, default=dict)
+    modele: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    controles: Mapped[dict] = mapped_column(JSONType, default=dict)
+    publiee: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 def make_engine(url=None):
     url = url or config.DATABASE_URL
     if url.startswith("sqlite"):

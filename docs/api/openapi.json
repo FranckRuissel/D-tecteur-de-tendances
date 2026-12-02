@@ -1,0 +1,10101 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "TrendPulse API",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/dashboard": {
+   "get": {
+    "summary": "Dashboard",
+    "operationId": "dashboard_api_dashboard_get",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DashboardOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/trends": {
+   "get": {
+    "summary": "List Trends",
+    "operationId": "list_trends_api_trends_get",
+    "parameters": [
+     {
+      "name": "sector",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/Sector"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "name": "classification",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Classification"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TrendListItem"
+         },
+         "title": "Response List Trends Api Trends Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/trends/{trend_id}": {
+   "get": {
+    "summary": "Trend Detail",
+    "operationId": "trend_detail_api_trends__trend_id__get",
+    "parameters": [
+     {
+      "name": "trend_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Trend Id"
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrendDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/matches": {
+   "get": {
+    "summary": "Matches",
+    "operationId": "matches_api_matches_get",
+    "parameters": [
+     {
+      "name": "trend_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Trend Id"
+      }
+     },
+     {
+      "name": "client_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Client Id"
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "name": "level",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Level"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/MatchOut"
+         },
+         "title": "Response Matches Api Matches Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/alerts": {
+   "get": {
+    "summary": "Alerts",
+    "operationId": "alerts_api_alerts_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/AlertStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AlertOut"
+         },
+         "title": "Response Alerts Api Alerts Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/clients": {
+   "get": {
+    "summary": "Clients",
+    "operationId": "clients_api_clients_get",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ClientOut"
+         },
+         "title": "Response Clients Api Clients Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/pitch/{trend_id}/{client_id}": {
+   "get": {
+    "summary": "Pitch",
+    "operationId": "pitch_api_pitch__trend_id___client_id__get",
+    "parameters": [
+     {
+      "name": "trend_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Trend Id"
+      }
+     },
+     {
+      "name": "client_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Client Id"
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "name": "refresh",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Refresh"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PitchOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/runs": {
+   "post": {
+    "summary": "Create Run",
+    "operationId": "create_run_api_runs_post",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RunCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/runs/{run_id}": {
+   "get": {
+    "summary": "Get Run",
+    "operationId": "get_run_api_runs__run_id__get",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Run Id"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/trend/{trend_id}/explain": {
+   "get": {
+    "summary": "Explain",
+    "description": "RG31 : contribution de chaque critere, la somme des points egale le score.",
+    "operationId": "explain_api_trend__trend_id__explain_get",
+    "parameters": [
+     {
+      "name": "trend_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Trend Id"
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExplainOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/recommendations/{client_id}": {
+   "get": {
+    "summary": "Recommendations",
+    "operationId": "recommendations_api_recommendations__client_id__get",
+    "parameters": [
+     {
+      "name": "client_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Client Id"
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 5,
+       "minimum": 1,
+       "default": 5,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecommendationsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/recommendations/{client_id}/history": {
+   "get": {
+    "summary": "Recommendations History",
+    "operationId": "recommendations_history_api_recommendations__client_id__history_get",
+    "parameters": [
+     {
+      "name": "client_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Client Id"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RecommendationRecordOut"
+         },
+         "title": "Response Recommendations History Api Recommendations  Client Id  History Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agent/chat": {
+   "post": {
+    "summary": "Agent Chat",
+    "operationId": "agent_chat_api_agent_chat_post",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgentChatIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentChatOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agent/synthesis": {
+   "post": {
+    "summary": "Agent Synthesis",
+    "operationId": "agent_synthesis_api_agent_synthesis_post",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SynthesisIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SynthesisOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/predict/{trend_id}": {
+   "get": {
+    "summary": "Predict",
+    "description": "Derniere projection stockee (table forecasts), sinon calculee a la volee sans stockage. Jamais d'alerte.",
+    "operationId": "predict_api_predict__trend_id__get",
+    "parameters": [
+     {
+      "name": "trend_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Trend Id"
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/clients/import": {
+   "post": {
+    "summary": "Clients Import",
+    "description": "RG30, RG49 : import des clients (kind=clients) ou des ventes (kind=sales, client_id\nrequis) en JSON (liste) ou CSV (text/csv). Le fichier est rattache a la cle\nappelante (clients.owner_key_id), client_data_source = reel. UTF-8, 5 Mo et 5000\nlignes au plus, rejet ligne par ligne, formules refusees. Le fichier brut n'est\njamais conserve. Les ventes passent par le collecteur csv_import.",
+    "operationId": "clients_import_api_clients_import_post",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^(clients|sales)$",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "client_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Client Id"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/trackrecord": {
+   "get": {
+    "summary": "Trackrecord",
+    "description": "Resultats du backtest stockes, libelles \"retro-test sur N cas\". Aucun taux de precision.",
+    "operationId": "trackrecord_api_trackrecord_get",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/feedback": {
+   "post": {
+    "summary": "Feedback",
+    "description": "RG20 : stocke le retour commercial. Les poids ne sont jamais modifies.",
+    "operationId": "feedback_api_feedback_post",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FeedbackIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedbackOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/whatif": {
+   "post": {
+    "summary": "Whatif",
+    "description": "Rien n'est enregistre : autorise au role lecture. RG36 : client dans le perimetre.",
+    "operationId": "whatif_api_whatif_post",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WhatIfIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/brief/{match_id}": {
+   "get": {
+    "summary": "Brief",
+    "operationId": "brief_api_brief__match_id__get",
+    "parameters": [
+     {
+      "name": "match_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Match Id"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(json|markdown)$",
+       "default": "json",
+       "title": "Format"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/candidates": {
+   "get": {
+    "summary": "Candidates",
+    "description": "Candidats du radar (candidat, suivi, publie, rejete). Jamais d'alerte sur un candidat non publie.",
+    "operationId": "candidates_api_candidates_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TrendCandidateOut"
+         },
+         "title": "Response Candidates Api Candidates Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/candidates/{candidate_id}": {
+   "patch": {
+    "summary": "Patch Candidate",
+    "description": "RG44 : approve (publie) ou reject (rejete). sector classe un candidat a_classer.",
+    "operationId": "patch_candidate_api_candidates__candidate_id__patch",
+    "parameters": [
+     {
+      "name": "candidate_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Candidate Id"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CandidatePatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrendCandidateOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/subscriptions": {
+   "post": {
+    "summary": "Subscribe",
+    "description": "Double opt-in : un email de confirmation est envoye (ecrit dans data/outbox en dry run).",
+    "operationId": "subscribe_api_subscriptions_post",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SubscriptionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "Subscriptions List",
+    "operationId": "subscriptions_list_api_subscriptions_get",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SubscriptionOut"
+         },
+         "title": "Response Subscriptions List Api Subscriptions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/subscriptions/confirm/{token}": {
+   "get": {
+    "summary": "Subscription Confirm",
+    "description": "Sans cle d'API. Jeton a usage unique, stocke en hash.",
+    "operationId": "subscription_confirm_api_subscriptions_confirm__token__get",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/subscriptions/unsubscribe/{token}": {
+   "get": {
+    "summary": "Subscription Unsubscribe",
+    "description": "Desinscription en un clic, sans cle d'API. Jeton a usage unique, stocke en hash.",
+    "operationId": "subscription_unsubscribe_api_subscriptions_unsubscribe__token__get",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Subscription Unsubscribe Post",
+    "description": "List-Unsubscribe-Post (desinscription en un clic depuis le client mail).",
+    "operationId": "subscription_unsubscribe_post_api_subscriptions_unsubscribe__token__post",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/subscriptions/me": {
+   "get": {
+    "summary": "Subscription Me",
+    "operationId": "subscription_me_api_subscriptions_me_get",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SubscriptionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "summary": "Subscription Me Update",
+    "operationId": "subscription_me_update_api_subscriptions_me_put",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SubscriptionPrefs"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SubscriptionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/subscriptions/{subscription_id}": {
+   "delete": {
+    "summary": "Subscription Delete",
+    "operationId": "subscription_delete_api_subscriptions__subscription_id__delete",
+    "parameters": [
+     {
+      "name": "subscription_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Subscription Id"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/newsletters/send": {
+   "post": {
+    "summary": "Newsletters Send",
+    "description": "Envoi des editions de la semaine. dry_run=true : HTML ecrit dans data/outbox.",
+    "operationId": "newsletters_send_api_newsletters_send_post",
+    "parameters": [
+     {
+      "name": "dry_run",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": true,
+       "title": "Dry Run"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/newsletters/preview": {
+   "get": {
+    "summary": "Newsletters Preview",
+    "description": "Apercu de la derniere edition composee, personnalisee pour un abonnement (admin ou titulaire).",
+    "operationId": "newsletters_preview_api_newsletters_preview_get",
+    "parameters": [
+     {
+      "name": "sector",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^(food_beverage|fragrance|beauty|general)$",
+       "title": "Sector"
+      }
+     },
+     {
+      "name": "subscription_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Subscription Id"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sante": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Sante",
+    "description": "Etat du service, public.",
+    "operationId": "sante_api_v1_sante_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_SanteV1_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/referentiels": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Referentiels",
+    "operationId": "referentiels_api_v1_referentiels_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_Referentiels_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Lire Profil",
+    "operationId": "lire_profil_api_v1_me_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_Profil_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Ecrire Profil",
+    "description": "Enregistre le profil. Les clients importes ne se changent que par l'import. Un client inconnu de l'utilisateur est refuse.",
+    "operationId": "ecrire_profil_api_v1_me_put",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Profil"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_Profil_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/clients": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Liste Clients",
+    "operationId": "liste_clients_api_v1_clients_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "secteur",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Secteur"
+      }
+     },
+     {
+      "name": "pays",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Pays"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnveloppeListe_list_ClientImporte__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/portefeuille/import": {
+   "post": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Importer",
+    "description": "Import .xlsx, .csv ou .md (500 Ko et 200 lignes au plus). Aucune donnee client n'est journalisee.",
+    "operationId": "importer_api_v1_me_portefeuille_import_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_importer_api_v1_me_portefeuille_import_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_ImportResultat_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tendances": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Liste Tendances",
+    "description": "Radar : emergentes et au dessus par defaut, inclure=signal_faible ajoute les autres. Les trop_tard retirees sont masquees.",
+    "operationId": "liste_tendances_api_v1_tendances_get",
+    "parameters": [
+     {
+      "name": "inclure",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Inclure"
+      }
+     },
+     {
+      "name": "secteur",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Secteur"
+      }
+     },
+     {
+      "name": "rubrique",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rubrique"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnveloppeListe_list_TendanceAllegee__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tendances/{tendance_id}": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Fiche",
+    "operationId": "fiche_api_v1_tendances__tendance_id__get",
+    "parameters": [
+     {
+      "name": "tendance_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Tendance Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_TendanceFiche_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tendances/{tendance_id}/serie": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Serie",
+    "operationId": "serie_api_v1_tendances__tendance_id__serie_get",
+    "parameters": [
+     {
+      "name": "tendance_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Tendance Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_Serie_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/cycles/{tendance_id}": {
+   "put": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Regler Cycle",
+    "description": "Cycle de 3 a 24 mois pour cette tendance. Renvoie le temps recalcule (None si la fenetre n'est pas estimable).",
+    "operationId": "regler_cycle_api_v1_me_cycles__tendance_id__put",
+    "parameters": [
+     {
+      "name": "tendance_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Tendance Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CycleIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_CycleOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tendances/{tendance_id}/clients": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Clients De Tendance",
+    "description": "Clients du portefeuille classes par compatibilite. Rubrique ailleurs : liste vide (le classement ne s'applique pas).",
+    "operationId": "clients_de_tendance_api_v1_tendances__tendance_id__clients_get",
+    "parameters": [
+     {
+      "name": "tendance_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Tendance Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnveloppeListe_list_Compatibilite__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tendances/{tendance_id}/clients/{client_id}": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Compat Client",
+    "operationId": "compat_client_api_v1_tendances__tendance_id__clients__client_id__get",
+    "parameters": [
+     {
+      "name": "tendance_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Tendance Id"
+      }
+     },
+     {
+      "name": "client_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Client Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_Compatibilite_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/clients/{client_id}/pistes": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Pistes Client",
+    "description": "Tendances rapprochees d'un client : les proposables seulement, ou tous les rapprochements si demande.",
+    "operationId": "pistes_client_api_v1_clients__client_id__pistes_get",
+    "parameters": [
+     {
+      "name": "client_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Client Id"
+      }
+     },
+     {
+      "name": "inclure_non_proposables",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Inclure Non Proposables"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnveloppeListe_list_Piste__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tableau": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Tableau",
+    "operationId": "tableau_api_v1_tableau_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_Tableau_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/newsletter/edition": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Edition",
+    "operationId": "edition_api_v1_newsletter_edition_get",
+    "parameters": [
+     {
+      "name": "domaine",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/SecteurFront"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domaine"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_EditionNewsletter_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/newsletter/lu": {
+   "post": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Newsletter Lue",
+    "operationId": "newsletter_lue_api_v1_newsletter_lu_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/LuIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Corps"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_dict_str__bool__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/inspirations": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Inspirations",
+    "operationId": "inspirations_api_v1_inspirations_get",
+    "parameters": [
+     {
+      "name": "domaine",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/SecteurFront"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domaine"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnveloppeListe_list_Inspiration__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/inspirations/{inspiration_id}": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Inspiration",
+    "operationId": "inspiration_api_v1_inspirations__inspiration_id__get",
+    "parameters": [
+     {
+      "name": "inspiration_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspiration Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_Inspiration_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/inspirations/{inspiration_id}/avis": {
+   "post": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Avis Inspiration",
+    "description": "RG20 : l'avis est stocke seulement. Aucun score, poids ni seuil n'est lu ni modifie ici.",
+    "operationId": "avis_inspiration_api_v1_inspirations__inspiration_id__avis_post",
+    "parameters": [
+     {
+      "name": "inspiration_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspiration Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AvisInspirationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_dict_str__str__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rendez-vous": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Liste Rdv",
+    "operationId": "liste_rdv_api_v1_rendez_vous_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnveloppeListe_list_RendezVous__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Declarer Rdv",
+    "description": "201. 409 si deja declare, 422 si trop tard. La marge, le verdict et le cycle sont figes a la declaration.",
+    "operationId": "declarer_rdv_api_v1_rendez_vous_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RdvIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_RendezVous_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/parcours": {
+   "get": {
+    "tags": [
+     "v1"
+    ],
+    "summary": "Parcours",
+    "operationId": "parcours_api_v1_parcours_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Enveloppe_Parcours_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AgentChatIn": {
+    "properties": {
+     "session_id": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Session Id"
+     },
+     "message": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Message",
+      "description": "Ne saisissez pas de donnée personnelle"
+     },
+     "context": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AgentContext"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "session_id",
+     "message"
+    ],
+    "title": "AgentChatIn"
+   },
+   "AgentChatOut": {
+    "properties": {
+     "answer": {
+      "type": "string",
+      "title": "Answer"
+     },
+     "origin": {
+      "$ref": "#/components/schemas/Origin"
+     },
+     "tools_used": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Tools Used"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "session_id": {
+      "type": "string",
+      "title": "Session Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answer",
+     "origin",
+     "session_id"
+    ],
+    "title": "AgentChatOut"
+   },
+   "AgentContext": {
+    "properties": {
+     "trend_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trend Id"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     }
+    },
+    "type": "object",
+    "title": "AgentContext"
+   },
+   "AlertOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "match_id": {
+      "type": "integer",
+      "title": "Match Id"
+     },
+     "run_id": {
+      "type": "integer",
+      "title": "Run Id"
+     },
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "status": {
+      "$ref": "#/components/schemas/AlertStatus"
+     },
+     "conditions": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Conditions"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "match_id",
+     "run_id",
+     "trend_id",
+     "client_id",
+     "status",
+     "conditions",
+     "created_at"
+    ],
+    "title": "AlertOut"
+   },
+   "AlertStatus": {
+    "type": "string",
+    "enum": [
+     "ALERT",
+     "WATCHLIST"
+    ],
+    "title": "AlertStatus"
+   },
+   "AvisInspirationIn": {
+    "properties": {
+     "avis": {
+      "type": "string",
+      "pattern": "^(utile|pas_utile)$",
+      "title": "Avis"
+     }
+    },
+    "type": "object",
+    "required": [
+     "avis"
+    ],
+    "title": "AvisInspirationIn"
+   },
+   "AvisV1": {
+    "properties": {
+     "cle": {
+      "type": "string",
+      "title": "Cle"
+     },
+     "texte": {
+      "type": "string",
+      "title": "Texte"
+     },
+     "rdv_possible": {
+      "type": "boolean",
+      "title": "Rdv Possible"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cle",
+     "texte",
+     "rdv_possible"
+    ],
+    "title": "AvisV1"
+   },
+   "BasedOnItem": {
+    "properties": {
+     "source_type": {
+      "type": "string",
+      "title": "Source Type"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "evidence_id": {
+      "type": "string",
+      "title": "Evidence Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source_type",
+     "summary",
+     "evidence_id"
+    ],
+    "title": "BasedOnItem",
+    "description": "RG34 : justification tiree de la base, avec un evidence_id existant."
+   },
+   "Body_importer_api_v1_me_portefeuille_import_post": {
+    "properties": {
+     "fichier": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Fichier"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fichier"
+    ],
+    "title": "Body_importer_api_v1_me_portefeuille_import_post"
+   },
+   "Bucket": {
+    "type": "string",
+    "enum": [
+     "a_proposer",
+     "a_surveiller",
+     "ecartees",
+     "sorti"
+    ],
+    "title": "Bucket"
+   },
+   "CandidatePatch": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "pattern": "^(approve|reject)$",
+      "title": "Action"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Sector"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "CandidatePatch",
+    "description": "RG44 : decision admin. approve fait passer a publie, reject a rejete. sector classe un a_classer."
+   },
+   "ClasseV1": {
+    "type": "string",
+    "enum": [
+     "buzz",
+     "signal_faible",
+     "emergente",
+     "confirmee",
+     "forte_acceleration"
+    ],
+    "title": "ClasseV1"
+   },
+   "ClientDataSource": {
+    "type": "string",
+    "enum": [
+     "reel",
+     "simule",
+     "absent"
+    ],
+    "title": "ClientDataSource"
+   },
+   "ClientEdition": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "monogramme": {
+      "type": "string",
+      "title": "Monogramme"
+     },
+     "raisons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Raisons"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "autres": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Autres"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom",
+     "monogramme",
+     "raisons",
+     "action"
+    ],
+    "title": "ClientEdition"
+   },
+   "ClientImporte": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "secteur": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SecteurFront"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "marches": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Marches"
+     },
+     "importe": {
+      "type": "boolean",
+      "title": "Importe",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom"
+    ],
+    "title": "ClientImporte"
+   },
+   "ClientOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "sector": {
+      "$ref": "#/components/schemas/Sector"
+     },
+     "brand_positioning": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Brand Positioning"
+     },
+     "price_tier": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price Tier"
+     },
+     "brand_values": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Brand Values"
+     },
+     "target_segments": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Target Segments"
+     },
+     "target_age_range": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Age Range"
+     },
+     "product_categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Product Categories"
+     },
+     "recent_launches": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Recent Launches"
+     },
+     "active_markets": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Active Markets"
+     },
+     "account_size_tier": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Account Size Tier"
+     },
+     "strategic_flag": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strategic Flag"
+     },
+     "innovation_cycle_months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Innovation Cycle Months"
+     },
+     "innovation_cycle_note": {
+      "type": "string",
+      "title": "Innovation Cycle Note",
+      "default": "Paramètre réglable, repère 6 à 18 mois"
+     },
+     "next_launch_window": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Launch Window"
+     },
+     "relationship_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Relationship Status"
+     },
+     "client_data_source": {
+      "$ref": "#/components/schemas/ClientDataSource"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "sector",
+     "brand_values",
+     "target_segments",
+     "product_categories",
+     "recent_launches",
+     "active_markets",
+     "client_data_source"
+    ],
+    "title": "ClientOut"
+   },
+   "ClientRef": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom"
+    ],
+    "title": "ClientRef"
+   },
+   "ClientTableau": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "rdv_declare": {
+      "type": "boolean",
+      "title": "Rdv Declare",
+      "default": false
+     },
+     "meilleure_piste": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MeilleurePiste"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom"
+    ],
+    "title": "ClientTableau"
+   },
+   "ComparableCaseOut": {
+    "properties": {
+     "case_id": {
+      "type": "string",
+      "title": "Case Id"
+     },
+     "case_label": {
+      "type": "string",
+      "title": "Case Label"
+     },
+     "sector": {
+      "$ref": "#/components/schemas/Sector"
+     },
+     "origin_market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origin Market"
+     },
+     "target_market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Market"
+     },
+     "first_signal_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Signal Date"
+     },
+     "mainstream_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mainstream Date"
+     },
+     "observed_delay_months": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Observed Delay Months"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "verified": {
+      "type": "boolean",
+      "title": "Verified"
+     },
+     "date_confidence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date Confidence"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "case_id",
+     "case_label",
+     "sector",
+     "verified"
+    ],
+    "title": "ComparableCaseOut"
+   },
+   "Compatibilite": {
+    "properties": {
+     "tendance_id": {
+      "type": "string",
+      "title": "Tendance Id"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "opportunity": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opportunity"
+     },
+     "client_fit": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Fit"
+     },
+     "niveau": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NiveauCompat"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "criteres": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/CritereCompat"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criteres"
+     },
+     "raisons": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Raisons"
+     },
+     "etat": {
+      "$ref": "#/components/schemas/EtatCompat"
+     },
+     "avis": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AvisV1"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rendez_vous": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RendezVous"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "tendance_id",
+     "client_id",
+     "etat"
+    ],
+    "title": "Compatibilite"
+   },
+   "Confiance": {
+    "properties": {
+     "score": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "seuil": {
+      "type": "integer",
+      "title": "Seuil"
+     },
+     "suffisante": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suffisante"
+     },
+     "details": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Details"
+     },
+     "libelles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Libelles"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seuil"
+    ],
+    "title": "Confiance"
+   },
+   "ConfianceFenetre": {
+    "type": "string",
+    "enum": [
+     "forte",
+     "moyenne",
+     "faible"
+    ],
+    "title": "ConfianceFenetre"
+   },
+   "ConfidenceLevel": {
+    "type": "string",
+    "enum": [
+     "faible",
+     "moyen",
+     "élevé"
+    ],
+    "title": "ConfidenceLevel"
+   },
+   "ContributionItem": {
+    "properties": {
+     "criterion": {
+      "type": "string",
+      "title": "Criterion"
+     },
+     "weight": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weight"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available",
+      "default": true
+     },
+     "points": {
+      "type": "number",
+      "title": "Points"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "criterion",
+     "points"
+    ],
+    "title": "ContributionItem"
+   },
+   "Critere": {
+    "properties": {
+     "ordre": {
+      "type": "integer",
+      "title": "Ordre"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "poids": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Poids"
+     },
+     "poids_libelle": {
+      "type": "string",
+      "title": "Poids Libelle"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": -100.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "penalite": {
+      "type": "boolean",
+      "title": "Penalite",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "ordre",
+     "nom",
+     "poids_libelle"
+    ],
+    "title": "Critere"
+   },
+   "CritereCompat": {
+    "properties": {
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "poids": {
+      "type": "integer",
+      "title": "Poids"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nom",
+     "poids"
+    ],
+    "title": "CritereCompat"
+   },
+   "CycleIn": {
+    "properties": {
+     "cycle_mois": {
+      "type": "integer",
+      "maximum": 24.0,
+      "minimum": 3.0,
+      "title": "Cycle Mois"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle_mois"
+    ],
+    "title": "CycleIn"
+   },
+   "CycleOut": {
+    "properties": {
+     "tendance_id": {
+      "type": "string",
+      "title": "Tendance Id"
+     },
+     "cycle_mois": {
+      "type": "integer",
+      "title": "Cycle Mois"
+     },
+     "temps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Temps"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "tendance_id",
+     "cycle_mois"
+    ],
+    "title": "CycleOut"
+   },
+   "DashboardKpis": {
+    "properties": {
+     "trends_tracked": {
+      "type": "integer",
+      "title": "Trends Tracked"
+     },
+     "trends_validated_or_better": {
+      "type": "integer",
+      "title": "Trends Validated Or Better"
+     },
+     "active_alerts": {
+      "type": "integer",
+      "title": "Active Alerts"
+     },
+     "watchlist": {
+      "type": "integer",
+      "title": "Watchlist"
+     },
+     "mean_durability": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mean Durability"
+     },
+     "last_run_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Run Id"
+     },
+     "last_run_status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "last_run_finished_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Run Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "trends_tracked",
+     "trends_validated_or_better",
+     "active_alerts",
+     "watchlist"
+    ],
+    "title": "DashboardKpis"
+   },
+   "DashboardOut": {
+    "properties": {
+     "kpis": {
+      "$ref": "#/components/schemas/DashboardKpis"
+     },
+     "top_trends": {
+      "items": {
+       "$ref": "#/components/schemas/TrendListItem"
+      },
+      "type": "array",
+      "title": "Top Trends"
+     },
+     "alerts": {
+      "items": {
+       "$ref": "#/components/schemas/AlertOut"
+      },
+      "type": "array",
+      "title": "Alerts"
+     },
+     "source_status": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Source Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kpis",
+     "top_trends",
+     "alerts",
+     "source_status"
+    ],
+    "title": "DashboardOut"
+   },
+   "EditionNewsletter": {
+    "properties": {
+     "domaine": {
+      "$ref": "#/components/schemas/SecteurFront"
+     },
+     "objet": {
+      "type": "string",
+      "title": "Objet"
+     },
+     "preentete": {
+      "type": "string",
+      "title": "Preentete"
+     },
+     "periode": {
+      "$ref": "#/components/schemas/Periode"
+     },
+     "tendance": {
+      "$ref": "#/components/schemas/TendanceFiche"
+     },
+     "scores": {
+      "$ref": "#/components/schemas/ScoresEdition"
+     },
+     "client": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClientEdition"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "temps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TempsEdition"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "inspiration": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Inspiration"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "prochain_briefing": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prochain Briefing"
+     }
+    },
+    "type": "object",
+    "required": [
+     "domaine",
+     "objet",
+     "preentete",
+     "periode",
+     "tendance",
+     "scores"
+    ],
+    "title": "EditionNewsletter"
+   },
+   "EnveloppeListe_list_ClientImporte__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/ClientImporte"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "EnveloppeListe[list[ClientImporte]]"
+   },
+   "EnveloppeListe_list_Compatibilite__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Compatibilite"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "EnveloppeListe[list[Compatibilite]]"
+   },
+   "EnveloppeListe_list_Inspiration__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Inspiration"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "EnveloppeListe[list[Inspiration]]"
+   },
+   "EnveloppeListe_list_Piste__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Piste"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "EnveloppeListe[list[Piste]]"
+   },
+   "EnveloppeListe_list_RendezVous__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/RendezVous"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "EnveloppeListe[list[RendezVous]]"
+   },
+   "EnveloppeListe_list_TendanceAllegee__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/TendanceAllegee"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "EnveloppeListe[list[TendanceAllegee]]"
+   },
+   "Enveloppe_Compatibilite_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/Compatibilite"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[Compatibilite]"
+   },
+   "Enveloppe_CycleOut_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/CycleOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[CycleOut]"
+   },
+   "Enveloppe_EditionNewsletter_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/EditionNewsletter"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[EditionNewsletter]"
+   },
+   "Enveloppe_ImportResultat_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/ImportResultat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[ImportResultat]"
+   },
+   "Enveloppe_Inspiration_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/Inspiration"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[Inspiration]"
+   },
+   "Enveloppe_Parcours_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/Parcours"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[Parcours]"
+   },
+   "Enveloppe_Profil_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/Profil"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[Profil]"
+   },
+   "Enveloppe_Referentiels_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/Referentiels"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[Referentiels]"
+   },
+   "Enveloppe_RendezVous_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/RendezVous"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[RendezVous]"
+   },
+   "Enveloppe_SanteV1_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/SanteV1"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[SanteV1]"
+   },
+   "Enveloppe_Serie_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/Serie"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[Serie]"
+   },
+   "Enveloppe_Tableau_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/Tableau"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[Tableau]"
+   },
+   "Enveloppe_TendanceFiche_": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "$ref": "#/components/schemas/TendanceFiche"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[TendanceFiche]"
+   },
+   "Enveloppe_dict_str__bool__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "type": "object",
+      "title": "Data"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[dict[str, bool]]"
+   },
+   "Enveloppe_dict_str__str__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Data"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data"
+    ],
+    "title": "Enveloppe[dict[str, str]]"
+   },
+   "EtatCompat": {
+    "type": "string",
+    "enum": [
+     "a_proposer",
+     "rdv_declare",
+     "trop_tard",
+     "preuves_insuffisantes",
+     "profil_a_completer"
+    ],
+    "title": "EtatCompat"
+   },
+   "Etiquette": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "texte": {
+      "type": "string",
+      "title": "Texte"
+     }
+    },
+    "type": "object",
+    "required": [
+     "index",
+     "texte"
+    ],
+    "title": "Etiquette"
+   },
+   "EtsContribution": {
+    "properties": {
+     "indicator": {
+      "type": "string",
+      "title": "Indicator"
+     },
+     "weight": {
+      "type": "number",
+      "title": "Weight"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "points": {
+      "type": "number",
+      "title": "Points"
+     }
+    },
+    "type": "object",
+    "required": [
+     "indicator",
+     "weight",
+     "points"
+    ],
+    "title": "EtsContribution",
+    "description": "RG42, RG31 : contribution d'un indicateur a l'ETS d'une source (poids x valeur normalisee x 100)."
+   },
+   "EtsSourceExplain": {
+    "properties": {
+     "source_name": {
+      "type": "string",
+      "title": "Source Name"
+     },
+     "family": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Family"
+     },
+     "window_end": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Window End"
+     },
+     "ets": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ets"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Flags"
+     },
+     "data_origin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data Origin"
+     },
+     "contributions": {
+      "items": {
+       "$ref": "#/components/schemas/EtsContribution"
+      },
+      "type": "array",
+      "title": "Contributions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source_name"
+    ],
+    "title": "EtsSourceExplain"
+   },
+   "ExpertV1": {
+    "type": "string",
+    "enum": [
+     "aromaticien",
+     "parfumeur",
+     "formulateur"
+    ],
+    "title": "ExpertV1"
+   },
+   "ExplainOut": {
+    "properties": {
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "scoring_version": {
+      "type": "string",
+      "title": "Scoring Version"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "classification": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Classification"
+     },
+     "contributions": {
+      "items": {
+       "$ref": "#/components/schemas/ContributionItem"
+      },
+      "type": "array",
+      "title": "Contributions"
+     },
+     "points_total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Points Total"
+     },
+     "indicators_v2": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Indicators V2"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Flags"
+     },
+     "interval": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Interval"
+     },
+     "analogs": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Analogs"
+     },
+     "missing_criteria": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing Criteria"
+     },
+     "ets_by_source": {
+      "items": {
+       "$ref": "#/components/schemas/EtsSourceExplain"
+      },
+      "type": "array",
+      "title": "Ets By Source"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "trend_id",
+     "scoring_version",
+     "contributions"
+    ],
+    "title": "ExplainOut",
+    "description": "RG31 : la somme des points egale le score."
+   },
+   "FeedbackIn": {
+    "properties": {
+     "match_id": {
+      "type": "integer",
+      "title": "Match Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/FeedbackStatus"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note",
+      "description": "Ne saisissez pas de donnée personnelle"
+     }
+    },
+    "type": "object",
+    "required": [
+     "match_id",
+     "status"
+    ],
+    "title": "FeedbackIn",
+    "description": "RG20 : retour commercial. Stocke, jamais utilise pour modifier les poids."
+   },
+   "FeedbackOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "match_id": {
+      "type": "integer",
+      "title": "Match Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/FeedbackStatus"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "match_id",
+     "status",
+     "created_at"
+    ],
+    "title": "FeedbackOut"
+   },
+   "FeedbackStatus": {
+    "type": "string",
+    "enum": [
+     "contacted",
+     "won",
+     "lost"
+    ],
+    "title": "FeedbackStatus"
+   },
+   "Fenetre": {
+    "properties": {
+     "min": {
+      "type": "integer",
+      "title": "Min"
+     },
+     "max": {
+      "type": "integer",
+      "title": "Max"
+     },
+     "cas": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cas"
+     },
+     "confiance": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConfianceFenetre"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "min",
+     "max"
+    ],
+    "title": "Fenetre"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "HealthOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "database": {
+      "type": "boolean",
+      "title": "Database"
+     },
+     "llm": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Llm"
+     },
+     "enabled_sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Enabled Sources"
+     },
+     "scoring_version": {
+      "type": "string",
+      "title": "Scoring Version"
+     },
+     "worker_last_seen": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worker Last Seen"
+     },
+     "last_success_run_age_hours": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Success Run Age Hours"
+     },
+     "last_issue_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Issue At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "database",
+     "llm",
+     "enabled_sources",
+     "scoring_version"
+    ],
+    "title": "HealthOut"
+   },
+   "ImportOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "accepted": {
+      "type": "integer",
+      "title": "Accepted"
+     },
+     "rejected": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Rejected"
+     },
+     "client_data_source": {
+      "type": "string",
+      "title": "Client Data Source",
+      "default": "reel"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "accepted"
+    ],
+    "title": "ImportOut"
+   },
+   "ImportResultat": {
+    "properties": {
+     "importes": {
+      "items": {
+       "$ref": "#/components/schemas/ClientImporte"
+      },
+      "type": "array",
+      "title": "Importes"
+     },
+     "ignorees": {
+      "items": {
+       "$ref": "#/components/schemas/LigneIgnoree"
+      },
+      "type": "array",
+      "title": "Ignorees"
+     }
+    },
+    "type": "object",
+    "required": [
+     "importes",
+     "ignorees"
+    ],
+    "title": "ImportResultat"
+   },
+   "Inspiration": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "domaine": {
+      "$ref": "#/components/schemas/SecteurFront"
+     },
+     "secteur_origine": {
+      "$ref": "#/components/schemas/SecteurFront"
+     },
+     "secteur_cible": {
+      "$ref": "#/components/schemas/SecteurFront"
+     },
+     "tendance_id": {
+      "type": "string",
+      "title": "Tendance Id"
+     },
+     "titre": {
+      "type": "string",
+      "maxLength": 80,
+      "title": "Titre"
+     },
+     "accroche": {
+      "type": "string",
+      "title": "Accroche"
+     },
+     "texte": {
+      "type": "string",
+      "maxLength": 220,
+      "title": "Texte"
+     },
+     "expert": {
+      "$ref": "#/components/schemas/ExpertV1"
+     },
+     "avertissement": {
+      "type": "string",
+      "title": "Avertissement"
+     },
+     "profil_aromatique": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Profil Aromatique"
+     },
+     "origine_idee": {
+      "type": "string",
+      "title": "Origine Idee",
+      "default": "algorithme_genetique"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut",
+      "default": "hypothese"
+     },
+     "tendance_source": {
+      "$ref": "#/components/schemas/TendanceSource"
+     },
+     "semaine_iso": {
+      "type": "string",
+      "title": "Semaine Iso"
+     },
+     "genere_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Genere Le"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "domaine",
+     "secteur_origine",
+     "secteur_cible",
+     "tendance_id",
+     "titre",
+     "accroche",
+     "texte",
+     "expert",
+     "avertissement",
+     "tendance_source",
+     "semaine_iso",
+     "genere_le"
+    ],
+    "title": "Inspiration",
+    "description": "RG46, RG47 : une hypothese, jamais une tendance. Aucun score propre, seulement ceux de la tendance source."
+   },
+   "LigneIgnoree": {
+    "properties": {
+     "ligne": {
+      "type": "integer",
+      "title": "Ligne"
+     },
+     "raison": {
+      "type": "string",
+      "title": "Raison"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ligne",
+     "raison"
+    ],
+    "title": "LigneIgnoree"
+   },
+   "LuIn": {
+    "properties": {
+     "domaine": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SecteurFront"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "LuIn"
+   },
+   "MatchOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "run_id": {
+      "type": "integer",
+      "title": "Run Id"
+     },
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "fit_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fit Score"
+     },
+     "fit_level": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fit Level"
+     },
+     "fit_criteria": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Fit Criteria"
+     },
+     "timing_estimate_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timing Estimate Id"
+     },
+     "durability_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Durability Score"
+     },
+     "timing_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timing Score"
+     },
+     "opportunity_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opportunity Score"
+     },
+     "confidence_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence Score"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "missing_inputs": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing Inputs"
+     },
+     "client_data_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Data Source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "run_id",
+     "trend_id",
+     "client_id",
+     "fit_criteria"
+    ],
+    "title": "MatchOut"
+   },
+   "MaturityStage": {
+    "type": "string",
+    "enum": [
+     "signal_faible",
+     "emergent",
+     "croissance",
+     "maturite",
+     "declin"
+    ],
+    "title": "MaturityStage"
+   },
+   "MeilleurePiste": {
+    "properties": {
+     "tendance_id": {
+      "type": "string",
+      "title": "Tendance Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "verdict_affiche": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VerdictTemps"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "opportunity": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opportunity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tendance_id",
+     "nom"
+    ],
+    "title": "MeilleurePiste"
+   },
+   "NarrativeOut": {
+    "properties": {
+     "origin": {
+      "$ref": "#/components/schemas/Origin"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "content": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Content"
+     }
+    },
+    "type": "object",
+    "required": [
+     "origin",
+     "content"
+    ],
+    "title": "NarrativeOut"
+   },
+   "NarrativeRecordOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "entity_type": {
+      "type": "string",
+      "title": "Entity Type"
+     },
+     "entity_id": {
+      "type": "string",
+      "title": "Entity Id"
+     },
+     "origin": {
+      "$ref": "#/components/schemas/Origin"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "content": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Content"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "entity_type",
+     "entity_id",
+     "origin",
+     "content",
+     "created_at"
+    ],
+    "title": "NarrativeRecordOut"
+   },
+   "NewsletterTableau": {
+    "properties": {
+     "tendance_principale_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tendance Principale Id"
+     },
+     "trouvaille_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trouvaille Id"
+     },
+     "prochain_briefing": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prochain Briefing"
+     }
+    },
+    "type": "object",
+    "title": "NewsletterTableau"
+   },
+   "NiveauCompat": {
+    "type": "string",
+    "enum": [
+     "forte",
+     "bonne",
+     "moyenne",
+     "faible"
+    ],
+    "title": "NiveauCompat"
+   },
+   "Origin": {
+    "type": "string",
+    "enum": [
+     "llm",
+     "template"
+    ],
+    "title": "Origin"
+   },
+   "Parcours": {
+    "properties": {
+     "configure": {
+      "type": "boolean",
+      "title": "Configure"
+     },
+     "newsletter_lue": {
+      "type": "boolean",
+      "title": "Newsletter Lue"
+     },
+     "rendez_vous_pris": {
+      "type": "boolean",
+      "title": "Rendez Vous Pris"
+     }
+    },
+    "type": "object",
+    "required": [
+     "configure",
+     "newsletter_lue",
+     "rendez_vous_pris"
+    ],
+    "title": "Parcours"
+   },
+   "Periode": {
+    "properties": {
+     "libelle": {
+      "type": "string",
+      "title": "Libelle"
+     },
+     "libelle_action": {
+      "type": "string",
+      "title": "Libelle Action"
+     }
+    },
+    "type": "object",
+    "required": [
+     "libelle",
+     "libelle_action"
+    ],
+    "title": "Periode"
+   },
+   "PhotoV1": {
+    "properties": {
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "vignette_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vignette Url"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position"
+     },
+     "credit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credit"
+     },
+     "licence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Licence"
+     }
+    },
+    "type": "object",
+    "title": "PhotoV1"
+   },
+   "Piste": {
+    "properties": {
+     "tendance": {
+      "$ref": "#/components/schemas/TendanceAllegee"
+     },
+     "opportunity": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opportunity"
+     },
+     "client_fit": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Fit"
+     },
+     "niveau": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NiveauCompat"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "proposable": {
+      "type": "boolean",
+      "title": "Proposable"
+     },
+     "rdv_declare": {
+      "type": "boolean",
+      "title": "Rdv Declare",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "tendance",
+     "proposable"
+    ],
+    "title": "Piste",
+    "description": "Un rapprochement client x tendance (contrat 4.5, TB.rapprochements)."
+   },
+   "PitchOut": {
+    "properties": {
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "match": {
+      "$ref": "#/components/schemas/MatchOut"
+     },
+     "narrative": {
+      "$ref": "#/components/schemas/NarrativeOut"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "trend_id",
+     "client_id",
+     "match",
+     "narrative",
+     "evidence_ids"
+    ],
+    "title": "PitchOut"
+   },
+   "PortefeuilleTableau": {
+    "properties": {
+     "nb_clients": {
+      "type": "integer",
+      "title": "Nb Clients"
+     },
+     "nb_avec_piste": {
+      "type": "integer",
+      "title": "Nb Avec Piste"
+     },
+     "clients": {
+      "items": {
+       "$ref": "#/components/schemas/ClientTableau"
+      },
+      "type": "array",
+      "title": "Clients"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nb_clients",
+     "nb_avec_piste",
+     "clients"
+    ],
+    "title": "PortefeuilleTableau"
+   },
+   "PreparationRdv": {
+    "properties": {
+     "quoi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quoi"
+     },
+     "pourquoi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pourquoi"
+     },
+     "raisons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Raisons"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceV1"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "temps": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Temps"
+     }
+    },
+    "type": "object",
+    "title": "PreparationRdv"
+   },
+   "Profil": {
+    "properties": {
+     "prenom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prenom"
+     },
+     "fonction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fonction"
+     },
+     "domaines": {
+      "items": {
+       "$ref": "#/components/schemas/SecteurFront"
+      },
+      "type": "array",
+      "title": "Domaines"
+     },
+     "continents": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Continents"
+     },
+     "marches": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Marches"
+     },
+     "rythme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rythme"
+     },
+     "clients": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Clients"
+     },
+     "importes": {
+      "items": {
+       "$ref": "#/components/schemas/ClientImporte"
+      },
+      "type": "array",
+      "title": "Importes"
+     }
+    },
+    "type": "object",
+    "title": "Profil"
+   },
+   "RdvIn": {
+    "properties": {
+     "tendance_id": {
+      "type": "string",
+      "title": "Tendance Id"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "prevu": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prevu"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tendance_id",
+     "client_id"
+    ],
+    "title": "RdvIn"
+   },
+   "RdvTableau": {
+    "properties": {
+     "nb_mois": {
+      "type": "integer",
+      "title": "Nb Mois"
+     },
+     "dernier": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dernier"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nb_mois"
+    ],
+    "title": "RdvTableau"
+   },
+   "RecoScores": {
+    "properties": {
+     "durability": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Durability"
+     },
+     "fit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fit"
+     },
+     "timing": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timing"
+     },
+     "opportunity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opportunity"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "score_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Low"
+     },
+     "score_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score High"
+     }
+    },
+    "type": "object",
+    "title": "RecoScores"
+   },
+   "Recommendation": {
+    "properties": {
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "trend_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trend Label"
+     },
+     "market": {
+      "type": "string",
+      "title": "Market"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "client_data_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Data Source"
+     },
+     "bucket": {
+      "$ref": "#/components/schemas/Bucket"
+     },
+     "rank": {
+      "type": "integer",
+      "title": "Rank"
+     },
+     "why_for_client": {
+      "items": {
+       "$ref": "#/components/schemas/WhyItem"
+      },
+      "type": "array",
+      "title": "Why For Client"
+     },
+     "based_on": {
+      "items": {
+       "$ref": "#/components/schemas/BasedOnItem"
+      },
+      "type": "array",
+      "title": "Based On"
+     },
+     "analogs": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Analogs"
+     },
+     "timing_window": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timing Window"
+     },
+     "scores": {
+      "$ref": "#/components/schemas/RecoScores"
+     },
+     "caveats": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Caveats"
+     },
+     "counter_evidence": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Counter Evidence"
+     },
+     "missing_condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missing Condition"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "change_vs_last_run": {
+      "type": "string",
+      "title": "Change Vs Last Run"
+     },
+     "suggested_action": {
+      "type": "string",
+      "title": "Suggested Action"
+     },
+     "origin": {
+      "$ref": "#/components/schemas/Origin"
+     }
+    },
+    "type": "object",
+    "required": [
+     "trend_id",
+     "market",
+     "client_id",
+     "bucket",
+     "rank",
+     "counter_evidence",
+     "change_vs_last_run",
+     "suggested_action",
+     "origin"
+    ],
+    "title": "Recommendation"
+   },
+   "RecommendationRecordOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "run_id": {
+      "type": "integer",
+      "title": "Run Id"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "market": {
+      "type": "string",
+      "title": "Market"
+     },
+     "bucket": {
+      "type": "string",
+      "title": "Bucket"
+     },
+     "rank": {
+      "type": "integer",
+      "title": "Rank"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Payload"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "run_id",
+     "client_id",
+     "trend_id",
+     "market",
+     "bucket",
+     "rank",
+     "payload",
+     "created_at"
+    ],
+    "title": "RecommendationRecordOut"
+   },
+   "RecommendationsOut": {
+    "properties": {
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "client_data_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Data Source"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "a_proposer": {
+      "items": {
+       "$ref": "#/components/schemas/Recommendation"
+      },
+      "type": "array",
+      "title": "A Proposer"
+     },
+     "a_surveiller": {
+      "items": {
+       "$ref": "#/components/schemas/Recommendation"
+      },
+      "type": "array",
+      "title": "A Surveiller"
+     },
+     "ecartees": {
+      "items": {
+       "$ref": "#/components/schemas/Recommendation"
+      },
+      "type": "array",
+      "title": "Ecartees"
+     },
+     "sorties": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Sorties"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "client_id"
+    ],
+    "title": "RecommendationsOut"
+   },
+   "Referentiels": {
+    "properties": {
+     "secteurs": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Secteurs"
+     },
+     "continents": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Continents"
+     },
+     "rythmes": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Rythmes"
+     },
+     "verdicts": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Verdicts"
+     },
+     "types_sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Types Sources"
+     },
+     "poids_durabilite": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Poids Durabilite"
+     },
+     "poids_client_fit": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Poids Client Fit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "secteurs",
+     "continents",
+     "rythmes",
+     "verdicts",
+     "types_sources",
+     "poids_durabilite",
+     "poids_client_fit"
+    ],
+    "title": "Referentiels"
+   },
+   "RendezVous": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "tendance": {
+      "$ref": "#/components/schemas/TendanceRef"
+     },
+     "client": {
+      "$ref": "#/components/schemas/ClientRef"
+     },
+     "declare": {
+      "type": "string",
+      "format": "date",
+      "title": "Declare"
+     },
+     "prevu": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prevu"
+     },
+     "marge_libelle": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Marge Libelle"
+     },
+     "verdict": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VerdictTemps"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cycle_mois": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cycle Mois"
+     },
+     "preparation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PreparationRdv"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "tendance",
+     "client",
+     "declare"
+    ],
+    "title": "RendezVous"
+   },
+   "Rubrique": {
+    "type": "string",
+    "enum": [
+     "proposer",
+     "surveiller",
+     "ailleurs"
+    ],
+    "title": "Rubrique"
+   },
+   "RunCreate": {
+    "properties": {
+     "requested_by": {
+      "type": "string",
+      "title": "Requested By",
+      "default": "api"
+     },
+     "kind": {
+      "type": "string",
+      "pattern": "^(full|daily|digest)$",
+      "title": "Kind",
+      "default": "full"
+     },
+     "sources": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sources"
+     },
+     "trend_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trend Ids"
+     },
+     "as_of_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of Date"
+     }
+    },
+    "type": "object",
+    "title": "RunCreate"
+   },
+   "RunOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RunStatus"
+     },
+     "requested_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requested By"
+     },
+     "scoring_version": {
+      "type": "string",
+      "title": "Scoring Version"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params"
+     },
+     "source_status": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Source Status"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "scoring_version",
+     "params",
+     "source_status",
+     "created_at"
+    ],
+    "title": "RunOut"
+   },
+   "RunStatus": {
+    "type": "string",
+    "enum": [
+     "QUEUED",
+     "RUNNING",
+     "SUCCESS",
+     "FAILED"
+    ],
+    "title": "RunStatus"
+   },
+   "SanteV1": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "database": {
+      "type": "boolean",
+      "title": "Database"
+     },
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "database",
+     "donnees_simulees",
+     "version"
+    ],
+    "title": "SanteV1"
+   },
+   "ScoresEdition": {
+    "properties": {
+     "durabilite": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Durabilite"
+     },
+     "client_fit": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Fit"
+     },
+     "opportunity": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opportunity"
+     },
+     "confiance": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confiance"
+     }
+    },
+    "type": "object",
+    "title": "ScoresEdition"
+   },
+   "SecteurFront": {
+    "type": "string",
+    "enum": [
+     "food",
+     "fragrance",
+     "beauty"
+    ],
+    "title": "SecteurFront"
+   },
+   "Sector": {
+    "type": "string",
+    "enum": [
+     "food_beverage",
+     "fragrance",
+     "beauty"
+    ],
+    "title": "Sector"
+   },
+   "Serie": {
+    "properties": {
+     "tendance_id": {
+      "type": "string",
+      "title": "Tendance Id"
+     },
+     "pas": {
+      "type": "string",
+      "title": "Pas",
+      "default": "semaine"
+     },
+     "debut": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Debut"
+     },
+     "fin": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fin"
+     },
+     "nb_points": {
+      "type": "integer",
+      "title": "Nb Points"
+     },
+     "valeurs": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Valeurs"
+     },
+     "profil_buzz": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profil Buzz"
+     },
+     "etiquettes": {
+      "items": {
+       "$ref": "#/components/schemas/Etiquette"
+      },
+      "type": "array",
+      "title": "Etiquettes"
+     },
+     "echelle": {
+      "type": "string",
+      "title": "Echelle",
+      "default": "indice de 0 à 100"
+     },
+     "croissance_annuelle_pct": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Croissance Annuelle Pct"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tendance_id",
+     "nb_points",
+     "valeurs"
+    ],
+    "title": "Serie"
+   },
+   "SourceType": {
+    "type": "string",
+    "enum": [
+     "social",
+     "presse_generale",
+     "presse_professionnelle",
+     "recherche_academique",
+     "brevet",
+     "lancement_produit",
+     "retail_ecommerce",
+     "salon_professionnel",
+     "institutionnel_reglementaire",
+     "reference_persistance"
+    ],
+    "title": "SourceType"
+   },
+   "SourceV1": {
+    "properties": {
+     "texte": {
+      "type": "string",
+      "title": "Texte"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "marche": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Marche"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "texte",
+     "type"
+    ],
+    "title": "SourceV1"
+   },
+   "SubscriptionIn": {
+    "properties": {
+     "first_name": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "First Name"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Sectors"
+     },
+     "markets": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Markets"
+     },
+     "client_scope": {
+      "type": "string",
+      "pattern": "^(all|selected)$",
+      "title": "Client Scope",
+      "default": "all"
+     },
+     "client_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Client Ids"
+     },
+     "blocks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Blocks"
+     },
+     "frequency": {
+      "type": "string",
+      "pattern": "^weekly$",
+      "title": "Frequency",
+      "default": "weekly"
+     },
+     "locale": {
+      "type": "string",
+      "pattern": "^fr$",
+      "title": "Locale",
+      "default": "fr"
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "minLength": 3,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email"
+     },
+     "consent": {
+      "type": "boolean",
+      "title": "Consent"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "first_name",
+     "sectors",
+     "email",
+     "consent"
+    ],
+    "title": "SubscriptionIn",
+    "description": "RG48 : POST /api/subscriptions. Le consentement explicite est obligatoire."
+   },
+   "SubscriptionOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "first_name": {
+      "type": "string",
+      "title": "First Name"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sectors"
+     },
+     "markets": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Markets"
+     },
+     "client_scope": {
+      "type": "string",
+      "title": "Client Scope"
+     },
+     "client_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Client Ids"
+     },
+     "blocks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Blocks"
+     },
+     "frequency": {
+      "type": "string",
+      "title": "Frequency"
+     },
+     "locale": {
+      "type": "string",
+      "title": "Locale"
+     },
+     "consent_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consent At"
+     },
+     "consent_text_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consent Text Version"
+     },
+     "confirmed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed At"
+     },
+     "unsubscribed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unsubscribed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "first_name",
+     "sectors",
+     "markets",
+     "client_scope",
+     "client_ids",
+     "blocks",
+     "frequency",
+     "locale"
+    ],
+    "title": "SubscriptionOut"
+   },
+   "SubscriptionPrefs": {
+    "properties": {
+     "first_name": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "First Name"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Sectors"
+     },
+     "markets": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Markets"
+     },
+     "client_scope": {
+      "type": "string",
+      "pattern": "^(all|selected)$",
+      "title": "Client Scope",
+      "default": "all"
+     },
+     "client_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Client Ids"
+     },
+     "blocks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Blocks"
+     },
+     "frequency": {
+      "type": "string",
+      "pattern": "^weekly$",
+      "title": "Frequency",
+      "default": "weekly"
+     },
+     "locale": {
+      "type": "string",
+      "pattern": "^fr$",
+      "title": "Locale",
+      "default": "fr"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "first_name",
+     "sectors"
+    ],
+    "title": "SubscriptionPrefs",
+    "description": "Champs du formulaire de configuration : secteurs, marches, clients, blocs, frequence."
+   },
+   "SynthesisIn": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/SynthesisKind"
+     },
+     "trend_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trend Id"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind"
+    ],
+    "title": "SynthesisIn"
+   },
+   "SynthesisKind": {
+    "type": "string",
+    "enum": [
+     "trend_brief",
+     "client_brief",
+     "weekly_digest",
+     "dashboard_summary"
+    ],
+    "title": "SynthesisKind"
+   },
+   "SynthesisOut": {
+    "properties": {
+     "answer": {
+      "type": "string",
+      "title": "Answer"
+     },
+     "origin": {
+      "$ref": "#/components/schemas/Origin"
+     },
+     "tools_used": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Tools Used"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/SynthesisKind"
+     },
+     "narrative_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Narrative Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answer",
+     "origin",
+     "kind"
+    ],
+    "title": "SynthesisOut"
+   },
+   "Tableau": {
+    "properties": {
+     "prenom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prenom"
+     },
+     "periode": {
+      "$ref": "#/components/schemas/Periode"
+     },
+     "pistes_a_proposer": {
+      "type": "integer",
+      "title": "Pistes A Proposer"
+     },
+     "validees": {
+      "items": {
+       "$ref": "#/components/schemas/TendanceAllegee"
+      },
+      "type": "array",
+      "title": "Validees"
+     },
+     "emergentes": {
+      "items": {
+       "$ref": "#/components/schemas/TendanceAllegee"
+      },
+      "type": "array",
+      "title": "Emergentes"
+     },
+     "portefeuille": {
+      "$ref": "#/components/schemas/PortefeuilleTableau"
+     },
+     "newsletter": {
+      "$ref": "#/components/schemas/NewsletterTableau"
+     },
+     "rendez_vous": {
+      "$ref": "#/components/schemas/RdvTableau"
+     }
+    },
+    "type": "object",
+    "required": [
+     "periode",
+     "pistes_a_proposer",
+     "validees",
+     "emergentes",
+     "portefeuille",
+     "newsletter",
+     "rendez_vous"
+    ],
+    "title": "Tableau"
+   },
+   "Temps": {
+    "properties": {
+     "verdict": {
+      "$ref": "#/components/schemas/VerdictTemps"
+     },
+     "marge_min": {
+      "type": "integer",
+      "title": "Marge Min"
+     },
+     "marge_max": {
+      "type": "integer",
+      "title": "Marge Max"
+     },
+     "marge_libelle": {
+      "type": "string",
+      "title": "Marge Libelle"
+     }
+    },
+    "type": "object",
+    "required": [
+     "verdict",
+     "marge_min",
+     "marge_max",
+     "marge_libelle"
+    ],
+    "title": "Temps"
+   },
+   "TempsEdition": {
+    "properties": {
+     "fenetre": {
+      "$ref": "#/components/schemas/Fenetre"
+     },
+     "cycle_mois": {
+      "type": "integer",
+      "title": "Cycle Mois"
+     },
+     "echelle_mois": {
+      "type": "integer",
+      "title": "Echelle Mois"
+     },
+     "marge_libelle": {
+      "type": "string",
+      "title": "Marge Libelle"
+     },
+     "statut": {
+      "$ref": "#/components/schemas/VerdictTemps"
+     },
+     "phrase": {
+      "type": "string",
+      "title": "Phrase"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fenetre",
+     "cycle_mois",
+     "echelle_mois",
+     "marge_libelle",
+     "statut",
+     "phrase"
+    ],
+    "title": "TempsEdition"
+   },
+   "TendanceAllegee": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "secteur": {
+      "$ref": "#/components/schemas/SecteurFront"
+     },
+     "rubrique": {
+      "$ref": "#/components/schemas/Rubrique"
+     },
+     "classe": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClasseV1"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lecture": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lecture"
+     },
+     "score_durabilite": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Durabilite"
+     },
+     "confiance_score": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confiance Score"
+     },
+     "preuves_suffisantes": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preuves Suffisantes"
+     },
+     "cible": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cible"
+     },
+     "fenetre": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Fenetre"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cycle_mois": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cycle Mois"
+     },
+     "temps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Temps"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "verdict_affiche": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VerdictTemps"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "croissance_annuelle_pct": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Croissance Annuelle Pct"
+     },
+     "sparkline": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Sparkline"
+     },
+     "vignette_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vignette Url"
+     },
+     "trop_tard": {
+      "$ref": "#/components/schemas/TropTard"
+     },
+     "dans_newsletter": {
+      "type": "boolean",
+      "title": "Dans Newsletter",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom",
+     "secteur",
+     "rubrique"
+    ],
+    "title": "TendanceAllegee"
+   },
+   "TendanceFiche": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "secteur": {
+      "$ref": "#/components/schemas/SecteurFront"
+     },
+     "rubrique": {
+      "$ref": "#/components/schemas/Rubrique"
+     },
+     "classe": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClasseV1"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lecture": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lecture"
+     },
+     "score_durabilite": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Durabilite"
+     },
+     "confiance_score": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confiance Score"
+     },
+     "preuves_suffisantes": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preuves Suffisantes"
+     },
+     "cible": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cible"
+     },
+     "fenetre": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Fenetre"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cycle_mois": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cycle Mois"
+     },
+     "temps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Temps"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "verdict_affiche": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VerdictTemps"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "croissance_annuelle_pct": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Croissance Annuelle Pct"
+     },
+     "sparkline": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Sparkline"
+     },
+     "vignette_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vignette Url"
+     },
+     "trop_tard": {
+      "$ref": "#/components/schemas/TropTard"
+     },
+     "dans_newsletter": {
+      "type": "boolean",
+      "title": "Dans Newsletter",
+      "default": false
+     },
+     "quoi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quoi"
+     },
+     "pourquoi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pourquoi"
+     },
+     "phrase": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phrase"
+     },
+     "stade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stade"
+     },
+     "origine": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origine"
+     },
+     "profil_aromatique": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Profil Aromatique"
+     },
+     "photo": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PhotoV1"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "visuel_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Visuel Url"
+     },
+     "criteres": {
+      "items": {
+       "$ref": "#/components/schemas/Critere"
+      },
+      "type": "array",
+      "title": "Criteres"
+     },
+     "confiance": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Confiance"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "signaux": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signaux"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceV1"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "inspiration": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Inspiration"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom",
+     "secteur",
+     "rubrique"
+    ],
+    "title": "TendanceFiche"
+   },
+   "TendanceRef": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "vignette_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vignette Url"
+     },
+     "pos": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pos"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nom"
+    ],
+    "title": "TendanceRef"
+   },
+   "TendanceSource": {
+    "properties": {
+     "nom": {
+      "type": "string",
+      "title": "Nom"
+     },
+     "secteur": {
+      "$ref": "#/components/schemas/SecteurFront"
+     },
+     "lecture": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lecture"
+     },
+     "score_durabilite": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Durabilite"
+     },
+     "confiance_score": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confiance Score"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nom",
+     "secteur"
+    ],
+    "title": "TendanceSource"
+   },
+   "TimingOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "run_id": {
+      "type": "integer",
+      "title": "Run Id"
+     },
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "market": {
+      "type": "string",
+      "title": "Market"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
+     },
+     "maturity_stage": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MaturityStage"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "local_growth_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Local Growth Rate"
+     },
+     "competitor_launch_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Competitor Launch Count"
+     },
+     "competitor_first_launch_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Competitor First Launch Date"
+     },
+     "client_cycle_fit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Cycle Fit"
+     },
+     "channel_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Channel Stage"
+     },
+     "analog_delay_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Analog Delay Low"
+     },
+     "analog_delay_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Analog Delay High"
+     },
+     "analog_case_count": {
+      "type": "integer",
+      "title": "Analog Case Count"
+     },
+     "analog_case_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Analog Case Ids"
+     },
+     "confidence_level": {
+      "$ref": "#/components/schemas/ConfidenceLevel"
+     },
+     "timing_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timing Score"
+     },
+     "criteria": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Criteria"
+     },
+     "window_message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Window Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "run_id",
+     "trend_id",
+     "market",
+     "analog_case_count",
+     "analog_case_ids",
+     "confidence_level"
+    ],
+    "title": "TimingOut"
+   },
+   "TimingWithCases": {
+    "properties": {
+     "estimate": {
+      "$ref": "#/components/schemas/TimingOut"
+     },
+     "comparable_cases": {
+      "items": {
+       "$ref": "#/components/schemas/ComparableCaseOut"
+      },
+      "type": "array",
+      "title": "Comparable Cases"
+     }
+    },
+    "type": "object",
+    "required": [
+     "estimate",
+     "comparable_cases"
+    ],
+    "title": "TimingWithCases"
+   },
+   "TrendCandidateOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "ngram": {
+      "type": "string",
+      "title": "Ngram"
+     },
+     "display_term": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Display Term"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "group_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group Label"
+     },
+     "recent_count": {
+      "type": "integer",
+      "title": "Recent Count"
+     },
+     "baseline_count": {
+      "type": "integer",
+      "title": "Baseline Count"
+     },
+     "rise_ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rise Ratio"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "grouping": {
+      "type": "string",
+      "title": "Grouping"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "ngram",
+     "recent_count",
+     "baseline_count",
+     "status",
+     "grouping",
+     "created_at"
+    ],
+    "title": "TrendCandidateOut",
+    "description": "RG44 : candidat du radar. ngram = terme normalise, sources = generateurs."
+   },
+   "TrendDetailOut": {
+    "properties": {
+     "trend": {
+      "$ref": "#/components/schemas/TrendOut"
+     },
+     "score_history": {
+      "items": {
+       "$ref": "#/components/schemas/TrendScoreOut"
+      },
+      "type": "array",
+      "title": "Score History"
+     },
+     "weekly_signals": {
+      "items": {
+       "$ref": "#/components/schemas/WeeklyPoint"
+      },
+      "type": "array",
+      "title": "Weekly Signals"
+     },
+     "timing": {
+      "items": {
+       "$ref": "#/components/schemas/TimingWithCases"
+      },
+      "type": "array",
+      "title": "Timing"
+     },
+     "narrative": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NarrativeRecordOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "data_origins": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Data Origins"
+     }
+    },
+    "type": "object",
+    "required": [
+     "trend",
+     "score_history",
+     "weekly_signals",
+     "timing",
+     "data_origins"
+    ],
+    "title": "TrendDetailOut"
+   },
+   "TrendListItem": {
+    "properties": {
+     "trend": {
+      "$ref": "#/components/schemas/TrendOut"
+     },
+     "latest_score": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TrendScoreOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "trend"
+    ],
+    "title": "TrendListItem"
+   },
+   "TrendOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "sector": {
+      "$ref": "#/components/schemas/Sector"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "query_terms": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Query Terms"
+     },
+     "profile": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Profile"
+     },
+     "first_seen_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Seen Date"
+     },
+     "first_seen_market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Seen Market"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "sector",
+     "category",
+     "query_terms",
+     "profile"
+    ],
+    "title": "TrendOut"
+   },
+   "TrendScoreOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "run_id": {
+      "type": "integer",
+      "title": "Run Id"
+     },
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "as_of_week": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of Week"
+     },
+     "durability": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Durability"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "classification": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Classification"
+     },
+     "criteria": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Criteria"
+     },
+     "missing_criteria": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing Criteria"
+     },
+     "observation_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Observation Ids"
+     },
+     "scoring_version": {
+      "type": "string",
+      "title": "Scoring Version"
+     },
+     "score_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Low"
+     },
+     "score_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score High"
+     },
+     "class_uncertain": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Class Uncertain"
+     },
+     "flags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Flags"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "run_id",
+     "trend_id",
+     "as_of_week",
+     "criteria",
+     "missing_criteria",
+     "observation_ids",
+     "scoring_version"
+    ],
+    "title": "TrendScoreOut"
+   },
+   "TropTard": {
+    "properties": {
+     "depuis": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Depuis"
+     },
+     "retrait_le": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Retrait Le"
+     },
+     "retiree": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Retiree"
+     }
+    },
+    "type": "object",
+    "title": "TropTard"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "VerdictTemps": {
+    "type": "string",
+    "enum": [
+     "go",
+     "urgence",
+     "trop_tard"
+    ],
+    "title": "VerdictTemps"
+   },
+   "WeeklyPoint": {
+    "properties": {
+     "week": {
+      "type": "string",
+      "format": "date",
+      "title": "Week"
+     },
+     "market": {
+      "type": "string",
+      "title": "Market"
+     },
+     "source_type": {
+      "$ref": "#/components/schemas/SourceType"
+     },
+     "source_name": {
+      "type": "string",
+      "title": "Source Name"
+     },
+     "signal_volume": {
+      "type": "number",
+      "title": "Signal Volume"
+     },
+     "event_linked": {
+      "type": "boolean",
+      "title": "Event Linked"
+     },
+     "data_origin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data Origin"
+     }
+    },
+    "type": "object",
+    "required": [
+     "week",
+     "market",
+     "source_type",
+     "source_name",
+     "signal_volume",
+     "event_linked"
+    ],
+    "title": "WeeklyPoint"
+   },
+   "WhatIfIn": {
+    "properties": {
+     "trend_id": {
+      "type": "string",
+      "title": "Trend Id"
+     },
+     "client_id": {
+      "type": "string",
+      "title": "Client Id"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "innovation_cycle_months": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 60.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Innovation Cycle Months"
+     }
+    },
+    "type": "object",
+    "required": [
+     "trend_id",
+     "client_id"
+    ],
+    "title": "WhatIfIn",
+    "description": "Simulation sans persistance : client, marche ou cycle d'innovation modifies."
+   },
+   "WhyItem": {
+    "properties": {
+     "criterion": {
+      "type": "string",
+      "title": "Criterion"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "weight": {
+      "type": "number",
+      "title": "Weight"
+     },
+     "points": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Points"
+     }
+    },
+    "type": "object",
+    "required": [
+     "criterion",
+     "weight"
+    ],
+    "title": "WhyItem",
+    "description": "Un critere du Client Fit et ses points (valeur x poids)."
+   }
+  }
+ }
+}

@@ -21,3 +21,5 @@ holidays
 psycopg[binary]
 pandas
 httpx
+openpyxl
+python-multipart

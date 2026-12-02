@@ -1,0 +1,67 @@
+[
+ {
+  "id": "insp-2026w49-food",
+  "domaine": "food",
+  "secteur_origine": "fragrance",
+  "secteur_cible": "food",
+  "tendance_id": "osmanthus",
+  "titre": "Et si l'osmanthus passait en tasse ?",
+  "accroche": "Piste à explorer :",
+  "texte": "une infusion ou un sirop aux notes d'abricot et de thé, comme on en trouve déjà en Chine.",
+  "expert": "aromaticien",
+  "avertissement": "À valider avec des données et un aromaticien.",
+  "profil_aromatique": [
+   "abricot",
+   "cuir doux",
+   "floral",
+   "thé"
+  ],
+  "origine_idee": "algorithme_genetique",
+  "statut": "hypothese",
+  "semaine_iso": "2026-W49",
+  "genere_le": "2026-12-01"
+ },
+ {
+  "id": "insp-2026w49-fragrance",
+  "domaine": "fragrance",
+  "secteur_origine": "food",
+  "secteur_cible": "fragrance",
+  "tendance_id": "hojicha",
+  "titre": "Le prochain accord se cache dans une tasse.",
+  "accroche": "Piste à explorer :",
+  "texte": "le hojicha, thé vert torréfié, pour un accord boisé et gourmand aux notes de noisette.",
+  "expert": "parfumeur",
+  "avertissement": "À valider avec des données et un parfumeur.",
+  "profil_aromatique": [
+   "torréfié",
+   "noisette",
+   "boisé doux"
+  ],
+  "origine_idee": "algorithme_genetique",
+  "statut": "hypothese",
+  "semaine_iso": "2026-W49",
+  "genere_le": "2026-12-01"
+ },
+ {
+  "id": "insp-2026w49-beauty",
+  "domaine": "beauty",
+  "secteur_origine": "food",
+  "secteur_cible": "beauty",
+  "tendance_id": "yuzu",
+  "titre": "Le yuzu, du verre à la peau ?",
+  "accroche": "Piste à explorer :",
+  "texte": "un soin éclat aux notes zestées et fraîches, porté par une tendance déjà installée en boisson.",
+  "expert": "formulateur",
+  "avertissement": "À valider avec des données et un formulateur.",
+  "profil_aromatique": [
+   "agrume",
+   "zesté",
+   "floral",
+   "acidulé"
+  ],
+  "origine_idee": "algorithme_genetique",
+  "statut": "hypothese",
+  "semaine_iso": "2026-W49",
+  "genere_le": "2026-12-01"
+ }
+]

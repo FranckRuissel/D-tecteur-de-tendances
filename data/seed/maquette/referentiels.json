@@ -1,0 +1,257 @@
+{
+ "secteurs": [
+  {
+   "id": "food",
+   "nom": "Food & Beverage"
+  },
+  {
+   "id": "fragrance",
+   "nom": "Fragrance"
+  },
+  {
+   "id": "beauty",
+   "nom": "Beauty"
+  }
+ ],
+ "continents": [
+  {
+   "id": "europe",
+   "nom": "Europe",
+   "pays": [
+    {
+     "code": "FR",
+     "nom": "France"
+    },
+    {
+     "code": "DE",
+     "nom": "Allemagne"
+    },
+    {
+     "code": "IT",
+     "nom": "Italie"
+    },
+    {
+     "code": "ES",
+     "nom": "Espagne"
+    },
+    {
+     "code": "BE",
+     "nom": "Belgique"
+    },
+    {
+     "code": "GB",
+     "nom": "Royaume-Uni"
+    },
+    {
+     "code": "NL",
+     "nom": "Pays-Bas"
+    },
+    {
+     "code": "CH",
+     "nom": "Suisse"
+    }
+   ]
+  },
+  {
+   "id": "amnord",
+   "nom": "Amérique du Nord",
+   "pays": [
+    {
+     "code": "US",
+     "nom": "États-Unis"
+    },
+    {
+     "code": "CA",
+     "nom": "Canada"
+    }
+   ]
+  },
+  {
+   "id": "amlatine",
+   "nom": "Amérique latine",
+   "pays": [
+    {
+     "code": "MX",
+     "nom": "Mexique"
+    },
+    {
+     "code": "BR",
+     "nom": "Brésil"
+    },
+    {
+     "code": "AR",
+     "nom": "Argentine"
+    },
+    {
+     "code": "CO",
+     "nom": "Colombie"
+    },
+    {
+     "code": "CL",
+     "nom": "Chili"
+    }
+   ]
+  },
+  {
+   "id": "asie",
+   "nom": "Asie-Pacifique",
+   "pays": [
+    {
+     "code": "CN",
+     "nom": "Chine"
+    },
+    {
+     "code": "JP",
+     "nom": "Japon"
+    },
+    {
+     "code": "KR",
+     "nom": "Corée du Sud"
+    },
+    {
+     "code": "IN",
+     "nom": "Inde"
+    },
+    {
+     "code": "SG",
+     "nom": "Singapour"
+    },
+    {
+     "code": "TH",
+     "nom": "Thaïlande"
+    },
+    {
+     "code": "ID",
+     "nom": "Indonésie"
+    },
+    {
+     "code": "AU",
+     "nom": "Australie"
+    }
+   ]
+  },
+  {
+   "id": "mea",
+   "nom": "Moyen-Orient et Afrique",
+   "pays": [
+    {
+     "code": "AE",
+     "nom": "Émirats arabes unis"
+    },
+    {
+     "code": "SA",
+     "nom": "Arabie saoudite"
+    },
+    {
+     "code": "TR",
+     "nom": "Turquie"
+    },
+    {
+     "code": "EG",
+     "nom": "Égypte"
+    },
+    {
+     "code": "MA",
+     "nom": "Maroc"
+    },
+    {
+     "code": "ZA",
+     "nom": "Afrique du Sud"
+    },
+    {
+     "code": "NG",
+     "nom": "Nigeria"
+    }
+   ]
+  }
+ ],
+ "rythmes": [
+  {
+   "id": "hebdo",
+   "libelle": "Toutes les semaines"
+  },
+  {
+   "id": "quinzaine",
+   "libelle": "Toutes les deux semaines"
+  },
+  {
+   "id": "mois",
+   "libelle": "Tous les mois"
+  }
+ ],
+ "verdicts": [
+  {
+   "id": "go",
+   "libelle": "GO",
+   "phrase": "Le temps de créer avant le pic"
+  },
+  {
+   "id": "urgence",
+   "libelle": "Urgence",
+   "phrase": "Marge courte : lancer le brief maintenant"
+  },
+  {
+   "id": "trop_tard",
+   "libelle": "Trop tard",
+   "phrase": "Le cycle dépasse le délai estimé"
+  }
+ ],
+ "types_sources": [
+  "Lancements produits",
+  "Presse professionnelle",
+  "Retail et e-commerce",
+  "Recherche académique",
+  "Brevets",
+  "Réseaux sociaux",
+  "Institutionnel et réglementaire",
+  "Salons professionnels"
+ ],
+ "poids_durabilite": [
+  {
+   "nom": "Persistance dans le temps",
+   "poids": 30
+  },
+  {
+   "nom": "Régularité de croissance",
+   "poids": 20
+  },
+  {
+   "nom": "Diversité des sources",
+   "poids": 20
+  },
+  {
+   "nom": "Diffusion géographique et catégorielle",
+   "poids": 15
+  },
+  {
+   "nom": "Adoption précoce crédible",
+   "poids": 10
+  }
+ ],
+ "poids_client_fit": [
+  {
+   "nom": "Alignement de marque",
+   "poids": 25
+  },
+  {
+   "nom": "Compatibilité avec la cible",
+   "poids": 20
+  },
+  {
+   "nom": "Compatibilité portefeuille",
+   "poids": 20
+  },
+  {
+   "nom": "Pertinence marché",
+   "poids": 15
+  },
+  {
+   "nom": "Potentiel commercial",
+   "poids": 10
+  },
+  {
+   "nom": "Capacité à agir maintenant",
+   "poids": 10
+  }
+ ]
+}

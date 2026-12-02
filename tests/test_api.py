@@ -942,3 +942,393 @@ def test_statut_courant_unique_par_tendance_et_marche(ready, session):
     _pipeline(session, trend_ids=["food_yuzu"])
     rows = list(session.scalars(select(TrendStatusRow).where(TrendStatusRow.trend_id == "food_yuzu")))
     assert len(rows) == len({r.market for r in rows})
+
+
+# ===========================================================================
+# Section : API v1 pour le front (RG55). Mode maquette (DONNEES_SIMULEES), sans reseau ni Ollama.
+# ===========================================================================
+
+import csv as _csv  # noqa: E402
+import io as _io  # noqa: E402
+import json as _json  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+import analytics  # noqa: E402
+import agent  # noqa: E402
+import api  # noqa: E402
+import models  # noqa: E402
+
+V1 = "/api/v1"
+H_A = {"Authorization": "Bearer maquette-test"}
+H_B = {"Authorization": "Bearer test-autre"}
+JOUR = date(2026, 12, 2)
+
+
+@pytest.fixture
+def jour(monkeypatch):
+    """Date du jour modifiable par un test : jour["d"] = date(...)."""
+    etat = {"d": JOUR}
+    monkeypatch.setattr(api, "_aujourdhui", lambda: etat["d"])
+    return etat
+
+
+@pytest.fixture
+def v1(session_factory, monkeypatch, jour):
+    monkeypatch.setattr(config, "DONNEES_SIMULEES", True)
+    with TestClient(create_app(session_factory)) as c:
+        yield c
+
+
+def _data(r, statut=200):
+    assert r.status_code == statut, r.text
+    corps = r.json()
+    assert corps["donnees_simulees"] is True and corps["version"] == "v1" and date.fromisoformat(corps["maj_le"]) >= JOUR
+    return corps["data"]
+
+
+def _modele_du_bloc(d):
+    """Quel schema valide un exemple JSON du contrat, d'apres ses cles."""
+    if not isinstance(d, dict):
+        return None
+    if "rubrique" in d and "id" in d:
+        return models.TendanceAllegee
+    if "profil_buzz" in d:
+        return models.Serie
+    if "client_fit" in d and "etat" in d:
+        return models.Compatibilite
+    if "preparation" in d:
+        return models.RendezVous
+    if "importes" in d:
+        return models.Profil
+    if "origine_idee" in d:
+        return models.Inspiration
+    return None
+
+
+def test_v1_exemples_du_contrat_valident_les_schemas():
+    import re
+    texte = (_Path(__file__).resolve().parent.parent / "docs" / "api" / "contrat_api_front.md").read_text(encoding="utf-8")
+    valides = set()
+    for bloc in re.findall(r"```json\n(.*?)```", texte, flags=re.S):
+        try:
+            donnees = _json.loads(bloc)
+        except ValueError:
+            continue  # exemple partiel avec des points de suspension
+        modele = _modele_du_bloc(donnees)
+        if modele is not None:
+            modele.model_validate(donnees)
+            valides.add(modele.__name__)
+    assert valides == {"TendanceAllegee", "Serie", "Compatibilite", "RendezVous", "Profil", "Inspiration"}
+
+
+def test_v1_authentification_et_sante(v1):
+    assert v1.get(V1 + "/tableau").status_code == 401
+    assert v1.get(V1 + "/tableau", headers={"Authorization": "Bearer faux"}).json()["code"] == "non_authentifie"
+    assert _data(v1.get(V1 + "/sante"))["donnees_simulees"] is True
+
+
+@pytest.mark.parametrize("chemin", ["/referentiels", "/me", "/clients", "/tendances", "/tendances/yuzu", "/tendances/yuzu/serie", "/tendances/yuzu/clients",
+                                    "/tendances/yuzu/clients/A", "/clients/A/pistes", "/tableau", "/newsletter/edition?domaine=food", "/inspirations",
+                                    "/inspirations/insp-2026w49-food", "/rendez-vous", "/parcours"])
+def test_v1_chaque_route_de_lecture_valide_son_modele(v1, chemin):
+    r = v1.get(V1 + chemin, headers=H_A)
+    assert r.status_code == 200, r.text
+    assert set(r.json()) >= {"donnees_simulees", "maj_le", "version", "data"}
+
+
+def test_v1_listes_paginees(v1):
+    r = v1.get(V1 + "/tendances?limit=2&offset=1", headers=H_A).json()
+    assert len(r["data"]) == 2 and r["limit"] == 2 and r["offset"] == 1 and r["total"] >= 3
+    assert all(a["score_durabilite"] >= 60 for a in r["data"])
+
+
+def test_v1_fiche_yuzu_scores_fenetre_et_poids(v1):
+    f = _data(v1.get(V1 + "/tendances/yuzu", headers=H_A))
+    assert f["score_durabilite"] == 83 and f["classe"] == "confirmee" and f["lecture"] == "Tendance validée"
+    assert f["temps"] == {"verdict": "urgence", "marge_min": -1, "marge_max": 5, "marge_libelle": "−1 à +5 mois"}
+    assert f["verdict_affiche"] == "urgence" and f["cycle_mois"] == 9 and f["croissance_annuelle_pct"] == 37
+    assert [c["poids"] for c in f["criteres"][:5]] == [30, 20, 20, 15, 10] and f["criteres"][5]["poids"] is None
+    assert f["confiance"]["details"]["cas_comparables"] == 9 and len(f["sparkline"]) <= 60
+
+
+def test_v1_serie_etiquettes_et_croissance(v1):
+    s = _data(v1.get(V1 + "/tendances/yuzu/serie", headers=H_A))
+    assert s["nb_points"] == 156 and s["debut"] == "2023-11-27" and s["fin"] == "2026-11-16"
+    assert [e["texte"] for e in s["etiquettes"]] == ["nov. 2023", "mai 2025", "nov. 2026"] and s["croissance_annuelle_pct"] == 37
+    assert len(s["profil_buzz"]) == 156
+    assert _data(v1.get(V1 + "/tendances/lait-de-riz/serie", headers=H_A))["croissance_annuelle_pct"] is None  # historique court
+
+
+def test_v1_valeurs_nulles_fenetre_nulle_et_client_sans_profil(v1):
+    depot = api._depot_maquette()
+    base = _json.loads(_json.dumps(depot["tendances"]["yuzu"]))
+    base["fenetre"] = None
+    ctx = {"ctx": {"domaines": ["food"], "portefeuille": [], "edition": "food", "rythme": "quinzaine"}, "cycles": {}, "rdvs": [], "profil": None, "importes": []}
+    a = api._allegee(base, depot, ctx, None)
+    assert a["fenetre"] is None and a["temps"] is None and a["cycle_mois"] is None and a["verdict_affiche"] is None
+    models.TendanceAllegee.model_validate(a)  # le schema accepte tous ces null
+    # un client importe n'a ni simulation ni rapprochement : etat profil_a_completer, scores null
+    csv_ok = "nom;type;secteur;pays\nAtelier Mèche;Bougies;Fragrance;France\n"
+    cid = _data(v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.csv", csv_ok.encode(), "text/csv")}, headers=H_A))["importes"][0]["id"]
+    c = _data(v1.get(V1 + "/tendances/yuzu/clients/" + cid, headers=H_A))
+    assert c["etat"] == "profil_a_completer" and c["opportunity"] is None and c["client_fit"] is None and c["criteres"] is None
+    assert c["avis"] is None and c["niveau"] is None
+    models.Compatibilite.model_validate(c)
+
+
+def test_v1_rubrique_ailleurs_inspiration_et_cycle_nuls(v1, monkeypatch):
+    f = _data(v1.get(V1 + "/tendances/hojicha", headers=H_A))  # lecteur fragrance par defaut, hojicha est ailleurs
+    assert f["rubrique"] == "ailleurs" and f["cycle_mois"] is None and f["temps"] is None
+    assert f["inspiration"]["domaine"] == "fragrance" and f["inspiration"]["tendance_id"] == "hojicha"
+    assert _data(v1.get(V1 + "/tendances/hojicha/clients", headers=H_A)) == []
+    monkeypatch.setattr(api, "_inspiration_du_domaine", lambda session, vue, domaine: None)
+    assert _data(v1.get(V1 + "/tendances/hojicha", headers=H_A))["inspiration"] is None
+    assert _data(v1.get(V1 + "/newsletter/edition?domaine=food", headers=H_A))["inspiration"] is None
+
+
+def test_v1_inspiration_sans_score_propre_et_titre_sans_balise(v1):
+    i = _data(v1.get(V1 + "/inspirations/insp-2026w49-food", headers=H_A))
+    assert "<br" not in i["titre"] and i["statut"] == "hypothese" and i["expert"] == "aromaticien"
+    assert i["avertissement"] == "À valider avec des données et un aromaticien."
+    assert set(i["tendance_source"]) == {"nom", "secteur", "lecture", "score_durabilite", "confiance_score"}
+    assert not any(k in i for k in ("score", "score_durabilite", "confiance_score"))
+
+
+def test_v1_cycle_recalcule_le_temps(v1):
+    r = _data(v1.put(V1 + "/me/cycles/yuzu", json={"cycle_mois": 12}, headers=H_A))
+    assert r["temps"]["verdict"] == "trop_tard" and r["cycle_mois"] == 12
+    assert _data(v1.get(V1 + "/tendances/yuzu", headers=H_A))["temps"]["verdict"] == "trop_tard"
+    assert v1.put(V1 + "/me/cycles/yuzu", json={"cycle_mois": 2}, headers=H_A).status_code == 422
+    assert v1.put(V1 + "/me/cycles/yuzu", json={"cycle_mois": 25}, headers=H_A).status_code == 422
+    assert _data(v1.get(V1 + "/tendances/yuzu", headers=H_B))["cycle_mois"] == 9  # le cycle d'un autre utilisateur ne change pas
+
+
+def test_v1_rendez_vous_201_409_et_422(v1):
+    r = v1.post(V1 + "/rendez-vous", json={"tendance_id": "yuzu", "client_id": "A", "prevu": "2026-12-10"}, headers=H_A)
+    rdv = _data(r, 201)
+    assert rdv["marge_libelle"] == "−1 à +5 mois" and rdv["verdict"] == "urgence" and rdv["cycle_mois"] == 9 and rdv["prevu"] == "2026-12-10"
+    # la marge est figee : un nouveau cycle ne change pas le rendez-vous deja declare
+    v1.put(V1 + "/me/cycles/yuzu", json={"cycle_mois": 12}, headers=H_A)
+    assert _data(v1.get(V1 + "/rendez-vous", headers=H_A))[0]["verdict"] == "urgence"
+    d = v1.post(V1 + "/rendez-vous", json={"tendance_id": "yuzu", "client_id": "A"}, headers=H_A)
+    assert d.status_code == 409 and d.json()["code"] == "rdv_deja_declare"
+    tt = v1.post(V1 + "/rendez-vous", json={"tendance_id": "centella", "client_id": "F"}, headers=H_A)
+    assert tt.status_code == 422 and tt.json()["code"] == "trop_tard"
+    assert v1.post(V1 + "/rendez-vous", json={"tendance_id": "inconnue", "client_id": "A"}, headers=H_A).status_code == 404
+    assert _data(v1.get(V1 + "/tendances/yuzu/clients/A", headers=H_A))["etat"] == "rdv_declare"
+
+
+def test_v1_trop_tard_suivi_par_utilisateur_et_retrait_a_21_jours(v1, jour):
+    assert _data(v1.get(V1 + "/tendances/centella", headers=H_A))["trop_tard"]["depuis"] == "2026-12-02"
+    jour["d"] = JOUR + timedelta(days=20)
+    t = _data(v1.get(V1 + "/tendances/centella", headers=H_A))["trop_tard"]
+    assert t["depuis"] == "2026-12-02" and t["retiree"] is False
+    jour["d"] = JOUR + timedelta(days=21)
+    t = _data(v1.get(V1 + "/tendances/centella", headers=H_A))["trop_tard"]
+    assert t["retiree"] is True and t["retrait_le"] == "2026-12-23"
+    assert "centella" not in [a["id"] for a in _data(v1.get(V1 + "/tendances?limit=200", headers=H_A))]
+    # le verdict redevient go : l'entree est supprimee
+    v1.put(V1 + "/me/cycles/centella", json={"cycle_mois": 3}, headers=H_A)
+    assert _data(v1.get(V1 + "/tendances/centella", headers=H_A))["trop_tard"]["depuis"] is None
+
+
+def test_v1_tableau_exclut_trop_tard_et_compte_les_rendez_vous_du_mois(v1, jour):
+    v1.put(V1 + "/me", json={"prenom": "Franck", "domaines": ["fragrance"], "rythme": "quinzaine", "clients": ["E", "G", "H"]}, headers=H_A)
+    jour["d"] = date(2026, 11, 20)
+    assert v1.post(V1 + "/rendez-vous", json={"tendance_id": "osmanthus", "client_id": "E"}, headers=H_A).status_code == 201
+    jour["d"] = JOUR
+    assert v1.post(V1 + "/rendez-vous", json={"tendance_id": "osmanthus", "client_id": "G"}, headers=H_A).status_code == 201
+    t = _data(v1.get(V1 + "/tableau", headers=H_A))
+    assert t["rendez_vous"]["nb_mois"] == 1 and t["rendez_vous"]["dernier"]["client_nom"] == "Note Libre"
+    assert t["prenom"] == "Franck" and t["periode"]["libelle"] == "de la quinzaine"
+    assert t["validees"][0]["id"] == "osmanthus" and t["newsletter"]["prochain_briefing"] == "2026-12-15"
+    assert all((a["temps"] or {}).get("verdict") != "trop_tard" for a in t["validees"] + t["emergentes"])
+    assert t["portefeuille"]["nb_clients"] == 3 and t["portefeuille"]["clients"][0]["meilleure_piste"]["tendance_id"] == "osmanthus"
+
+
+def test_v1_edition_de_newsletter_et_lu(v1):
+    e = _data(v1.get(V1 + "/newsletter/edition?domaine=food", headers=H_A))
+    assert e["tendance"]["id"] == "yuzu" and e["objet"] == "Food & Beverage · Yuzu, à proposer maintenant"
+    assert e["temps"]["echelle_mois"] == 18 and e["temps"]["statut"] == "urgence" and e["client"]["monogramme"] == "MC"
+    assert e["scores"] == {"durabilite": 83, "client_fit": 94, "opportunity": 86, "confiance": 92}
+    assert e["inspiration"]["id"] == "insp-2026w49-food"
+    assert _data(v1.get(V1 + "/parcours", headers=H_A))["newsletter_lue"] is False
+    assert _data(v1.post(V1 + "/newsletter/lu", json={}, headers=H_A)) == {"lu": True}
+    assert _data(v1.get(V1 + "/parcours", headers=H_A))["newsletter_lue"] is True
+
+
+def test_v1_avis_d_inspiration_ne_change_aucun_score(v1, session_factory):
+    avant = _data(v1.get(V1 + "/tendances/osmanthus", headers=H_A))
+    r = _data(v1.post(V1 + "/inspirations/insp-2026w49-food/avis", json={"avis": "utile"}, headers=H_A), 201)
+    assert r["avis"] == "utile"
+    assert v1.post(V1 + "/inspirations/insp-2026w49-food/avis", json={"avis": "bof"}, headers=H_A).status_code == 422
+    assert _data(v1.get(V1 + "/tendances/osmanthus", headers=H_A)) == avant
+    with session_factory() as s:
+        assert s.scalar(select(func.count(models.InspirationAvis.id))) == 1
+
+
+def test_v1_isolation_entre_utilisateurs(v1):
+    v1.put(V1 + "/me", json={"prenom": "Franck", "domaines": ["food"], "clients": ["A"]}, headers=H_A)
+    csv_ok = "nom;type;secteur;pays\nAtelier Mèche;Bougies;Fragrance;France, Belgique\n"
+    imp = _data(v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.csv", csv_ok.encode(), "text/csv")}, headers=H_A))
+    imp_id = imp["importes"][0]["id"]
+    v1.post(V1 + "/rendez-vous", json={"tendance_id": "yuzu", "client_id": "A"}, headers=H_A)
+    assert _data(v1.get(V1 + "/me", headers=H_B)) == {} or _data(v1.get(V1 + "/me", headers=H_B))["prenom"] is None
+    assert _data(v1.get(V1 + "/rendez-vous", headers=H_B)) == []
+    assert imp_id not in [c["id"] for c in _data(v1.get(V1 + "/clients?limit=200", headers=H_B))]
+    assert v1.get(V1 + "/tendances/yuzu/clients/" + imp_id, headers=H_B).status_code == 404
+    assert imp_id in [c["id"] for c in _data(v1.get(V1 + "/clients?limit=200", headers=H_A))]
+    assert _data(v1.get(V1 + "/parcours", headers=H_B)) == {"configure": False, "newsletter_lue": False, "rendez_vous_pris": False}
+
+
+def _xlsx(lignes):
+    from openpyxl import Workbook
+    wb = Workbook()
+    for ligne in lignes:
+        wb.active.append(ligne)
+    tampon = _io.BytesIO()
+    wb.save(tampon)
+    return tampon.getvalue()
+
+
+LIGNES_IMPORT = [["nom", "type", "secteur", "pays"], ["Atelier Mèche", "Bougies parfumées", "Fragrance", "France, Belgique"],
+                 ["Racine Douce", "Soins capillaires", "Beauty", "France, Espagne"], ["", "Sans nom", "Beauty", "France"],
+                 ["Mauvais Secteur", "X", "Jardinage", "France"], ["Mauvais Pays", "X", "Beauty", "Narnia"],
+                 ["atelier mèche", "Doublon", "Fragrance", "France"], ["Kräuterhaus Lind", "Thés", "Food & Beverage", "Allemagne"]]
+
+
+def _csv_texte(lignes):
+    tampon = _io.StringIO()
+    _csv.writer(tampon, delimiter=";").writerows(lignes)
+    return tampon.getvalue().encode()
+
+
+def _resume(imp):
+    return ([(c["nom"], c["type"], c["secteur"], c["marches"], c["importe"]) for c in imp["importes"]],
+            [(i["ligne"], i["raison"]) for i in imp["ignorees"]])
+
+
+def test_v1_import_xlsx_et_csv_identiques_donnent_le_meme_resultat(v1):
+    xlsx = _data(v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.xlsx", _xlsx(LIGNES_IMPORT), "application/octet-stream")}, headers=H_A))
+    csvr = _data(v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.csv", _csv_texte(LIGNES_IMPORT), "text/csv")}, headers=H_B))
+    assert _resume(xlsx) == _resume(csvr)
+    noms, ignorees = _resume(xlsx)
+    assert [n[0] for n in noms] == ["Atelier Mèche", "Racine Douce", "Kräuterhaus Lind"] and all(n[4] for n in noms)
+    assert dict(ignorees) == {4: "nom vide", 5: "secteur inconnu", 6: "pays inconnu", 7: "doublon"}
+    assert all(c["id"].startswith("imp-") for c in xlsx["importes"]) and xlsx["importes"][0]["marches"] == ["FR", "BE"]
+
+
+def test_v1_import_refus_taille_xlsm_et_format(v1):
+    gros = b"nom;type;secteur;pays\n" + b"a" * (500 * 1024 + 10)
+    r = v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.csv", gros, "text/csv")}, headers=H_A)
+    assert r.status_code == 413 and r.json()["code"] == "fichier_trop_gros"
+    r = v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.xlsm", _xlsx(LIGNES_IMPORT), "application/octet-stream")}, headers=H_A)
+    assert r.status_code == 422 and r.json()["code"] == "xlsm_refuse"
+    r = v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.pdf", b"%PDF", "application/pdf")}, headers=H_A)
+    assert r.status_code == 422 and r.json()["code"] == "format_non_supporte"
+    beaucoup = [LIGNES_IMPORT[0]] + [["Client " + str(i), "t", "Beauty", "France"] for i in range(201)]
+    r = v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.csv", _csv_texte(beaucoup), "text/csv")}, headers=H_A)
+    assert r.status_code == 422 and r.json()["code"] == "trop_de_lignes"
+
+
+def test_v1_import_markdown_et_formule_non_evaluee(v1):
+    md = "| nom | type | secteur | pays |\n|---|---|---|---|\n| Acqua Velata | Eaux de Cologne | Fragrance | Italie |\n| =1+1 | X | Beauty | France |\n"
+    imp = _data(v1.post(V1 + "/me/portefeuille/import", files={"fichier": ("p.md", md.encode(), "text/markdown")}, headers=H_A))
+    assert [c["nom"] for c in imp["importes"]] == ["Acqua Velata"] and imp["ignorees"] == [{"ligne": 3, "raison": "formule non évaluée"}]
+
+
+def test_v1_import_openpyxl_lecture_seule_premiere_feuille():
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.active.append(["nom", "type", "secteur", "pays"])
+    wb.active.append(["Un", "t", "Beauty", "France"])
+    wb.create_sheet("Autre").append(["Deux", "t", "Beauty", "France"])
+    tampon = _io.BytesIO()
+    wb.save(tampon)
+    lignes = api.lire_import("p.xlsx", tampon.getvalue())
+    assert [l["nom"] for l in lignes] == ["Un"]
+
+
+# --- inspiration (RG46, RG47) -----------------------------------------------------------------------------------------
+
+CANDIDAT = {"id": "osmanthus", "nom": "Osmanthus", "secteur": "fragrance", "lecture": "Tendance validée", "score": 80, "confiance": 90,
+            "notes": ["abricot", "cuir doux", "floral", "thé"], "lieux": ["Chine"]}
+
+
+def test_v1_inspiration_meme_semaine_meme_domaine_meme_idee():
+    a = analytics.choisir_inspiration("food", "2026-W49", [CANDIDAT])
+    b = analytics.choisir_inspiration("food", "2026-W49", [CANDIDAT])
+    assert a is not None and a == b and a["graine"] == analytics.idea_seed("2026-W49", "food")
+    assert set(a["notes"]) & set(CANDIDAT["notes"]) and "score" not in a
+
+
+def test_v1_inspiration_sans_candidat_donne_none():
+    assert analytics.choisir_inspiration("food", "2026-W49", []) is None
+
+
+def test_v1_controle_chiffre_absent_des_faits_refuse():
+    faits = {"tendance": {"nom": "Osmanthus"}, "secteur_origine": "fragrance", "domaine": "food", "notes": ["abricot"], "format": "infusion"}
+    assert agent.controler_inspiration({"titre": "Une infusion", "texte": "une infusion douce"}, faits, [])[0] is True
+    ok, raisons = agent.controler_inspiration({"titre": "Une infusion", "texte": "une infusion à 12 degrés"}, faits, [])
+    assert not ok and "chiffre absent des faits" in raisons
+
+
+def test_v1_controle_pays_absent_des_sources_refuse():
+    faits = {"tendance": {"nom": "Osmanthus"}, "secteur_origine": "fragrance", "domaine": "food", "notes": ["abricot"], "format": "infusion"}
+    texte = {"titre": "Une infusion", "texte": "une infusion comme on en trouve déjà en Chine"}
+    assert agent.controler_inspiration(texte, faits, ["France"])[0] is False
+    assert agent.controler_inspiration(texte, faits, ["Chine"])[0] is True
+
+
+def test_v1_controle_allegation_et_longueurs_refuses():
+    faits = {"tendance": {"nom": "Yuzu"}, "secteur_origine": "food", "domaine": "beauty", "notes": ["agrume"], "format": "soin éclat"}
+    assert not agent.controler_inspiration({"titre": "Un soin anti-âge", "texte": "x"}, faits, [])[0]
+    assert not agent.controler_inspiration({"titre": "a" * 81, "texte": "x"}, faits, [])[0]
+    assert not agent.controler_inspiration({"titre": "ok", "texte": "b" * 221}, faits, [])[0]
+
+
+def _vue_reelle(jour_):
+    candidats = {"osmanthus": {"id": "osmanthus", "nom": "Osmanthus", "secteur": "fragrance", "score_durabilite": 80, "confiance_score": 90,
+                               "lecture": "Tendance validée", "trop_tard": {"retiree": None}}}
+    base = {"osmanthus": {"id": "osmanthus", "nom": "Osmanthus", "secteur": "fragrance", "profil_aromatique": CANDIDAT["notes"], "sources": [{"marche": "Chine"}],
+                          "origine": "Chine", "cible": "France", "confiance": {"score": 90}, "criteres": [{"note": 80, "poids": 1, "penalite": False}], "penalite": 0}}
+    return {"today": jour_, "allegees": candidats, "depot": {"simule": False, "tendances": base}}
+
+
+def test_v1_repli_inspiration_null_sans_erreur_quand_le_llm_est_absent(session):
+    assert api._inspiration_reelle(session, _vue_reelle(JOUR), "food") is None  # LLM desactive par conftest
+
+
+def test_v1_repli_inspiration_apres_deux_essais_refuses(session, monkeypatch):
+    appels = []
+    monkeypatch.setattr(agent, "rediger_inspiration", lambda faits: appels.append(1) or {"titre": "Titre 99", "texte": "texte avec 99"})
+    assert api._inspiration_reelle(session, _vue_reelle(JOUR), "food") is None
+    assert len(appels) == config.INSPIRATION_ESSAIS
+    assert session.scalar(select(func.count(models.InspirationJournal.id))) == 0  # rien de publie, rien de journalise
+
+
+def test_v1_inspiration_publiee_journalisee_en_ajout_seul_et_stable(session, monkeypatch):
+    monkeypatch.setattr(agent, "rediger_inspiration", lambda faits: {"titre": "Une piste en tasse", "texte": "une infusion aux notes florales"})
+    premiere = api._inspiration_reelle(session, _vue_reelle(JOUR), "food")
+    assert premiere is not None and premiere["tendance_source"]["score_durabilite"] == 80 and premiere["expert"] == "aromaticien"
+    monkeypatch.setattr(agent, "rediger_inspiration", lambda faits: {"titre": "Autre titre", "texte": "autre texte"})
+    seconde = api._inspiration_reelle(session, _vue_reelle(JOUR), "food")
+    assert seconde["id"] == premiere["id"] and seconde["titre"] == premiere["titre"]
+    lignes = list(session.scalars(select(models.InspirationJournal)))
+    assert len(lignes) == 1 and lignes[0].publiee and lignes[0].faits["tendance"]["id"] == "osmanthus" and lignes[0].graine > 0
+
+
+def test_v1_mode_base_sans_donnees_repond_sans_erreur(session_factory, monkeypatch, jour):
+    monkeypatch.setattr(config, "DONNEES_SIMULEES", False)
+    with TestClient(create_app(session_factory)) as c:
+        with session_factory() as s:
+            seed(s)
+        r = c.get(V1 + "/tendances", headers={"X-API-Key": "test-key"})
+        assert r.status_code == 200 and r.json()["donnees_simulees"] is False
+        assert c.get(V1 + "/tableau", headers={"X-API-Key": "test-key"}).status_code == 200
+        assert c.get(V1 + "/tendances", headers={"X-API-Key": "faux"}).status_code == 401
+
+
+def test_v1_openapi_exporte_dans_docs():
+    exporte = _json.loads((_Path(__file__).resolve().parent.parent / "docs" / "api" / "openapi.json").read_text(encoding="utf-8"))
+    assert "/api/v1/tendances/{tendance_id}" in exporte["paths"] and "/api/v1/rendez-vous" in exporte["paths"]
