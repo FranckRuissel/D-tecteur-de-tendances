@@ -1,0 +1,149 @@
+MISE A JOUR GLOBALE ET NETTOYAGE DE TRENDPULSE (RG42 a RG53)
+
+CONTEXTE
+Nouvelle orientation : TrendPulse devient un outil de veille pour les commerciaux. Le produit principal est une newsletter hebdomadaire de tendances émergentes par domaine (Food & Beverage, Fragrance, Beauty) plus une newsletter générale, envoyées selon le profil de l'abonné. Les clients potentiels et le moment ne forment plus qu'une petite section en bas. Le coeur reste la détection des tendances, avec une veille évolutive : une tendance change de statut dans le temps. Un utilisateur peut déposer un fichier de ses propres clients. Hébergement : le Mac de l'équipe avec Docker Compose, lancement automatique et manuel.
+
+REGLES DE TRAVAIL
+- Ne réécris que ce qui est concerné. Retourne dans ta réponse finale uniquement les fonctions modifiées ou ajoutées avec leur règle RG.
+- Les règles RG01 à RG41 restent valables sauf mention. Vérifie si RG36 à RG41 sont déjà appliquées dans config.py et models.py. Si elles ne le sont pas, ne les réimplémente pas ici et signale-le dans le résumé final.
+- Les poids et seuils de la fiche de l'équipe ne changent pas. Tout nouveau seuil est marqué A VALIDER dans config.py et listé dans PARAMS_A_VALIDER.
+- Une donnée absente n'est jamais un zéro (RG05). Toute donnée simulée reste étiquetée. Aucun taux de précision affiché sans base solide.
+- Aucun chiffre inventé par le LLM (RG18). Tous les chiffres des newsletters viennent des tables.
+- Dépendances autorisées : celles déjà présentes plus la bibliothèque standard. Interdit : navigateur headless, bibliothèque de scraping lourde, service payant.
+- Commentaires en français. Aucun point-virgule ni tiret long dans les textes (messages, README, commentaires).
+- Pas de git commit. Lance pytest à la fin de chaque bloc. Si un nettoyage casse un test conservé, restaure.
+- Les étapes du pipeline gardent leur nom (future tâche Airflow du même nom).
+
+BLOC 0, NETTOYAGE (à faire en premier)
+1. Lance pytest et note le résultat de départ.
+2. Inventaire sans rien supprimer : git ls-files, puis repère ce qui n'est référencé nulle part (code, tests, Makefile, compose, README, docs) avec ruff (F401, F811, F841) et vulture, utilisés comme outils de dev sans les ajouter aux dépendances de production. Vérifie chaque candidat avec grep.
+3. Supprime ce qui est confirmé inutile, dans le code, les tests, config.py, .env.example et le README. Candidats à vérifier : collecteurs reddit, paid_social_x, efsa, fda, espacenet et leurs entrées de registre, de config et de tests. Routes ou fonctions sans appelant. Constantes de config.py jamais lues. Modèles Pydantic jamais utilisés. Helpers en double. Mode local historique de pipeline.py s'il n'est référencé ni par le Makefile, ni par le README, ni par un test. Code mort commenté. Ne supprime pas le code mis en commentaire volontairement pour des tests (mention test ou skip) : signale-le dans le résumé.
+4. Fusionne ingest.py : l'aplatissement va dans collect.py, la commande devient python run.py ingest avec les mêmes options (--sources, --trends, --full, --flatten-only). Mets à jour Makefile, README et tests (test_ingest.py vers test_collect.py). Si cela crée un import circulaire, garde le fichier et explique pourquoi.
+5. Ne touche jamais aux données historiques ni au schéma des tables existantes (RG14). Les tables et colonnes des fonctions supprimées restent dans upgrade_db, on cesse seulement de les écrire. Liste-les dans une courte section README "Tables héritées". Ne touche pas à data/seed, data/validation_cases.csv ni au code utilisé par un test conservé.
+6.Arborescence
+REGLE SUPPLEMENTAIRE (à ajouter dans REGLES DE TRAVAIL)
+- Le moins de fichiers possible. Avant de créer un fichier, cherche s'il existe déjà un fichier cohérent où ajouter la fonctionnalité. On regroupe par cohésion, pas par taille. On ne crée un nouveau fichier que si le regroupement dépasse environ 1200 lignes ou mélange deux responsabilités sans rapport. Les noms d'étapes du pipeline ne changent pas, quel que soit le fichier qui les contient.
+
+BLOC 0, POINT 6 REMPLACE : ARBORESCENCE CIBLE
+Racine : README.md, Makefile, Dockerfile, docker-compose.yml, .env.example, .gitignore, requirements*.txt et 10 fichiers Python au maximum :
+- config.py : constantes, poids, seuils, liste A VALIDER, texte de consentement
+- models.py : tables SQLAlchemy et schémas Pydantic, migrations (upgrade_db)
+- collect.py : tous les collecteurs de sources, l'aplatissement (ex ingest.py) et les règles RG52 (scraping, robots.txt, quotas)
+- pipeline.py : orchestration des 15 étapes, scheduler du worker, rattrapage au démarrage, santé
+- scoring.py : ETS par source, Durabilité, statuts, timing, adéquation, opportunité, alerte
+- analytics.py : séries, désaisonnalisation, prévision (RG45), radar (RG44), idées génétiques (RG46, section isolée avec un en-tête clair, sans aucun import de scoring.py pour garantir RG20)
+- agent.py : agent LLM, outils, vues en lecture seule
+- newsletter.py : composition, abonnements, import du fichier client, envoi et désinscription
+- api.py : routes FastAPI
+- run.py : commandes en ligne de commande (ingest, ets-calibrate, backtest, purge, doctor)
+Donc creative.py n'existe pas : son contenu va dans analytics.py. Les modèles et routes d'abonnement vont dans models.py, api.py et newsletter.py, sans fichier dédié.
+Dossiers : tests/ avec conftest.py et seulement 4 fichiers de tests : test_collect.py (sources, scraping, ingestion), test_scoring.py (ETS, statuts, durabilité, prévision, radar, génétique), test_newsletter.py (éditions, abonnements, fichier client, lancement), test_api.py (routes, sécurité, agent). Puis data/ (seed/, import/, cache/, outbox/), docs/ (LIVRABLE.md et schémas réellement utilisés), static/ et notebooks/ seulement s'ils existent déjà.
+Fusionne aussi les petits fichiers de data/seed quand c'est possible (par exemple les CSV de calendrier et d'événements connus) à condition que les tests et le code qui les lisent soient mis à jour. Supprime tout dossier vide, __pycache__, .DS_Store et fichier temporaire.
+Dans ta réponse finale, liste chaque fichier fusionné ou supprimé avec sa destination.
+7. Vérifie pytest, docker compose build et docker compose up. Affiche la liste des suppressions dans ta réponse finale, sans créer de fichier de rapport.
+
+
+
+BLOC 1, SOURCES (RG52, RG53)
+RG52 remplace RG22. Le scraping de pages publiques est autorisé par l'équipe sous conditions. Chaque source déclare access_mode (api ou scraping). Une source en scraping ne tourne que si son nom figure dans SCRAPING_ENABLED_SOURCES (.env, vide par défaut). Conditions communes : pages publiques sans connexion, aucun cookie de session ni compte, robots.txt lu et respecté (sinon statut bloquee), pause d'au moins 10 s entre requêtes, User-Agent générique, aucune donnée personnelle (pas de pseudo, pas d'auteur), on garde seulement des comptes et des rangs et jamais le texte des contenus, aucun contournement (pas de proxy rotatif, pas de résolution de captcha, pas de navigateur headless). Un 403, un 429 ou un captcha met la source en statut bloquee pour le run, sans insister. Passe par _http_get et le principe RG16.
+RG53 sources :
+1. youtube (API officielle, clé YOUTUBE_API_KEY). Pour chaque tendance et marché, une recherche par semaine close (publishedAfter, publishedBefore, regionCode), lecture de pageInfo.totalResults, métrique videos_published, marquée estimation. Budget de quota YOUTUBE_DAILY_UNITS=10000 avec arrêt à 90 % (statut quota). Pas de remontée d'historique au-delà de YOUTUBE_BACKFILL_WEEKS=8 (A VALIDER). Sans clé : indisponible.
+2. pinterest_trends (API officielle v5 trending keywords, jeton PINTEREST_ACCESS_TOKEN). Si l'API ou la page fournit une série temporelle, elle alimente l'ETS. Sinon les pourcentages de croissance alimentent seulement le radar et la confirmation. Sans jeton : indisponible. Le mode scraping de la page publique est un secours, désactivé par défaut, via les endpoints JSON que la page appelle.
+3. tiktok_creative_center (scraping de la page publique des hashtags en tendance par pays, secteur et période). Métriques hashtag_rank et new_to_top100, data_origin proxy. Utilisée pour le radar et la confirmation seulement, jamais pour l'ETS. Désactivée par défaut. Si l'accès exige un navigateur, un jeton signé ou renvoie un captcha, statut bloquee.
+4. google_trends : introduis une interface de backend (GOOGLE_TRENDS_BACKEND=pytrends ou api). Garde pytrends. Ne code le backend api que si la documentation officielle est disponible localement, sinon laisse un NotImplementedError documenté.
+5. CONFIRMATION_FAMILY dans config.py (A VALIDER), distinct des types RG03 qui restent pour la diversité de la Durability : recherche (google_trends), reference (wikipedia_pageviews, exclue du comptage), presse (gdelt, rss_trade_press), science (openalex), produits (open_food_facts, open_beauty_facts), social_video (youtube, tiktok_creative_center), social_visuel (pinterest_trends), ventes (csv_import).
+6. Chaque observation porte data_origin (reel, estime, proxy, simule). Mets à jour .env.example, README et les tests avec de fausses réponses dans conftest.py.
+
+BLOC 2, ETS PAR SOURCE ET STATUTS (RG42, RG43), dans analytics.py et scoring.py
+RG42 ETS par source.
+1. Entrée : raw_points (la série la plus fine disponible), jamais weekly_signals. Chaque source garde son unité, aucune fusion de données brutes. Pour Google Trends utilise interest_rescaled si présent, sinon interest_raw, avec étiquette. Désaisonnalise (STL, RG23b) quand c'est applicable, sinon flag seasonality_unknown.
+2. Fenêtre glissante recalculée chaque semaine : ETS_WINDOW_DAYS=14 pour les sources quotidiennes, ETS_WINDOW_POINTS_WEEKLY=4 pour les hebdomadaires (A VALIDER). Les références historiques excluent la fenêtre évaluée.
+3. Indicateurs sur P = moyenne de la fenêtre. G = (P_t - P_t-1) / (P_t-1 + eps). A = G_t - G_t-1. R = part des points de la fenêtre au-dessus du quantile 75 % de l'historique. Z = (P_t - mu_hist) / (sigma_hist + eps). I = (max de la fenêtre - mu_points) / (sigma_points + eps). V = maximum des variations relatives positives point à point, frontière de fenêtre incluse. C = (N x somme(q^2) - 1) / (N - 1) avec q = P_j / somme(P), et C = 0 si tout est nul. eps = ETS_EPS_PCT pour cent de la médiane historique (1, A VALIDER).
+4. Normalisation : X* = tanh(k x max(0, X)) pour G, A, Z, I, V, avec k = arctanh(0,9) / Q90(X+), le quantile étant calculé sur les valeurs strictement positives de l'historique de calibration, par source. R et C sont déjà bornés. Indicateur de buzz renommé bz (jamais B) : bz = 0,4 I* + 0,5 V* + 0,1 C.
+5. ETS_source = 100 x (w1 G* + w2 A* + w3 R + w4 Z* + w5 bz). Poids CRITIC (écart-type x somme(1 - corrélation de Pearson)) calculés sur la fenêtre de calibration, par source, puis figés et stockés dans ets_calibrations (source, version, paramètres k, poids, fenêtre, date). Recalibrage uniquement par la commande explicite run.py ets-calibrate, jamais automatique. Si moins de 8 fenêtres : poids par défaut 0,25 / 0,15 / 0,30 / 0,20 / 0,10 (A VALIDER) et flag calibration_par_defaut.
+6. Minimum 8 fenêtres d'historique, sinon ets est NULL et le statut est historique_insuffisant, jamais 0.
+7. Pas d'algorithme génétique de calibration ni d'agrégation adaptative pour le classement. Fournis seulement ets_adaptive (poids w_s = theta_s x exp(-gamma x D_s) / somme, avec D_s = max(0, x_s - médiane)) comme comparateur dans run.py backtest, gamma fixé dans config à 6 (A VALIDER).
+8. Table ets_scores append-only : run_id, trend_id, market, source_name, family, window_end, indicateurs JSON, ets, flags, data_origin, scoring_version. Étends GET /api/trend/{id}/explain avec la contribution de chaque indicateur par source (la somme égale l'ETS de la source, RG31).
+RG43 confirmation et statuts évolutifs.
+1. ets_intensity = médiane des ETS des sources disponibles hors famille reference.
+2. confirmation = nombre de familles (CONFIRMATION_FAMILY) dont l'ETS est au moins ETS_CONFIRM_MIN=50 (A VALIDER).
+3. Statuts : historique_insuffisant, signal_isole (une seule famille), confirme (deux familles ou plus), installe (confirme depuis au moins STATUS_INSTALLED_WEEKS=4 et Durability v2 au moins 60), en_declin (ets_intensity en baisse sur 3 fenêtres consécutives et rétention après pic sous 0,6, RG24). Seuils A VALIDER.
+4. Un signal élevé non confirmé n'est jamais pénalisé : il garde son ETS et reçoit signal_isole (signal précurseur).
+5. Tables trend_status (état courant par tendance et marché) et trend_status_history (append-only : de, vers, run_id, raison JSON). Nouvelle étape status après score_durability.
+6. Classement dans les newsletters : par statut, puis ets_intensity décroissante, statut toujours affiché.
+
+BLOC 3, RADAR (RG44), remplace RG28 dans analytics.py et pipeline.py
+1. Étape discover après normalize. Générateurs de candidats : requêtes montantes Google Trends (catégories 71 food, 44 beauty, 242 fragrance, à vérifier) si le backend les fournit, croissance du nombre de produits par ingrédient, label et catégorie dans Open Food Facts et Open Beauty Facts (26 dernières semaines contre les 26 précédentes), mots-clés en croissance Pinterest, hashtags new_to_top100 TikTok si la source est activée.
+2. Normalisation des termes : minuscules, accents et # retirés, pluriel simple, liste d'exclusion data/seed/radar_stoplist.txt (marques et mots génériques), dédoublonnage contre trends et entre candidats. Le secteur vient de la source (catégorie ou base de produits), sinon "a_classer" pour validation admin.
+3. trend_candidates : statuts candidat, suivi, publie, rejete. La collecte (étape collect) suit au plus RADAR_MAX_TRACKED=20 candidats (A VALIDER) avec des termes de recherche génériques. Passage automatique à suivi si au moins 8 fenêtres d'historique et confirmation d'au moins 2 familles. Sinon il reste candidat. PATCH /api/candidates/{id} (admin) approuve ou rejette. Un candidat n'apparaît dans une newsletter qu'au statut suivi ou plus, avec la mention "nouveau sujet".
+4. Un candidat est scoré par exactement les mêmes calculs (ETS, Durability) que les tendances. Aucun traitement de faveur.
+
+BLOC 4, PREVISION (RG45), remplace RG19 dans analytics.py (supprime l'ancien code et l'extra ML), 
+1. Série utilisée par tendance et marché : source primaire selon FORECAST_PRIMARY_SOURCES (google_trends, puis wikipedia_pageviews, puis gdelt), désaisonnalisée si applicable. La source utilisée est toujours indiquée dans la sortie.
+2. Projection : lissage exponentiel amorti (statsmodels), horizons 4, 8, 13 et 26 semaines, intervalle P10 à P90 par bootstrap des résidus, niveau attendu relatif au niveau actuel, direction (hausse, plateau, déclin) d'après l'intervalle.
+3. Pic : ajustement logistique (scipy) sur la phase de croissance, plateau avec intervalle par bootstrap, fourchette de dates, jamais une date unique. peak_status = non_estimable si l'ajustement ne converge pas, si moins de 12 semaines de croissance, ou si la borne haute du plateau dépasse PEAK_MAX_RATIO=3 fois le niveau actuel (A VALIDER). Dans ce cas on n'affiche aucun chiffre de pic.
+4. Durée : part des scénarios simulés dont le niveau à +13 semaines reste au-dessus du niveau de base historique plus 1 MAD. Présentée comme "part des scénarios simulés", jamais comme une probabilité calibrée.
+5. Fiabilité : backtest à origine glissante (origines hebdomadaires, horizons 4 et 13) sur toutes les séries disponibles, comparé à la baseline naïve saisonnière via le MASE. haute si MASE médiane au plus 0,8 et couverture de l'intervalle à 80 % entre 70 et 90 %, moyenne si MASE au plus 1,0, faible sinon, non_fiable si la projection ne bat pas la baseline. Seuils A VALIDER. Recalcule chaque semaine. Dans les newsletters on affiche seulement le libellé, les valeurs restent dans l'API.
+6. Table forecasts append-only. Mention obligatoire "projection statistique". Une projection ne déclenche jamais d'alerte. GET /api/predict/{trend_id} ne renvoie plus 501. Nouvelle étape forecast après status.
+
+BLOC 5, IDEES GENETIQUES CREATIVES (RG46), dans creative.py
+1. Objectif : proposer des idées exploratoires (combinaisons) qui élargissent l'horizon des commerciaux. Cet algorithme ne détecte pas les tendances, ne calibre aucun poids ni seuil (RG20), ne produit aucun score officiel ni alerte.
+2. Catalogue de composants : data/seed/components.json (ingrédients, notes olfactives, formats, claims neutres autorisés, par secteur) complété par les tendances et candidats au statut suivi ou plus. Claims réglementés ou de santé exclus, marques exclues (stoplist).
+3. Individu : (composant A, composant B optionnel, format, claim optionnel, secteur, marché). Fitness multi-critères pondérée par FITNESS_WEIGHTS (A VALIDER) : durabilité moyenne des composants (trend_scores), nouveauté (rareté de la paire dans Open Food et Beauty Facts, paire déjà fréquente exclue), cohérence (co-occurrence minimale des composants dans le secteur), adéquation au secteur. Contraintes strictes avant calcul de la fitness.
+4. Algorithme : population 60, 40 générations, sélection par tournoi, croisement uniforme, mutation 0,15, élitisme 2, partage de fitness pour garder de la diversité. Graine déterministe dérivée de la semaine ISO et du secteur pour rejouer un résultat. Paramètres dans config.py.
+5. Sortie : top 5 par secteur dans creative_ideas (graine, génération, composantes de fitness, statut exploratoire, origine genetique). Autorise des idées croisées entre secteurs (secteur cross) pour la section "tendance inspirante". Chaque idée est affichée avec la mention "idée exploratoire non validée par les données". Le LLM ne reformule qu'en une phrase, chiffres issus du code (RG18).
+6. Nouvelle étape ideate avant narrate.
+
+BLOC 6, NEWSLETTERS, ABONNEMENTS, FICHIER CLIENT (RG47, RG48, RG49), dans newsletter.py, models.py, api.py
+RG47 composition.
+1. Quatre éditions par semaine ISO : food_beverage, fragrance, beauty et general. La générale reprend la tendance de la semaine de chaque secteur plus les changements de statut majeurs.
+2. Ordre des sections : tendance de la semaine, jusqu'à 3 tendances émergentes du secteur, changements depuis la dernière édition (nouvelles entrées, changements de statut), une idée inspirante d'un autre secteur, en petit en bas les clients potentiels et le moment (3 au plus), sources et niveau de confiance, lien vers le dashboard (DASHBOARD_URL).
+3. Fiche tendance : nom, statut en texte (pas seulement en couleur), indice d'intensité de 0 à 100, familles de sources confirmantes, classe Durability et confiance, phrase de projection avec libellé de fiabilité, deux preuves (source et date), une ligne de signal contraire jamais vide (RG34, RG35).
+4. Aucune section de remplissage : une section vide est omise. Si aucune section de tendance n'a de contenu, l'édition est marquée vide, rien n'est envoyé et une ligne de log l'indique.
+5. Clients en bas : étiquette "clients de démonstration (simulés)" si client_data_source vaut simule. Section absente s'il n'y a aucun client, sauf si NEWSLETTER_DEMO_CLIENTS=true (false par défaut).
+6. Objets : "{prénom}, {n} tendances émergentes en {secteur} cette semaine" et "{prénom}, la veille TrendPulse de la semaine" pour la générale.
+7. Personnalisation par abonné, appliquée à la composition : marchés (France = FR, Europe = FR, GB, DE, Amérique du Nord = US, Asie-Pacifique = JP, KR), blocs choisis (tendances, opportunités clients, inspiration), clients (tout le portefeuille ou sélection). Les adresses email ne sont jamais stockées dans le contenu d'une édition.
+8. HTML d'email avec CSS en ligne, 600 px de large, sans JavaScript, sans image externe, sans pixel de suivi, avec alternative texte et contrastes accessibles. Textes via LLM ou template avec contrôle RG18.
+9. Tables newsletter_issues (secteur, semaine ISO, version, run_id, scoring_version, contenu JSON, html, statut) et newsletter_deliveries (abonnement, édition, statut sent, dry_run ou failed, date). Une recomposition crée une nouvelle version.
+10. Envoi par smtplib avec SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM du .env. NEWSLETTER_DRY_RUN=true par défaut : écrit le HTML dans data/outbox/ au lieu d'envoyer. En-tête List-Unsubscribe et lien de désinscription en un clic dans chaque email. Aucune adresse email en clair dans les logs.
+RG48 abonnements et consentement.
+1. Table subscriptions : id, email unique, first_name, sectors (food_beverage, fragrance, beauty, general), markets, client_scope (all ou selected), client_ids, blocks, frequency (weekly), locale (fr), owner_key_id, consent_at, consent_text_version, confirmed_at, unsubscribed_at, unsub_token_hash.
+2. Double opt-in : POST /api/subscriptions envoie un email de confirmation (écrit dans outbox en dry run). Seuls les abonnements confirmés et non désinscrits reçoivent une édition.
+3. Routes : GET /api/subscriptions/confirm/{token}, GET /api/subscriptions/unsubscribe/{token} (sans clé d'API, jeton à usage unique stocké en hash), GET et PUT /api/subscriptions/me (pour la personne avec sa clé), liste et suppression réservées à l'admin. Les champs correspondent au formulaire de configuration : secteur, marchés, clients, blocs, fréquence.
+4. Texte de consentement versionné dans config.py. SUBSCRIPTION_RETENTION_DAYS_AFTER_UNSUB=30 (A VALIDER), purge de la ligne. L'agent LLM n'a aucun accès à subscriptions ni aux emails (aucune vue agent_v_*).
+RG49 fichier client de l'utilisateur.
+1. Étends POST /api/clients/import : le fichier est rattaché à la clé appelante (clients.owner_key_id). Un commercial ne voit que ses clients importés (403 sinon). client_data_source vaut reel pour ces clients.
+2. Validation stricte : UTF-8, 5 Mo et 5000 lignes au plus, colonnes documentées dans data/import/format_attendu.csv.exemple (clients et ventes), rejet ligne par ligne avec la raison, neutralisation des valeurs commençant par = + - ou @. Le fichier brut n'est pas conservé, seulement les lignes valides, et une table import_batches (propriétaire, date, lignes valides et rejetées).
+3. Le masquage client RG39 s'applique aux clients importés s'il existe déjà.
+
+BLOC 7, LANCEMENT, SANTE, RETENTION (RG50, RG51)
+RG50 lancement automatique et manuel.
+1. Pipeline final, étapes dans cet ordre : collect, flatten, normalize, discover, score_ets, score_durability, status, forecast, score_timing, match_clients, alert, recommend, ideate, narrate, digest. L'étape digest compose les éditions (envoi séparé).
+2. Planification dans le scheduler du worker : collecte quotidienne des sources rapides, run complet hebdomadaire le dimanche à 22 h UTC, composition des éditions le lundi à 6 h UTC, envoi le lundi à 7 h UTC. Horaires dans config.py.
+3. Rattrapage au démarrage du worker : si le dernier run SUCCESS date de plus de RUN_CATCHUP_HOURS=26 (A VALIDER), crée un run. Si l'édition de la semaine ISO courante n'existe pas un lundi après 6 h UTC, compose-la.
+4. Lancement manuel : make run (pipeline complet), make digest (composition et aperçu), make send (envoi), POST /api/runs avec un paramètre kind, POST /api/newsletters/send (admin, paramètre dry_run), GET /api/newsletters/preview?sector=&subscription_id=.
+5. Santé : table system_state (clé, valeur, date). Le worker écrit un battement toutes les minutes. GET /api/health ajoute worker_last_seen, âge du dernier run, date de la dernière édition. make doctor vérifie base, worker, âge du dernier run, taille des données et Ollama.
+6. README, section "Hébergement sur Mac" avec commandes concrètes : Docker Desktop au démarrage de session, restart: unless-stopped sur db, api et worker dans docker-compose.yml, empêcher la veille pendant la collecte (caffeinate ou réglage d'énergie), ngrok seulement si le front l'exige.
+RG51 rétention des données brutes (la stratégie finale sera décidée plus tard).
+1. config.py : RETENTION_RAW_PAYLOAD_DAYS, RETENTION_RAW_POINTS_DAYS, RETENTION_OUTBOX_DAYS, tous à None (désactivé), A VALIDER.
+2. run.py purge --dry-run affiche, par table, le nombre de lignes concernées et la taille (pg_total_relation_size). Ne supprime jamais weekly_signals, ets_scores, trend_scores, trend_status_history ni forecasts (RG14). Le README explique que source_observations.raw_payload et raw_points grossissent vite.
+
+BLOC 8, AGENT, API, DOCUMENTATION, TESTS
+1. Agent : ajoute les outils get_trend_status, get_forecast, list_candidates et get_ideas, avec les vues agent_v_* correspondantes en lecture seule (rôle agent_ro). RG18 inchangée.
+2. Mets à jour README, .env.example (YOUTUBE_API_KEY, PINTEREST_ACCESS_TOKEN, GOOGLE_TRENDS_BACKEND, SCRAPING_ENABLED_SOURCES, SMTP_*, NEWSLETTER_DRY_RUN, DASHBOARD_URL, NEWSLETTER_DEMO_CLIENTS), Makefile et le fichier de contexte s'il existe (sections sources, tables, pipeline, scores, API, état, feuille de route). Retire du README la règle "pas de scraping" au profit de RG52.
+3. Tests (sans réseau, SQLite en mémoire, fausses réponses dans conftest.py) :
+- ETS : valeurs recopiées du PDF ETS V3 (G de 0,75 sur l'exemple B Google, normalisation tanh avec k = 0,9815, ETS de 69,385 avec les poids illustratifs), références excluant la fenêtre évaluée, NULL et historique_insuffisant sous 8 fenêtres, jamais de zéro pour une source absente.
+- Statuts : signal précurseur non pénalisé, passage signal_isole vers confirme vers installe, Wikipedia exclue du comptage, historique des changements append-only.
+- Radar : normalisation et dédoublonnage, stoplist, passage à suivi, candidat absent de la newsletter tant qu'il n'est pas suivi.
+- Prévision : intervalle présent, non_estimable sur croissance courte, libellé non_fiable si la baseline est battue, jamais d'alerte, mention "projection statistique".
+- Génétique : même graine donne le même résultat, contraintes respectées (marques, claims exclus), aucune constante de poids ou de seuil modifiée, mention exploratoire présente.
+- Newsletters : sections vides omises, édition vide non envoyée, objets, signal contraire jamais vide, client simulé étiqueté, aucun email dans le contenu d'édition, dry_run écrit dans outbox, lien de désinscription présent.
+- Abonnements : double opt-in, désinscription en un clic, un commercial ne voit que ses clients importés, import rejette formules et fichiers trop gros, l'agent n'a aucune vue sur subscriptions.
+- Sources : scraping refusé si la source n'est pas dans SCRAPING_ENABLED_SOURCES, robots.txt interdit donne bloquee, 403 donne bloquee sans nouvel essai, quota YouTube respecté.
+- Lancement : rattrapage au démarrage, battement dans system_state, purge --dry-run ne supprime rien.
+4. Lance pytest, docker compose build et up. Résume en 12 lignes : fichiers supprimés, fusionnés et ajoutés, arborescence finale, nombre de tests, paramètres A VALIDER ajoutés, et si RG36 à RG41 manquent encore.
+
+
+
+
+Le 

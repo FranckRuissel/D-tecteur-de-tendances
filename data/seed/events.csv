@@ -1,0 +1,14 @@
+trend_id,market,date_start,date_end,name,kind,source_url,notes
+food_dubai_chocolate,,2023-12-19,2023-12-19,Video TikTok virale de @mariavehera257 mangeant une barre FIX,evenement_connu,https://www.japantimes.co.jp/life/2024/11/28/food-drink/dubai-chocolate-japan-tokyo,"Date lue dans un extrait de recherche, page non lisible directement. FoodNavigator 2024-08-26 place la video en 2024. A confirmer par l'equipe."
+,FR,TODO,TODO,Ramadan,religieux_mobile,TODO,dates a sourcer (calendrier officiel du pays)
+,GB,TODO,TODO,Ramadan,religieux_mobile,TODO,dates a sourcer (calendrier officiel du pays)
+,DE,TODO,TODO,Ramadan,religieux_mobile,TODO,dates a sourcer (calendrier officiel du pays)
+,US,TODO,TODO,Ramadan,religieux_mobile,TODO,dates a sourcer (calendrier officiel du pays)
+,US,TODO,TODO,Nouvel An chinois,culturel_mobile,TODO,date a sourcer par annee
+,FR,TODO,TODO,Nouvel An chinois,culturel_mobile,TODO,date a sourcer par annee
+,FR,TODO,TODO,Fete des meres,commercial,TODO,date a sourcer par annee
+,US,TODO,TODO,Fete des meres,commercial,TODO,date a sourcer par annee
+,GB,TODO,TODO,Fete des meres,commercial,TODO,date a sourcer par annee
+,DE,TODO,TODO,Fete des meres,commercial,TODO,date a sourcer par annee
+,JP,TODO,TODO,Fete des meres,commercial,TODO,date a sourcer par annee
+,KR,TODO,TODO,Fete des meres,commercial,TODO,date a sourcer par annee

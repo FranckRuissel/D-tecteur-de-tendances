@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+data/trendpulse.db
+data/cache/
+data/backtest_report.json
+.DS_Store
+# Fichiers clients (ventes reelles) : jamais versionnes
+data/import/*.csv
+# RG47 : emails ecrits en dry run (jamais versionnes)
+data/outbox/

@@ -1,0 +1,90 @@
+services:
+  db:
+    image: postgres:16
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # RG50 : redemarre seul apres un redemarrage du Mac ou de Docker Desktop
+    restart: unless-stopped
+
+  # RG36 : seul service avec le compte administrateur. Pose tables, vues et roles
+  # (db-upgrade, idempotent), puis s'arrete. API et worker attendent sa fin.
+  migrate:
+    build: .
+    env_file: .env
+    command: ["python", "run.py", "db-upgrade"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    env_file: .env
+    command: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      # RG36 : compte applicatif seulement, aucun secret administrateur, aucun DDL
+      DB_AUTO_MIGRATE: "false"
+      ADMIN_DATABASE_URL: ""
+      POSTGRES_PASSWORD: ""
+      APP_DB_PASSWORD: ""
+      AGENT_DB_PASSWORD: ""
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # Ollama tourne sur l'hote. host-gateway rend host.docker.internal disponible sous Linux
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # RG47 : apercus et envois en dry run partages avec le worker
+      - outbox:/app/data/outbox
+    restart: unless-stopped
+
+  worker:
+    build: .
+    env_file: .env
+    command: ["python", "run.py", "worker"]
+    environment:
+      # RG36 : compte applicatif seulement, aucun secret administrateur, aucun DDL
+      DB_AUTO_MIGRATE: "false"
+      ADMIN_DATABASE_URL: ""
+      POSTGRES_PASSWORD: ""
+      APP_DB_PASSWORD: ""
+      AGENT_DB_PASSWORD: ""
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - gtcache:/app/data/cache
+      - outbox:/app/data/outbox
+    # RG50 : le worker reprend seul, avec rattrapage au demarrage
+    restart: unless-stopped
+
+  # Interface PostgreSQL, accessible seulement depuis cette machine
+  adminer:
+    image: adminer
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  gtcache:
+  outbox:

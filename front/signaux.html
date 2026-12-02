@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrendPulse · Tendances</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --text: #1c2230; --muted: #6b7280; --line: #e4e7ec;
+    --accent: #2f5bea; --up: #15803d; --down: #b91c1c; --flat: #6b7280;
+    --c-top: #15803d; --c-ok: #2f5bea; --c-watch: #b45309; --c-noise: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  input, select, button { font: inherit; }
+  input, select { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; color: var(--text); }
+  button { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 20px;
+           display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  header h1 { font-size: 17px; margin: 0 auto 0 0; } header h1 span { color: var(--accent); }
+  #url { width: 220px; } #key { width: 180px; }
+  #health { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #eef1f5; color: var(--muted); }
+  #health.ok { background: #e6f6ec; color: var(--up); } #health.err { background: #fde8e8; color: var(--down); }
+
+  .wrap { max-width: 1250px; margin: 0 auto; padding: 16px 20px 40px; }
+  .help { background: #eef3ff; border: 1px solid #d5e0ff; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+  .help b { color: var(--accent); }
+  .help ul { margin: 6px 0 0; padding-left: 18px; }
+  .scale { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .kpi .v { font-size: 26px; font-weight: 700; } .kpi .l { font-weight: 600; } .kpi .s { color: var(--muted); font-size: 13px; }
+
+  .layout { display: grid; grid-template-columns: 330px 1fr; gap: 16px; }
+  .layout.two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 880px) { .layout, .layout.two { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 16px; margin: 0 0 4px; } h3 { font-size: 15px; margin: 20px 0 4px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .filters { display: flex; gap: 6px; margin-bottom: 10px; } .filters select { flex: 1; min-width: 0; }
+
+  .trend { padding: 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .trend:hover { background: #f2f5ff; } .trend.active { background: #eaf0ff; border-color: #c9d6ff; }
+  .trend .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .trend .name { font-weight: 600; } .trend .score { font-weight: 700; } .trend .score small { color: var(--muted); font-weight: 400; }
+  .trend .sub { font-size: 13px; color: var(--muted); }
+  .bar { height: 7px; background: #eef1f5; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; color: #fff; }
+  .na { color: var(--muted); font-style: italic; }
+
+  .verdict { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin: 12px 0 4px; }
+  .big { font-size: 44px; font-weight: 800; line-height: 1; } .big small { font-size: 18px; color: var(--muted); font-weight: 500; }
+  .verdict .txt { flex: 1; min-width: 240px; }
+  .verdict .txt .pill { font-size: 14px; padding: 4px 12px; }
+  .summary { background: #f8f9fb; border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 6px; margin-top: 12px; font-size: 14px; }
+  .summary .who { color: var(--muted); font-size: 12px; }
+
+  .crit { display: grid; grid-template-columns: 1fr 160px 48px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .crit .lbl b { display: block; font-weight: 600; } .crit .lbl span { color: var(--muted); font-size: 13px; }
+  .crit .val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+  .chip { border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .src { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .src .t { font-weight: 600; } .src .d { color: var(--muted); font-size: 12px; }
+  .evo { font-size: 18px; font-weight: 700; margin-top: 4px; }
+  .evo.up { color: var(--up); } .evo.down { color: var(--down); } .evo.flat { color: var(--flat); }
+  .evo small { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .src svg { width: 100%; height: 60px; display: block; margin-top: 4px; }
+  .axis { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  details { margin-top: 18px; } summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); } th { color: var(--muted); font-weight: 500; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+
+  /* onglets */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .tab { background: none; border: none; border-bottom: 3px solid transparent; border-radius: 0; color: var(--muted); padding: 8px 14px; font-weight: 600; }
+  .tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .view { display: none; } .view.on { display: block; }
+
+  /* agent */
+  .agent-layout { display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+  @media (max-width: 880px) { .agent-layout { grid-template-columns: 1fr; } }
+  .brain { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #ccc; flex: none; }
+  .dot.ok { background: var(--up); } .dot.err { background: var(--down); }
+  .ask { display: flex; gap: 8px; margin-top: 10px; } .ask input { flex: 1; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .quick { display: grid; gap: 8px; } .quick button { text-align: left; background: #fff; color: var(--text); border-color: var(--line); }
+  .quick button:hover { border-color: var(--accent); }
+  .quick button small { display: block; color: var(--muted); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .ex { border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; overflow: hidden; }
+  .ex .q { background: #f8f9fb; padding: 10px 14px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+  .ex .q small { color: var(--muted); font-weight: 400; white-space: nowrap; }
+  .ex .a { padding: 12px 14px; white-space: pre-wrap; }
+  .steps { list-style: none; margin: 0; padding: 4px 14px 12px; border-top: 1px dashed var(--line); }
+  .steps li { position: relative; padding: 6px 0 6px 26px; font-size: 13px; }
+  .steps li::before { content: attr(data-n); position: absolute; left: 0; top: 6px; width: 18px; height: 18px; border-radius: 50%;
+                      background: #eef1f5; color: var(--muted); font-size: 11px; font-weight: 700; text-align: center; line-height: 18px; }
+  .steps li.warn::before { content: "!"; background: #fff4e0; color: var(--c-watch); }
+  .steps .tool { display: inline-block; background: #eef3ff; color: var(--accent); border-radius: 4px; padding: 0 6px; margin: 2px 3px 0 0; }
+  /* clients */
+  table.matrix { min-width: 700px; } table.matrix th, table.matrix td { text-align: center; padding: 6px 4px; }
+  table.matrix th:first-child, table.matrix td:first-child { text-align: left; white-space: nowrap; }
+  table.matrix th { font-size: 12px; }
+  .cell { display: inline-block; min-width: 44px; padding: 4px 6px; border-radius: 6px; font-weight: 700; color: #fff; cursor: pointer; }
+  .cell.none { background: #f1f2f4; color: #b5bac3; cursor: default; font-weight: 400; }
+  .client { padding: 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .client:hover { background: #f2f5ff; } .client.active { background: #eaf0ff; border-color: #c9d6ff; }
+  .client .sub { font-size: 13px; color: var(--muted); }
+  .sim { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 4px; background: #f1eaff; color: #7c3aed; font-weight: 600; }
+  .tags span { display: inline-block; font-size: 12px; background: #eef1f5; border-radius: 4px; padding: 1px 7px; margin: 2px 3px 0 0; }
+  .reco { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 10px; }
+  .reco .head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .reco .head b { font-size: 16px; }
+  .mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .mini div { background: #f8f9fb; border-radius: 6px; padding: 6px 8px; font-size: 12px; color: var(--muted); }
+  .mini div b { display: block; font-size: 18px; color: var(--text); }
+  .reco ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
+  .action { background: #eef3ff; border-radius: 6px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
+  .pitch { background: #f8f9fb; border-left: 3px solid var(--up); border-radius: 6px; padding: 10px 14px; margin-top: 10px; font-size: 14px; }
+  .pitch dt { font-weight: 700; margin-top: 6px; } .pitch dd { margin: 0; }
+  .ghost { background: #fff; color: var(--accent); }
+  .steplist { display: flex; flex-wrap: wrap; gap: 6px; }
+  .steplist span { font-size: 12px; border-radius: 4px; padding: 2px 8px; background: #eef1f5; }
+  .steplist span.done { background: #e6f6ec; color: var(--up); } .steplist span.err { background: #fde8e8; color: var(--down); }
+  .steps .ev { font-family: ui-monospace, monospace; font-size: 11px; background: #f1f2f4; border-radius: 4px; padding: 0 5px; margin-right: 3px; }
+  pre.raw { background: #f1f2f4; border-radius: 6px; padding: 10px; font-size: 12px; overflow: auto; max-height: 360px; }
+  code { background: #eef1f5; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+  #view-test td.st { white-space: nowrap; } #view-test td.inf { color: var(--muted); font-size: 13px; }
+  .error { color: var(--down); background: #fde8e8; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Trend<span>Pulse</span> · Quelles tendances vont durer ?</h1>
+  <input id="url" placeholder="URL de l'API" value="http://localhost:8000">
+  <input id="key" type="password" placeholder="Clé API">
+  <button id="connect">Charger</button>
+  <span id="health">API non testée</span>
+</header>
+
+<div class="wrap">
+  <div class="help">
+    <b>Comment lire cette page.</b> Chaque tendance (un ingrédient, une note olfactive…) reçoit un <b>score sur 100</b>
+    qui répond à une seule question : <b>est-ce que ça va durer, ou est-ce un buzz passager ?</b>
+    Le score est calculé à partir de ce que les gens cherchent sur Google, lisent sur Wikipedia, de la presse et des nouveaux produits lancés.
+    <div class="scale" id="scale"></div>
+  </div>
+
+  <div id="errors"></div>
+  <div class="tabs">
+    <button class="tab on" data-view="trends">Tendances</button>
+    <button class="tab" data-view="clients">Clients : qui appeler ?</button>
+    <button class="tab" data-view="radar">Alertes &amp; radar</button>
+    <button class="tab" data-view="agent">Agent IA : que fait-il ?</button>
+    <button class="tab" data-view="kpi">Tous les KPI</button>
+    <button class="tab" data-view="test">Tester</button>
+  </div>
+
+  <div class="view" id="view-clients">
+    <div class="card">
+      <h2>Quelle tendance proposer à quel client ?</h2>
+      <p class="hint">Chaque case donne le <b>score d'opportunité</b> (sur 100) du meilleur pays pour ce couple client × tendance.
+        Il combine : la tendance va-t-elle durer (45 %), colle-t-elle au client (40 %), est-ce le bon moment (15 %).
+        Cliquer sur une case pour le détail.</p>
+      <div class="scale" id="opp-scale" style="margin-bottom:12px"></div>
+      <div style="overflow-x:auto"><table class="matrix" id="matrix"></table></div>
+      <p class="hint" id="sim-note" style="margin-top:10px"></p>
+    </div>
+    <div class="layout">
+      <aside class="card">
+        <h2>Les clients</h2>
+        <p class="hint">Choisir un client pour voir ses recommandations.</p>
+        <div id="clients"></div>
+      </aside>
+      <main class="card" id="client-detail"><div class="empty">← Choisir un client, ou cliquer sur une case du tableau.</div></main>
+    </div>
+  </div>
+
+  <div class="view" id="view-radar">
+    <div class="layout two">
+      <div class="card">
+        <h2>Alertes</h2>
+        <p class="hint">Une alerte part quand les 4 conditions sont réunies : tendance durable (60+), bonne adéquation client (65+),
+          opportunité (70+) et données fiables (70+).</p>
+        <div id="alerts"></div>
+      </div>
+      <div class="card">
+        <h2>Radar : nouvelles tendances repérées</h2>
+        <p class="hint">Mots qui apparaissent de plus en plus souvent dans les sources. Un analyste doit les valider avant qu'ils deviennent des tendances suivies.</p>
+        <div id="candidates"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Dernier calcul automatique</h2>
+      <p class="hint">Le système collecte les données et recalcule les scores régulièrement. Voici ce qu'a fait le dernier passage.</p>
+      <div id="run"></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-agent">
+    <div class="agent-layout">
+      <main class="card">
+        <h2>Poser une question à l'agent</h2>
+        <p class="hint">L'agent ne fait que lire les données (il ne modifie rien). Pour chaque réponse, on affiche ses étapes :
+          quelle information il est allé chercher, qui a rédigé le texte, et sur quelles preuves il s'appuie.</p>
+        <div class="brain" id="brain"><span class="dot"></span><span>État de l'IA inconnu</span></div>
+        <div class="ask">
+          <input id="q" placeholder="Ex. : Pourquoi le yuzu monte en France ?" maxlength="2000">
+          <button id="send">Demander</button>
+        </div>
+        <div class="hint" style="margin-top:6px">Contexte envoyé : <b id="ctx">aucune tendance sélectionnée</b> (choisir une tendance dans l'onglet Tendances pour cibler la question).</div>
+        <div class="suggest" id="suggest"></div>
+        <div id="log"><div class="empty">Aucun échange pour l'instant.</div></div>
+      </main>
+      <aside class="card">
+        <h2>Lui demander un résumé</h2>
+        <p class="hint">L'agent consulte plusieurs sources de données puis rédige une synthèse.</p>
+        <div class="quick">
+          <button data-kind="weekly_digest">Résumé de la semaine<small>Ce qui a bougé cette semaine</small></button>
+          <button data-kind="dashboard_summary">Résumé du tableau de bord<small>La situation globale en quelques phrases</small></button>
+          <button data-kind="trend_brief">Fiche de la tendance sélectionnée<small id="tb-label">Choisir d'abord une tendance</small></button>
+        </div>
+        <h3>Légende</h3>
+        <p class="hint" style="margin:0">
+          <b>Rédigé par l'IA</b> : le modèle de langue local a écrit le texte à partir des données.<br>
+          <b>Texte automatique</b> : l'IA était indisponible ou sa réponse a été rejetée (chiffre inventé, preuve inconnue…) ; un modèle de phrase fixe a été utilisé à la place.<br>
+          <b>Preuves</b> : identifiants des données citées (ex. <span class="ev" style="font-family:monospace">sig-4301</span> = un point de signal hebdomadaire).
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <div class="view" id="view-kpi">
+    <div class="card">
+      <h2>Indicateurs globaux</h2>
+      <p class="hint">Les chiffres clés de tout le système, lus dans <code>/api/dashboard</code>.</p>
+      <div class="kpis" id="kpi-global"><div class="empty">Cliquer sur « Charger » en haut.</div></div>
+    </div>
+    <div class="card">
+      <h2>Santé du système</h2>
+      <p class="hint">Base de données, collecte automatique, IA de rédaction. Lu dans <code>/api/health</code>.</p>
+      <div class="kpis" id="kpi-health"></div>
+      <details><summary>Voir la réponse complète</summary><pre id="kpi-health-raw" class="raw"></pre></details>
+    </div>
+    <div class="card">
+      <h2>Tous les indicateurs d'une tendance</h2>
+      <p class="hint">Choisir une tendance et un pays : score, fiabilité, flags, détail de la persistance, contributions, ETS, statut et prévision.</p>
+      <div class="filters">
+        <select id="kpi-trend"></select>
+        <select id="kpi-market"></select>
+        <button id="kpi-go">Afficher</button>
+      </div>
+      <div id="kpi-trend-body"><div class="empty">Choisir une tendance puis « Afficher ».</div></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-test">
+    <div class="card">
+      <h2>Tester toutes les fonctionnalités</h2>
+      <p class="hint">Chaque ligne appelle une route de l'API et vérifie la réponse.
+        <b>OK</b> : la route répond et le contrôle est bon. <b>ATTENTION</b> : la route répond mais il manque des données ou un calcul récent.
+        <b>ECHEC</b> : erreur ou résultat incohérent. Les tests de la première liste ne modifient rien.</p>
+      <div class="filters"><button id="t-all">Tout lancer (lecture seule)</button><span id="t-sum" class="hint" style="align-self:center;margin:0"></span></div>
+      <table id="t-read"></table>
+    </div>
+    <div class="card">
+      <h2>Tests qui écrivent dans la base</h2>
+      <p class="hint">Chacun demande une confirmation. Le calcul est lancé par le worker et peut durer plusieurs minutes.</p>
+      <table id="t-write"></table>
+    </div>
+  </div>
+
+  <div class="view on" id="view-trends">
+  <div class="kpis" id="kpis"></div>
+
+  <div class="layout">
+    <aside class="card">
+      <h2>Les tendances</h2>
+      <p class="hint">Classées de la plus durable à la moins durable. Cliquer pour comprendre.</p>
+      <div class="filters">
+        <select id="f-sector">
+          <option value="">Tous les domaines</option>
+          <option value="food_beverage">Alimentation &amp; boissons</option>
+          <option value="beauty">Beauté</option>
+          <option value="fragrance">Parfum</option>
+        </select>
+        <select id="f-market"></select>
+      </div>
+      <div id="trends"><div class="empty">Renseigner la clé API en haut, puis « Charger ».</div></div>
+    </aside>
+
+    <main class="card" id="detail"><div class="empty">← Choisir une tendance dans la liste.</div></main>
+  </div>
+  </div>
+</div>
+
+<script>
+// --- vocabulaire en clair ------------------------------------------------------
+const VERDICTS = {
+  "Accelerating Trend": { fr: "En forte accélération", color: "var(--c-top)", min: 90, says: "La tendance s'installe vite et partout. C'est le moment d'agir." },
+  "Validated Trend":    { fr: "Tendance confirmée",    color: "var(--c-top)", min: 75, says: "La tendance est installée et durable." },
+  "Emerging Trend":     { fr: "Tendance émergente",    color: "var(--c-ok)",  min: 60, says: "La tendance prend de l'ampleur. Bon moment pour en parler aux clients." },
+  "Weak Signal":        { fr: "Signal faible, à surveiller", color: "var(--c-watch)", min: 40, says: "Quelque chose se passe, mais c'est encore trop tôt ou trop irrégulier pour conclure." },
+  "Noise/Buzz":         { fr: "Buzz passager",         color: "var(--c-noise)", min: 0,  says: "Pas de signe que la tendance va durer pour l'instant." },
+};
+const CRITERIA = {
+  persistance:      ["Dure dans le temps",            "L'intérêt reste au-dessus de la normale semaine après semaine"],
+  regularite:       ["Progresse régulièrement",       "Une hausse continue plutôt que des pics et des chutes"],
+  diversite:        ["Vue dans plusieurs types de sources", "Recherches, presse, produits… pas un seul canal"],
+  diffusion:        ["Présente dans plusieurs pays",  "Et dans plusieurs catégories de produits"],
+  adoption_precoce: ["Repérée en amont",              "Déjà dans des lancements produits ou la recherche"],
+};
+const SOURCES = {
+  google_trends: ["Recherches Google", "Indice d'intérêt de 0 à 100"],
+  wikipedia_pageviews: ["Lectures Wikipedia", "Nombre de pages vues"],
+  gdelt: ["Articles de presse", "Nombre d'articles dans le monde"],
+  open_food_facts: ["Nouveaux produits alimentaires", "Produits lancés contenant l'ingrédient"],
+  open_beauty_facts: ["Nouveaux produits beauté", "Produits lancés contenant l'ingrédient"],
+  reddit: ["Discussions Reddit", "Messages mentionnant la tendance"],
+  openalex: ["Publications scientifiques", "Articles de recherche"],
+  rss_trade_press: ["Presse professionnelle", "Articles de la presse du secteur"],
+};
+const MARKETS = { FR: "France", US: "États-Unis", GB: "Royaume-Uni", DE: "Allemagne", JP: "Japon", KR: "Corée du Sud", AU: "Australie", CA: "Canada",
+  NL: "Pays-Bas", PT: "Portugal", ES: "Espagne", IT: "Italie", BE: "Belgique", CH: "Suisse", ZZ: "Monde (sans pays)" };
+const SECTORS = { food_beverage: "Alimentation & boissons", beauty: "Beauté", fragrance: "Parfum" };
+
+const $ = (s) => document.querySelector(s);
+const state = { trends: [], selected: null, detail: null, market: null };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mName = (m) => MARKETS[m] || m;
+const verdict = (c) => VERDICTS[c] || { fr: "Pas encore évaluée", color: "var(--c-noise)", says: "Pas assez de données pour donner un avis." };
+const pill = (c) => { const v = verdict(c); return `<span class="pill" style="background:${v.color}">${esc(v.fr)}</span>`; };
+const score = (v) => v == null ? '<span class="na">n.d.</span>' : Math.round(v);
+const fmtNum = (v) => Math.abs(v) >= 1000 ? (v / 1000).toFixed(1).replace(".0", "") + " k" : String(Math.round(v * 10) / 10);
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} }
+
+$("#url").value = store("tp_url") || $("#url").value;
+$("#key").value = store("tp_key") || "";
+$("#f-market").innerHTML = '<option value="">Tous les pays</option>' +
+  ["FR", "US", "GB", "DE", "JP", "KR"].map(m => `<option value="${m}">${MARKETS[m]}</option>`).join("");
+$("#scale").innerHTML = Object.entries(VERDICTS).reverse()
+  .map(([k, v]) => `<span>${pill(k)} <small>${v.min}+</small></span>`).join("");
+
+// --- appels API -------------------------------------------------------------------
+async function api(path, body) {
+  const base = $("#url").value.replace(/\/+$/, "");
+  let res;
+  const headers = { "X-API-Key": $("#key").value.trim(), "ngrok-skip-browser-warning": "1" };
+  if (body) headers["Content-Type"] = "application/json";
+  try {
+    res = await fetch(base + path, body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers });
+  } catch (e) {
+    throw new Error(`API injoignable à ${base} (API arrêtée, mauvaise URL, ou page ouverte dans un aperçu qui bloque le réseau : ouvrir le fichier dans Chrome/Safari).`);
+  }
+  if (res.status === 401) throw new Error(!$("#key").value.trim()
+    ? "Clé API manquante : renseigner le champ « Clé API » en haut puis « Charger »."
+    : "Clé API refusée : clé invalide ou révoquée. En créer une avec : docker compose exec api python run.py create-key --label \"Votre nom\" --role lecture");
+  if (res.status === 403) throw new Error(path.startsWith("/api/agent")
+    ? "Accès refusé : une clé « lecture » ne peut pas interroger l'agent. Utiliser une clé « commercial » ou « admin »."
+    : "Accès refusé : cette clé n'a pas les droits pour " + path);
+  if (res.status === 503) throw new Error("L'API n'a pas de clé configurée : définir API_KEY dans .env et redémarrer l'API.");
+  if (!res.ok) throw new Error(`Erreur ${res.status} sur ${path} : ${(await res.text()).slice(0, 200)}`);
+  return res.json();
+}
+const showError = (e) => $("#errors").innerHTML = e ? `<div class="error">${esc(e.message || e)}</div>` : "";
+
+async function checkHealth() {
+  const h = $("#health");
+  try {
+    const r = await api("/api/health"); h.textContent = "API en ligne"; h.className = "ok";
+    const l = r.llm || {};
+    const ok = l.enabled && l.reachable && l.model_available !== false;
+    $("#brain").innerHTML = `<span class="dot ${ok ? "ok" : "err"}"></span><span>${ok
+      ? `IA de rédaction en ligne : modèle <b>${esc(l.model)}</b>, installé sur notre serveur (aucune donnée n'est envoyée à l'extérieur).`
+      : `IA de rédaction ${l.enabled ? "injoignable" : "désactivée"} : l'agent répondra avec des textes automatiques.`}</span>`;
+  } catch (e) { h.textContent = "API injoignable"; h.className = "err"; }
+}
+
+async function loadDashboard() {
+  try {
+    state.dash = await api("/api/dashboard");
+    const k = state.dash.kpis;
+    renderRun();
+    const card = (v, l, s) => `<div class="kpi"><div class="v">${v ?? '<span class="na">n.d.</span>'}</div><div class="l">${l}</div><div class="s">${s}</div></div>`;
+    $("#kpis").innerHTML =
+      card(k.trends_tracked, "tendances suivies", "ingrédients et notes surveillés") +
+      card(k.trends_validated_or_better, "tendances confirmées", "score de 75 ou plus") +
+      card(k.active_alerts, "alertes", "opportunités à traiter maintenant") +
+      card(k.watchlist, "à surveiller", "pas encore mûres, à suivre") +
+      card(k.mean_durability == null ? null : Math.round(k.mean_durability) + "<small style='font-size:14px;color:var(--muted)'>/100</small>", "score moyen", "toutes tendances confondues");
+  } catch (e) { $("#kpis").innerHTML = ""; }
+}
+
+async function loadTrends() {
+  const p = new URLSearchParams();
+  if ($("#f-sector").value) p.set("sector", $("#f-sector").value);
+  if ($("#f-market").value) p.set("market", $("#f-market").value);
+  try {
+    showError(null);
+    state.trends = await api("/api/trends" + (p.toString() ? "?" + p : ""));
+    for (const { trend: t } of state.trends) LABELS[t.id] = t;
+    renderTrends();
+  } catch (e) { showError(e); $("#trends").innerHTML = '<div class="empty">Impossible de charger les tendances (voir le message en haut).</div>'; }
+}
+
+function renderTrends() {
+  if (!state.trends.length) { $("#trends").innerHTML = '<div class="empty">Aucune tendance pour ce filtre.</div>'; return; }
+  $("#trends").innerHTML = state.trends.map(({ trend: t, latest_score: s }) => {
+    const d = s?.durability, v = verdict(s?.classification);
+    return `<div class="trend ${state.selected === t.id ? "active" : ""}" data-id="${esc(t.id)}">
+      <div class="top"><span class="name">${esc(t.label)}</span><span class="score">${score(d)}<small>/100</small></span></div>
+      <div class="sub">${esc(SECTORS[t.sector] || t.sector)} · <span style="color:${v.color};font-weight:600">${esc(v.fr)}</span></div>
+      <div class="bar"><i style="width:${d == null ? 0 : Math.max(2, Math.min(100, d))}%;background:${v.color}"></i></div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".trend").forEach(el => el.onclick = () => selectTrend(el.dataset.id));
+}
+
+async function selectTrend(id) {
+  state.selected = id;
+  renderTrends();
+  renderAgentContext();
+  $("#detail").innerHTML = '<div class="empty">Chargement…</div>';
+  const market = $("#f-market").value;
+  try {
+    state.detail = await api(`/api/trends/${encodeURIComponent(id)}` + (market ? `?market=${market}` : ""));
+    // Pays affiché par défaut : celui du filtre, sinon la France, sinon le pays le plus fourni
+    const counts = {};
+    for (const p of state.detail.weekly_signals) counts[p.market] = (counts[p.market] || 0) + 1;
+    const ms = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    state.market = market || (counts.FR ? "FR" : ms[0]);
+    renderDetail();
+  } catch (e) { $("#detail").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+}
+
+// --- fiche tendance -----------------------------------------------------------------
+function renderDetail() {
+  const d = state.detail, t = d.trend, sig = d.weekly_signals || [];
+  const last = d.score_history?.[d.score_history.length - 1];
+  const v = verdict(last?.classification);
+  const conf = last?.confidence;
+  const confTxt = conf == null ? "inconnue" : conf >= 70 ? "bonne" : conf >= 40 ? "moyenne" : "faible";
+  const markets = [...new Set(sig.map(p => p.market))].sort((a, b) => (a === "ZZ") - (b === "ZZ") || a.localeCompare(b));
+  const simulated = Object.keys(d.data_origins || {}).some(o => o !== "reel");
+  const summary = d.narrative?.content?.summary;
+
+  // Pourquoi ce score : chaque critère de 0 à 100 %
+  const crit = Object.entries(CRITERIA).map(([k, [lbl, desc]]) => {
+    const c = last?.criteria?.[k];
+    const ok = c && c.available && c.value != null;
+    const pct = ok ? Math.round(c.value * 100) : null;
+    const col = pct == null ? "#ccc" : pct >= 60 ? "var(--up)" : pct >= 30 ? "var(--c-watch)" : "var(--down)";
+    return `<div class="crit"><div class="lbl"><b>${lbl}</b><span>${desc}</span></div>
+      <div class="bar" style="margin:0"><i style="width:${pct ?? 0}%;background:${col}"></i></div>
+      <div class="val">${pct == null ? '<span class="na">n.d.</span>' : pct + " %"}</div></div>`;
+  }).join("");
+  const penalty = last?.criteria?._penalite?.value;
+
+  $("#detail").innerHTML = `
+    <h2 style="font-size:22px">${esc(t.label)}</h2>
+    <div class="hint">${esc(SECTORS[t.sector] || t.sector)} · ${esc(t.category)}${$("#f-market").value ? " · " + mName($("#f-market").value) : " · tous pays"}
+      ${last ? " · mis à jour la semaine du " + new Date(last.as_of_week).toLocaleDateString("fr-FR") : ""}</div>
+    ${simulated ? '<div class="error" style="color:#7c3aed;background:#f1eaff">Attention : une partie des données de cette tendance est simulée.</div>' : ""}
+
+    <div class="verdict">
+      <div class="big">${score(last?.durability)}<small>/100</small></div>
+      <div class="txt">${pill(last?.classification)}
+        <div style="margin-top:6px">${esc(v.says)}</div>
+        <div class="hint" style="margin:4px 0 0">Fiabilité de ce score : <b>${confTxt}</b>
+          ${last?.score_low != null ? ` · le vrai score se situe probablement entre ${Math.round(last.score_low)} et ${Math.round(last.score_high)}` : ""}</div>
+      </div>
+    </div>
+    ${summary ? `<div class="summary">${esc(summary)}<div class="who">Résumé rédigé par l'IA à partir des données</div></div>` : ""}
+
+    <h3>Pourquoi ce score ?</h3>
+    <p class="hint">Plus la barre est pleine, plus ce critère joue en faveur d'une tendance durable.</p>
+    ${crit}
+    ${penalty ? `<p class="hint" style="margin-top:8px">Pénalité de ${Math.abs(Math.round(penalty))} points : pic soudain suivi d'une retombée (signe de buzz).</p>` : ""}
+
+    <h3>Comment évolue l'intérêt ?</h3>
+    <p class="hint">Comparaison des 8 dernières semaines avec les 8 précédentes, par source. Choisir un pays :</p>
+    <div class="chips">${markets.map(m => `<button class="chip ${m === state.market ? "on" : ""}" data-m="${m}">${esc(mName(m))}</button>`).join("")}</div>
+    <div class="sources">${sourceCards(sig.filter(p => p.market === state.market)) || '<div class="empty">Aucune donnée pour ce pays.</div>'}</div>
+
+    <h3>À quels clients la proposer ?</h3>
+    <p class="hint">Les meilleurs couples client × pays pour cette tendance, du plus prometteur au moins prometteur.</p>
+    ${trendClients(t.id)}
+
+    <details><summary>Voir les données brutes (pour les analystes)</summary>${rawTable(sig)}</details>`;
+  document.querySelectorAll("#detail [data-match]").forEach(el => el.onclick = () => openMatch(+el.dataset.match));
+
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => { state.market = b.dataset.m; renderDetail(); });
+}
+
+function sourceCards(pts) {
+  const bySrc = {};
+  for (const p of pts) (bySrc[p.source_name] ||= []).push(p);
+  return Object.entries(bySrc).map(([src, list]) => {
+    list.sort((a, b) => a.week.localeCompare(b.week));
+    const vals = list.map(p => p.signal_volume);
+    const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    const recent = mean(vals.slice(-8)), before = mean(vals.slice(-16, -8));
+    let evo;
+    if (recent == null || before == null) evo = `<div class="evo flat">— <small>pas assez d'historique</small></div>`;
+    else if (before === 0) evo = recent > 0 ? `<div class="evo up">↑ Nouveau <small>rien avant</small></div>` : `<div class="evo flat">— <small>aucune activité</small></div>`;
+    else {
+      const pct = Math.round((recent - before) / before * 100);
+      const cls = pct > 10 ? "up" : pct < -10 ? "down" : "flat";
+      const word = { up: "en hausse", down: "en baisse", flat: "stable" }[cls];
+      evo = `<div class="evo ${cls}">${{ up: "↑", down: "↓", flat: "→" }[cls]} ${pct > 0 ? "+" : ""}${pct} % <small>${word}</small></div>`;
+    }
+    const [name, desc] = SOURCES[src] || [src, ""];
+    return `<div class="src"><div class="t">${esc(name)}</div><div class="d">${esc(desc)}</div>${evo}
+      ${spark(vals)}<div class="axis"><span>${fmtDate(list[0].week)}</span><span>max ${fmtNum(Math.max(...vals))}</span><span>${fmtDate(list[list.length - 1].week)}</span></div></div>`;
+  }).join("");
+}
+const fmtDate = (w) => new Date(w).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
+
+function spark(vals) {
+  const W = 260, H = 60, max = Math.max(...vals, 0) || 1, n = vals.length;
+  const x = (i) => n < 2 ? W / 2 : i / (n - 1) * W, y = (v) => 4 + (1 - v / max) * (H - 8);
+  const line = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const cut = n > 8 ? x(n - 8) : 0;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <rect x="${cut}" y="0" width="${W - cut}" height="${H}" fill="#eef3ff"/>
+    <polygon points="0,${H} ${line} ${W},${H}" fill="var(--accent)" opacity=".12"/>
+    <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function rawTable(sig) {
+  const rows = [...sig].sort((a, b) => b.week.localeCompare(a.week)).slice(0, 40);
+  return `<table><thead><tr><th>Semaine</th><th>Pays</th><th>Source</th><th style="text-align:right">Valeur</th><th>Événement</th><th>Origine</th></tr></thead><tbody>
+    ${rows.map(p => `<tr><td>${esc(p.week)}</td><td>${esc(mName(p.market))}</td><td>${esc((SOURCES[p.source_name] || [p.source_name])[0])}</td>
+      <td class="num">${fmtNum(p.signal_volume)}</td><td>${p.event_linked ? "oui" : ""}</td>
+      <td>${p.data_origin && p.data_origin !== "reel" ? esc(p.data_origin) : "réel"}</td></tr>`).join("")}</tbody></table>`;
+}
+
+// --- clients & matching -------------------------------------------------------------------
+const LABELS = {};   // trend_id -> trend (rempli au chargement des tendances)
+const tLabel = (id) => LABELS[id]?.label || id;
+const OPP = [
+  [85, "High Priority", "À appeler en priorité", "var(--c-top)"],
+  [70, "Recommended", "Recommandé", "var(--c-ok)"],
+  [55, "Watchlist", "À surveiller", "var(--c-watch)"],
+  [0, "Low Priority", "Pas maintenant", "var(--c-noise)"],
+];
+const oppOf = (v) => OPP.find(([min]) => (v ?? 0) >= min);
+const oppByName = (n) => OPP.find(o => o[1] === n) || oppOf(0);
+const FIT = { Priority: "Excellente", Strong: "Bonne", Potential: "Moyenne", Low: "Faible" };
+const FIT_CRIT = {
+  alignement_marque: ["Colle aux valeurs de la marque", "Ex. naturel, apaisant, premium…"],
+  cible: ["Même clientèle visée", "Âge et segments des consommateurs"],
+  portefeuille: ["Pas encore dans sa gamme", "Le client n'a pas déjà lancé ce produit"],
+  marche: ["Le client est présent dans ce pays", ""],
+  potentiel: ["Taille du compte", "Plus le client est gros, plus l'enjeu est grand"],
+  capacite_agir: ["Peut lancer bientôt", "Son rythme d'innovation le permet"],
+};
+const COND = { durability: "tendance durable", fit: "adéquation client", opportunity: "opportunité", confidence: "fiabilité des données" };
+const BUCKETS = { a_proposer: ["À proposer maintenant", "var(--c-top)"], a_surveiller: ["À surveiller", "var(--c-watch)"], ecartees: ["Écartées, et pourquoi", "var(--c-noise)"] };
+const oppPill = (lvl, v) => { const o = lvl ? oppByName(lvl) : oppOf(v); return `<span class="pill" style="background:${o[3]}">${o[2]}</span>`; };
+Object.assign(state, { clients: [], matches: [], alerts: [], candidates: [], client: null, reco: null, match: null, pitch: null });
+
+async function loadBusiness() {
+  const get = (p) => api(p).catch(e => { console.warn(e); return []; });
+  [state.clients, state.matches, state.alerts, state.candidates] =
+    await Promise.all([get("/api/clients"), get("/api/matches?limit=500"), get("/api/alerts"), get("/api/candidates?limit=50")]);
+  renderMatrix(); renderClients(); renderRadar();
+  if (state.selected && state.detail) renderDetail();
+}
+
+const visibleMatches = () => { const m = $("#f-market").value; return state.matches.filter(x => !m || x.market === m); };
+const best = (list) => list.reduce((b, x) => (x.opportunity_score ?? -1) > (b?.opportunity_score ?? -1) ? x : b, null);
+
+function renderMatrix() {
+  $("#opp-scale").innerHTML = [...OPP].reverse().map(o => `<span><span class="pill" style="background:${o[3]}">${o[2]}</span> <small>${o[0]}+</small></span>`).join(" ");
+  const ms = visibleMatches();
+  if (!state.clients.length) { $("#matrix").innerHTML = '<tr><td class="empty">Aucun client (ou pas encore chargé).</td></tr>'; return; }
+  const trendIds = [...new Set([...Object.keys(LABELS), ...ms.map(m => m.trend_id)])]
+    .sort((a, b) => (LABELS[a]?.sector || "").localeCompare(LABELS[b]?.sector || "") || tLabel(a).localeCompare(tLabel(b)));
+  $("#matrix").innerHTML = `<thead><tr><th>Client</th>${trendIds.map(t => `<th>${esc(tLabel(t))}</th>`).join("")}</tr></thead><tbody>` +
+    state.clients.map(c => `<tr><td><b>${esc(c.label)}</b><div class="hint" style="margin:0">${esc(SECTORS[c.sector] || c.sector)}</div></td>` +
+      trendIds.map(t => {
+        const b = best(ms.filter(m => m.client_id === c.id && m.trend_id === t));
+        if (!b || b.opportunity_score == null) return '<td><span class="cell none">—</span></td>';
+        return `<td><span class="cell" style="background:${oppOf(b.opportunity_score)[3]}" data-match="${b.id}"
+          title="${esc(`${c.label} × ${tLabel(t)} · meilleur pays : ${mName(b.market)}`)}">${Math.round(b.opportunity_score)}</span></td>`;
+      }).join("") + "</tr>").join("") + "</tbody>";
+  document.querySelectorAll("#matrix [data-match]").forEach(el => el.onclick = () => openMatch(+el.dataset.match));
+  const sim = state.clients.some(c => c.client_data_source !== "reel");
+  $("#sim-note").innerHTML = sim ? '<span class="sim">démo</span> Les clients affichés sont <b>simulés</b> : les classements servent de démonstration. Importer le fichier de vos vrais clients pour des résultats réels.' : "";
+}
+
+function renderClients() {
+  $("#clients").innerHTML = state.clients.map(c => {
+    const b = best(visibleMatches().filter(m => m.client_id === c.id));
+    return `<div class="client ${state.client === c.id ? "active" : ""}" data-id="${esc(c.id)}">
+      <div class="top" style="display:flex;justify-content:space-between;gap:6px"><b>${esc(c.label)}</b>${c.client_data_source !== "reel" ? '<span class="sim">simulé</span>' : ""}</div>
+      <div class="sub">${esc(SECTORS[c.sector] || c.sector)} · ${c.active_markets.map(mName).join(", ")}</div>
+      ${b ? `<div class="sub">Meilleure piste : <b>${esc(tLabel(b.trend_id))}</b> (${mName(b.market)}, ${Math.round(b.opportunity_score)}/100)</div>` : ""}
+    </div>`;
+  }).join("") || '<div class="empty">Aucun client visible avec cette clé.</div>';
+  document.querySelectorAll(".client").forEach(el => el.onclick = () => selectClient(el.dataset.id));
+}
+
+async function selectClient(id, keepMatch) {
+  state.client = id; state.reco = null; state.pitch = null;
+  if (!keepMatch) state.match = null;
+  renderClients(); renderClient();
+  const m = $("#f-market").value;
+  try { state.reco = await api(`/api/recommendations/${encodeURIComponent(id)}` + (m ? `?market=${m}` : "")); }
+  catch (e) { state.reco = { error: e.message }; }
+  renderClient();
+}
+
+function openMatch(id) {
+  const m = state.matches.find(x => x.id === id);
+  if (!m) return;
+  document.querySelector('[data-view=clients]').click();
+  state.match = m;
+  selectClient(m.client_id, true);
+  window.scrollTo({ top: $("#client-detail").offsetTop - 10, behavior: "smooth" });
+}
+
+function renderClient() {
+  const c = state.clients.find(x => x.id === state.client);
+  if (!c) return;
+  const r = state.reco;
+  const recoHtml = !r ? '<div class="empty">Chargement des recommandations…</div>'
+    : r.error ? `<div class="error">${esc(r.error)}</div>`
+    : r.message ? `<p class="hint">${esc(r.message)}</p>`
+    : Object.entries(BUCKETS).map(([k, [title, col]]) => {
+        const list = r[k] || [];
+        return `<h3 style="color:${col}">${title} <small style="color:var(--muted);font-weight:400">(${list.length})</small></h3>` +
+          (list.length ? list.map(recoCard).join("") : '<p class="hint">Aucune.</p>');
+      }).join("");
+  const ms = visibleMatches().filter(m => m.client_id === c.id).sort((a, b) => (b.opportunity_score ?? 0) - (a.opportunity_score ?? 0));
+
+  $("#client-detail").innerHTML = `
+    <h2 style="font-size:22px">${esc(c.label)} ${c.client_data_source !== "reel" ? '<span class="sim">données simulées</span>' : ""}</h2>
+    <div class="hint">${esc(SECTORS[c.sector] || c.sector)} · positionnement ${esc(c.brand_positioning || "n.d.")} · gamme de prix ${esc(c.price_tier || "n.d.")}
+      · compte ${esc(c.account_size_tier || "n.d.")}${c.strategic_flag ? " · <b>client stratégique</b>" : ""}</div>
+    <div class="tags"><b style="font-size:13px">Valeurs :</b> ${c.brand_values.map(v => `<span>${esc(v)}</span>`).join("")}
+      <b style="font-size:13px;margin-left:8px">Cible :</b> ${c.target_segments.map(v => `<span>${esc(v)}</span>`).join("")}
+      ${c.target_age_range ? `<span>${c.target_age_range[0]}–${c.target_age_range[1]} ans</span>` : ""}
+      <b style="font-size:13px;margin-left:8px">Pays :</b> ${c.active_markets.map(m => `<span>${esc(mName(m))}</span>`).join("")}</div>
+    <div class="hint" style="margin-top:6px">Lance un nouveau produit environ tous les ${c.innovation_cycle_months ?? "?"} mois.
+      ${c.recent_launches.length ? "Derniers lancements : " + c.recent_launches.map(l => esc(`${l.label} (${l.date})`)).join(", ") : ""}</div>
+    ${state.match ? matchCard(state.match) : ""}
+    ${recoHtml}
+    <h3>Toutes les pistes pour ce client</h3>
+    <table><thead><tr><th>Tendance</th><th>Pays</th><th>Adéquation</th><th style="text-align:right">Opportunité</th><th>Verdict</th></tr></thead><tbody>
+      ${ms.map(m => `<tr style="cursor:pointer" data-match="${m.id}"><td>${esc(tLabel(m.trend_id))}</td><td>${esc(mName(m.market))}</td>
+        <td>${esc(FIT[m.fit_level] || m.fit_level || "n.d.")}</td><td class="num"><b>${score(m.opportunity_score)}</b></td><td>${oppPill(m.level, m.opportunity_score)}</td></tr>`).join("")}
+    </tbody></table>`;
+  document.querySelectorAll("#client-detail [data-match]").forEach(el => el.onclick = () => openMatch(+el.dataset.match));
+  const pb = $("#pitch-btn"); if (pb) pb.onclick = loadPitch;
+  const cb = $("#close-match"); if (cb) cb.onclick = () => { state.match = null; state.pitch = null; renderClient(); };
+}
+
+function matchCard(m) {
+  const crit = Object.entries(FIT_CRIT).map(([k, [lbl, desc]]) => {
+    const c = m.fit_criteria?.[k];
+    const pct = c && c.available && c.value != null ? Math.round(c.value * 100) : null;
+    const col = pct == null ? "#ccc" : pct >= 60 ? "var(--up)" : pct >= 30 ? "var(--c-watch)" : "var(--down)";
+    return `<div class="crit"><div class="lbl"><b>${lbl}</b><span>${desc}</span></div>
+      <div class="bar" style="margin:0"><i style="width:${pct ?? 0}%;background:${col}"></i></div>
+      <div class="val">${pct == null ? '<span class="na">n.d.</span>' : pct + " %"}</div></div>`;
+  }).join("");
+  const p = state.pitch;
+  const pitchHtml = !p ? "" : p.loading ? '<div class="pitch na">Rédaction de l\'argumentaire… (peut prendre 15 s)</div>'
+    : p.error ? `<div class="error">${esc(p.error)}</div>`
+    : `<div class="pitch"><dl>
+        ${[["who_to_call", "Qui appeler"], ["why_now", "Pourquoi maintenant"], ["what_to_say", "Quoi dire"], ["next_step", "Prochaine étape"]]
+          .map(([k, l]) => p.narrative.content[k] ? `<dt>${l}</dt><dd>${esc(p.narrative.content[k])}</dd>` : "").join("")}
+       </dl><div class="hint" style="margin:8px 0 0">${p.narrative.origin === "llm" ? "Rédigé par l'IA (" + esc(p.narrative.model || "") + ")" : "Texte automatique (IA indisponible)"}
+       · s'appuie sur ${p.evidence_ids.length} preuve(s)</div></div>`;
+  return `<div class="reco" style="border-color:#c9d6ff;background:#fbfcff;margin-top:14px">
+    <div class="head"><b>${esc(tLabel(m.trend_id))} × ce client · ${esc(mName(m.market))}</b>
+      <span>${oppPill(m.level, m.opportunity_score)} <button class="ghost" id="close-match" style="padding:2px 8px">✕</button></span></div>
+    <div class="mini">
+      <div><b>${score(m.opportunity_score)}</b>Opportunité</div>
+      <div><b>${score(m.fit_score)}</b>Adéquation client (${esc(FIT[m.fit_level] || "n.d.")})</div>
+      <div><b>${score(m.durability_score)}</b>Durée de la tendance</div>
+      <div><b>${score(m.timing_score)}</b>Bon moment</div>
+    </div>
+    <p class="hint" style="margin:0 0 4px">Pourquoi cette tendance colle (ou non) à ce client :</p>
+    ${crit}
+    ${m.missing_inputs?.length ? `<p class="hint">Informations manquantes : ${m.missing_inputs.map(esc).join(", ")}</p>` : ""}
+    <div style="margin-top:10px"><button id="pitch-btn">Préparer l'argumentaire commercial</button>
+      <span class="hint">qui appeler, pourquoi maintenant, quoi dire</span></div>
+    ${pitchHtml}
+  </div>`;
+}
+
+async function loadPitch() {
+  const m = state.match;
+  state.pitch = { loading: true }; renderClient();
+  try { state.pitch = await api(`/api/pitch/${encodeURIComponent(m.trend_id)}/${encodeURIComponent(m.client_id)}` + (m.market ? `?market=${m.market}` : "")); }
+  catch (e) { state.pitch = { error: e.message }; }
+  renderClient();
+}
+
+function recoCard(r) {
+  const s = r.scores || {};
+  const why = (r.why_for_client || []).filter(w => w.points > 0).sort((a, b) => b.points - a.points)
+    .map(w => `${esc(FIT_CRIT[w.criterion]?.[0] || w.criterion)} <span class="hint">(+${Math.round(w.points)} pts)</span>`);
+  const reason = r.reason ? r.reason.replace(/Durability/g, "Durée de la tendance").replace(/Client Fit/g, "Adéquation client")
+    .replace(/Opportunity/g, "Opportunité").replace(/Confidence/g, "Fiabilité") : null;
+  return `<div class="reco">
+    <div class="head"><b>${esc(r.trend_label || tLabel(r.trend_id))} · ${esc(mName(r.market))}</b>
+      <span class="hint">${r.change_vs_last_run === "nouveau" ? "nouveau" : "depuis le dernier calcul : " + esc(r.change_vs_last_run)}</span></div>
+    <div class="mini">
+      <div><b>${score(s.opportunity)}</b>Opportunité</div><div><b>${score(s.fit)}</b>Adéquation client</div>
+      <div><b>${score(s.durability)}</b>Durée de la tendance</div><div><b>${score(s.timing)}</b>Bon moment</div>
+    </div>
+    ${reason ? `<div style="font-size:14px"><b>Pourquoi pas maintenant :</b> ${esc(reason)}</div>` : ""}
+    ${r.missing_condition ? `<div style="font-size:14px"><b>Il manque :</b> ${esc(COND[r.missing_condition] || r.missing_condition)}</div>` : ""}
+    ${why.length ? `<div style="font-size:14px;margin-top:6px"><b>Ce qui colle avec le client :</b><ul>${why.map(w => `<li>${w}</li>`).join("")}</ul></div>` : ""}
+    <div style="font-size:14px;margin-top:6px"><b>Points de vigilance :</b><ul>${(r.counter_evidence || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>
+    ${r.timing_window?.message ? `<div class="hint" style="margin:6px 0 0">Bon moment pour agir : ${esc(r.timing_window.message)}</div>` : ""}
+    <div class="action"><b>Action suggérée :</b> ${esc(r.suggested_action)}
+      <span class="hint">· ${r.origin === "llm" ? "rédigée par l'IA" : "texte automatique"}</span></div>
+  </div>`;
+}
+
+function trendClients(trendId) {
+  const ms = visibleMatches().filter(m => m.trend_id === trendId).sort((a, b) => (b.opportunity_score ?? 0) - (a.opportunity_score ?? 0)).slice(0, 6);
+  if (!ms.length) return '<p class="hint">Aucun client associé pour l\'instant.</p>';
+  const cl = (id) => state.clients.find(c => c.id === id)?.label || id;
+  return `<table><thead><tr><th>Client</th><th>Pays</th><th>Adéquation</th><th style="text-align:right">Opportunité</th><th>Verdict</th></tr></thead><tbody>
+    ${ms.map(m => `<tr style="cursor:pointer" data-match="${m.id}"><td>${esc(cl(m.client_id))}</td><td>${esc(mName(m.market))}</td>
+      <td>${esc(FIT[m.fit_level] || "n.d.")}</td><td class="num"><b>${score(m.opportunity_score)}</b></td><td>${oppPill(m.level, m.opportunity_score)}</td></tr>`).join("")}
+    </tbody></table><p class="hint" style="margin-top:4px">Cliquer sur une ligne pour le détail et l'argumentaire.</p>`;
+}
+
+// --- alertes, radar, dernier calcul ----------------------------------------------------------
+const STEPS = {
+  collect: "Collecte des données", flatten: "Préparation", normalize: "Mise en semaines", score_durability: "Score de durée",
+  score_ets: "Prévision statistique", score_timing: "Bon moment", match_clients: "Matching clients", recommend: "Recommandations",
+  alert: "Alertes", narrate: "Textes IA", discover: "Radar", forecast: "Prévision", status: "Statut des tendances",
+  ideate: "Idées produits", digest: "Newsletter",
+};
+
+function renderRadar() {
+  const cl = (id) => state.clients.find(c => c.id === id)?.label || id;
+  if (state.alerts.length) {
+    $("#alerts").innerHTML = state.alerts.map(a => {
+      const m = state.matches.find(x => x.id === a.match_id);
+      return `<div class="reco" ${m ? `data-match="${m.id}" style="cursor:pointer"` : ""}>
+        <div class="head"><b>${esc(tLabel(a.trend_id))} → ${esc(cl(a.client_id))}</b>
+        <span class="pill" style="background:${a.status === "ALERT" ? "var(--down)" : "var(--c-watch)"}">${a.status === "ALERT" ? "Alerte" : "À surveiller"}</span></div>
+        <div class="hint" style="margin:0">${esc(mName(a.market))} · ${new Date(a.created_at).toLocaleDateString("fr-FR")}</div></div>`;
+    }).join("");
+  } else {
+    const top = best(state.matches);
+    $("#alerts").innerHTML = `<div class="empty" style="padding:16px">Aucune alerte en ce moment : aucun couple client × tendance ne remplit les 4 conditions.</div>` +
+      (top ? `<p class="hint">Le plus proche : <a href="#" data-match="${top.id}">${esc(tLabel(top.trend_id))} pour ${esc(cl(top.client_id))} (${esc(mName(top.market))})</a>,
+        opportunité ${Math.round(top.opportunity_score)}/100.</p>` : "");
+  }
+  document.querySelectorAll("#alerts [data-match]").forEach(el => el.onclick = (e) => { e.preventDefault(); openMatch(+el.dataset.match); });
+
+  $("#candidates").innerHTML = state.candidates.length ? `<table><thead><tr><th>Terme repéré</th><th>Domaine</th><th style="text-align:right">Hausse</th><th>Mentions</th><th>Source</th><th>Statut</th></tr></thead><tbody>
+    ${state.candidates.map(c => `<tr><td><b>${esc(c.display_term || c.ngram)}</b>${c.group_label && c.group_label !== c.ngram ? `<div class="hint" style="margin:0">groupe : ${esc(c.group_label)}</div>` : ""}</td>
+      <td>${esc(SECTORS[c.sector] || c.sector || "—")}</td><td class="num">${c.rise_ratio == null ? "—" : "×" + (Math.round(c.rise_ratio * 10) / 10)}</td>
+      <td>${c.recent_count} <span class="hint">(avant ${c.baseline_count})</span></td><td>${c.sources.map(s => esc((SOURCES[s] || [s])[0])).join(", ")}</td>
+      <td>${esc(c.status)}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Aucune nouvelle tendance repérée.</div>';
+}
+
+function renderRun() {
+  const d = state.dash; if (!d) return;
+  const k = d.kpis, st = d.source_status || {}, steps = st._steps || {};
+  const sources = Object.entries(st).filter(([n]) => !n.startsWith("_"));
+  const digest = Object.entries(st._digest || {});
+  $("#run").innerHTML = `
+    <p style="margin:0 0 8px">Calcul n° <b>${k.last_run_id ?? "—"}</b> · état : <b>${esc(k.last_run_status ?? "inconnu")}</b>
+      ${k.last_run_finished_at ? " · terminé le " + new Date(k.last_run_finished_at).toLocaleString("fr-FR") : ""}</p>
+    <div class="steplist">${Object.entries(steps).map(([s, v]) => {
+      const done = typeof v === "number", err = typeof v === "string" && v !== "skipped";
+      return `<span class="${done ? "done" : err ? "err" : ""}" title="${esc(String(v))}">${done ? "✓" : err ? "✕" : "–"} ${esc(STEPS[s] || s)}</span>`;
+    }).join("") || '<span class="na">aucune étape renseignée</span>'}</div>
+    <p class="hint" style="margin-top:6px">✓ exécuté · – non exécuté lors de ce passage · ✕ erreur (survoler pour le détail)</p>
+    ${sources.length ? `<h3>État des sources</h3><div class="steplist">${sources.map(([n, v]) => {
+      const ok = v === "ok" || v?.status === "ok";
+      return `<span class="${ok ? "done" : "err"}" title="${esc(JSON.stringify(v))}">${esc((SOURCES[n] || [n])[0])}</span>`; }).join("")}</div>` : ""}
+    ${digest.length ? `<h3>Newsletters</h3><div class="steplist">${digest.map(([n, v]) =>
+      `<span class="${v.cards ? "done" : ""}">${esc(n === "general" ? "Générale" : SECTORS[n] || n)} : ${v.cards} carte(s), ${esc(v.status)}</span>`).join("")}</div>` : ""}`;
+}
+
+// --- agent IA ---------------------------------------------------------------------------
+const TOOLS = {
+  get_trend: "Fiche de la tendance", get_explanation: "Explication du score", get_recommendations: "Clients à appeler",
+  get_dashboard: "Tableau de bord", get_timing_window: "Bon moment pour agir", delta_between_runs: "Ce qui a changé depuis le dernier calcul",
+  get_evidence: "Preuves (articles, signaux)", get_propagation: "Diffusion d'un pays à l'autre", get_trend_status: "Statut de la tendance",
+  get_forecast: "Prévision", list_candidates: "Nouvelles tendances repérées", get_ideas: "Idées de produits", compare_trends: "Comparaison de tendances",
+};
+const KINDS = { weekly_digest: "Résumé de la semaine", dashboard_summary: "Résumé du tableau de bord", trend_brief: "Fiche de la tendance" };
+const SESSION = "front-" + Math.random().toString(36).slice(2, 10);
+const exchanges = [];
+
+function currentTrend() { return state.trends.find(i => i.trend.id === state.selected)?.trend; }
+function renderAgentContext() {
+  const t = currentTrend(), m = $("#f-market").value;
+  $("#ctx").textContent = t ? `${t.label}${m ? " · " + mName(m) : ""}` : "aucune tendance sélectionnée";
+  $("#tb-label").textContent = t ? t.label : "Choisir d'abord une tendance";
+  const name = t ? t.label : "le yuzu";
+  const qs = [`Pourquoi ${name} a ce score ?`, `Est-ce le bon moment pour proposer ${name} ?`,
+              `Quels clients appeler pour ${name} ?`, "Qu'est-ce qui a changé cette semaine ?", "Quelles nouvelles tendances sont repérées ?"];
+  $("#suggest").innerHTML = qs.map(q => `<button class="chip">${esc(q)}</button>`).join("");
+  document.querySelectorAll("#suggest .chip").forEach(b => b.onclick = () => { $("#q").value = b.textContent; ask(); });
+}
+
+function renderLog() {
+  if (!exchanges.length) { $("#log").innerHTML = '<div class="empty">Aucun échange pour l\'instant.</div>'; return; }
+  $("#log").innerHTML = exchanges.map(x => {
+    if (x.pending) return `<div class="ex"><div class="q">${esc(x.q)}<small>en cours…</small></div><div class="a na">L'agent cherche dans les données…</div></div>`;
+    if (x.error) return `<div class="ex"><div class="q">${esc(x.q)}</div><div class="a" style="color:var(--down)">${esc(x.error)}</div></div>`;
+    const r = x.r, n = { i: 0 }, step = (cls, html) => `<li class="${cls}" data-n="${++n.i}">${html}</li>`;
+    const steps = [
+      step("", `<b>Question comprise</b>${x.ctx ? " avec le contexte : " + esc(x.ctx) : ""}`),
+      step("", `<b>Données consultées</b> : ${r.tools_used.length
+        ? r.tools_used.map(t => `<span class="tool" title="${esc(t)}">${esc(TOOLS[t] || t)}</span>`).join("")
+        : '<span class="na">aucune</span>'}`),
+      step("", r.origin === "llm"
+        ? "<b>Réponse rédigée par l'IA</b> à partir de ces données, puis vérifiée (pas de chiffre inventé, preuves connues)"
+        : "<b>Texte automatique</b> : modèle de phrase fixe rempli avec les données (l'IA n'a pas été utilisée ou sa réponse a été rejetée)"),
+      step("", `<b>Preuves citées</b> : ${r.evidence_ids.length
+        ? r.evidence_ids.slice(0, 12).map(e => `<span class="ev">${esc(e)}</span>`).join("") + (r.evidence_ids.length > 12 ? ` +${r.evidence_ids.length - 12}` : "")
+        : '<span class="na">aucune</span>'}`),
+      ...r.warnings.map(w => step("warn", `<b>Alerte</b> : ${esc(w)}`)),
+    ].join("");
+    return `<div class="ex"><div class="q">${esc(x.q)}<small>${x.time} · ${(x.ms / 1000).toFixed(1)} s</small></div>
+      <div class="a">${esc(r.answer)}</div>
+      <ul class="steps">${steps}</ul></div>`;
+  }).join("");
+}
+
+async function runAgent(label, path, body) {
+  const t = currentTrend(), m = $("#f-market").value;
+  const x = { q: label, pending: true, ctx: t ? `${t.label}${m ? " · " + mName(m) : ""}` : (m ? mName(m) : "") };
+  exchanges.unshift(x); renderLog();
+  document.querySelectorAll("#send, .quick button").forEach(b => b.disabled = true);
+  const t0 = performance.now();
+  try { x.r = await api(path, body); }
+  catch (e) { x.error = e.message; }
+  x.pending = false; x.ms = performance.now() - t0;
+  x.time = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  document.querySelectorAll("#send, .quick button").forEach(b => b.disabled = false);
+  renderLog();
+}
+
+function ask() {
+  const q = $("#q").value.trim();
+  if (!q) return;
+  const ctx = {};
+  if (state.selected) ctx.trend_id = state.selected;
+  if ($("#f-market").value) ctx.market = $("#f-market").value;
+  $("#q").value = "";
+  runAgent(q, "/api/agent/chat", { session_id: SESSION, message: q, context: Object.keys(ctx).length ? ctx : null });
+}
+$("#send").onclick = ask;
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+document.querySelectorAll(".quick button").forEach(b => b.onclick = () => {
+  const kind = b.dataset.kind;
+  if (kind === "trend_brief" && !state.selected) { alert("Choisir d'abord une tendance dans l'onglet Tendances."); return; }
+  const body = { kind };
+  if (kind === "trend_brief") body.trend_id = state.selected;
+  if ($("#f-market").value) body.market = $("#f-market").value;
+  runAgent(KINDS[kind] + (kind === "trend_brief" ? " : " + currentTrend().label : ""), "/api/agent/synthesis", body);
+});
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + b.dataset.view));
+  if (b.dataset.view === "kpi") loadKpis();
+});
+renderAgentContext();
+
+// --- évènements -----------------------------------------------------------------------
+// --- onglet « Tous les KPI » ---------------------------------------------------------
+const FLAG_TXT = {
+  seasonality_unknown: "saisonnalité inconnue (moins de 104 semaines)",
+  short_history: "historique court (moins de 52 semaines)",
+  class_uncertain: "classe incertaine : l'intervalle chevauche un seuil",
+  peak_recent: "pic récent",
+  semaines_interpolees: "semaines manquantes interpolées",
+};
+const kcard = (v, l, s) => `<div class="kpi"><div class="v">${v ?? '<span class="na">n.d.</span>'}</div><div class="l">${l}</div><div class="s">${s || ""}</div></div>`;
+const num = (v, d = 1) => v == null || Number.isNaN(+v) ? null : (+v).toFixed(d).replace(/\.0+$/, "");
+const dt = (v) => v ? new Date(v).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : null;
+const pct = (v) => v == null ? null : Math.round(v * 100) + " %";
+
+function fillKpiSelectors() {
+  const sel = $("#kpi-trend");
+  if (!state.trends.length) return;
+  const keep = sel.value || state.selected;
+  sel.innerHTML = state.trends.map(i => `<option value="${esc(i.trend.id)}">${esc(i.trend.label)}</option>`).join("");
+  if (keep) sel.value = keep;
+  if (!$("#kpi-market").options.length)
+    $("#kpi-market").innerHTML = '<option value="">Tous pays (global)</option>' +
+      Object.keys(MARKETS).filter(m => m !== "ZZ").map(m => `<option value="${m}">${MARKETS[m]}</option>`).join("");
+}
+
+async function loadKpis() {
+  fillKpiSelectors();
+  try {
+    const d = state.dash || await api("/api/dashboard"), k = d.kpis;
+    $("#kpi-global").innerHTML =
+      kcard(k.trends_tracked, "tendances suivies", "ingrédients et notes") +
+      kcard(k.trends_validated_or_better, "tendances confirmées", "score de 75 ou plus") +
+      kcard(k.active_alerts, "alertes actives", "à traiter maintenant") +
+      kcard(k.watchlist, "à surveiller", "pas encore mûres") +
+      kcard(num(k.mean_durability), "score moyen", "sur 100") +
+      kcard(k.last_run_id, "dernier calcul", "numéro du run") +
+      kcard(k.last_run_status, "état du calcul", "succès, échec ou en cours") +
+      kcard(dt(k.last_run_finished_at), "fin du calcul", "date et heure");
+  } catch (e) { $("#kpi-global").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  try {
+    const h = await api("/api/health"), l = h.llm || {};
+    $("#kpi-health").innerHTML =
+      kcard(h.status, "état de l'API", "") +
+      kcard(h.database ? "connectée" : "HORS LIGNE", "base de données", "") +
+      kcard(h.scoring_version, "version du score", "v2 = désaisonnalisé") +
+      kcard((h.enabled_sources || []).length, "sources actives", esc((h.enabled_sources || []).join(", "))) +
+      kcard(dt(h.worker_last_seen), "dernier signe du worker", "doit être récent") +
+      kcard(num(h.last_success_run_age_hours), "âge du dernier calcul réussi", "en heures") +
+      kcard(dt(h.last_issue_at), "dernière newsletter", "") +
+      kcard(l.enabled ? (l.reachable ? "en ligne" : "injoignable") : "désactivée", "IA de rédaction", esc(l.model || ""));
+    $("#kpi-health-raw").textContent = JSON.stringify(h, null, 2);
+  } catch (e) { $("#kpi-health").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  if (state.trends.length && $("#kpi-trend").value) loadTrendKpis();
+}
+
+function contribTable(items, score) {
+  const total = items.reduce((s, i) => s + (i.points || 0), 0);
+  const ok = score != null && Math.abs(total - score) < 0.01;
+  const rows = items.map(i => `<tr><td>${esc(CRITERIA[i.criterion]?.[0] || i.criterion)}</td>
+    <td class="num">${i.weight ?? ""}</td><td class="num">${i.value == null ? '<span class="na">n.d.</span>' : (i.weight == null ? num(i.value) : Math.round(i.value * 100) + " %")}</td>
+    <td class="num">${num(i.points, 2)}</td></tr>`).join("");
+  return `<table><tr><th>Critère</th><th class="num">Poids</th><th class="num">Valeur</th><th class="num">Points</th></tr>${rows}
+    <tr><td><b>Total</b></td><td></td><td></td><td class="num"><b>${num(total, 2)}</b></td></tr></table>
+    <p class="hint">Contrôle RG31 : la somme des points doit égaler le score (${num(score, 2) ?? "n.d."}) : <b style="color:${ok ? "var(--up)" : "var(--down)"}">${ok ? "OK" : "ECART"}</b></p>`;
+}
+
+function persistenceBlock(p) {
+  if (!p) return '<p class="hint">Pas de détail de persistance pour cette portée.</p>';
+  if (p.ratio === undefined)
+    return `<p class="hint">Ce score a été calculé avec l'ancienne persistance (sans ratio). Lancer un nouveau calcul (onglet Tester) pour obtenir ratio et part.</p>`;
+  const rows = [
+    ["Ratio de niveau", num(p.ratio, 3), "médiane récente / médiane de la référence"],
+    ["Part au-dessus du seuil", num(p.part, 1) + " %", "semaines récentes au-dessus de médiane + MAD"],
+    ["Note niveau", num(p.note_niveau, 1), "0 à 100, bornée entre ratio 0,3 et 1,3"],
+    ["Valeur de persistance", num(p.valeur_100, 1), "0,6 x note niveau + 0,4 x part"],
+    ["Seuil", num(p.threshold, 2), ""],
+    ["Semaines au-dessus", p.weeks_above + " sur " + p.recent_weeks, ""],
+    ["Médiane récente", num(p.mediane_recente, 2), ""],
+    ["Médiane de référence", num(p.mediane_reference, 2), p.reference === "base" ? "26 semaines de base" : p.reference],
+  ];
+  return `<table>${rows.map(r => `<tr><td>${r[0]}</td><td class="num"><b>${r[1]}</b></td><td class="hint">${r[2]}</td></tr>`).join("")}</table>`;
+}
+
+function etsBlock(list) {
+  if (!list?.length) return '<p class="hint">Pas d\'ETS pour cette portée.</p>';
+  return `<table><tr><th>Source</th><th>Famille</th><th class="num">ETS</th><th>Origine</th><th>Alertes</th></tr>${list.map(e =>
+    `<tr><td>${esc((SOURCES[e.source_name.replace(" (global)", "")] || [e.source_name])[0])}${e.source_name.includes("global") ? " (global)" : ""}</td>
+     <td>${esc(e.family || "")}</td><td class="num"><b>${num(e.ets, 1) ?? "n.d."}</b></td><td>${esc(e.data_origin || "")}</td>
+     <td>${(e.flags || []).map(f => esc(FLAG_TXT[f] || f)).join(", ") || "-"}</td></tr>`).join("")}</table>`;
+}
+
+async function loadTrendKpis() {
+  const id = $("#kpi-trend").value, m = $("#kpi-market").value, q = m ? `?market=${m}` : "";
+  const box = $("#kpi-trend-body");
+  box.innerHTML = '<div class="empty">Chargement…</div>';
+  try {
+    const [ex, det] = await Promise.all([api(`/api/trend/${encodeURIComponent(id)}/explain${q}`), api(`/api/trends/${encodeURIComponent(id)}${q}`)]);
+    let fc = null;
+    try { fc = await api(`/api/predict/${encodeURIComponent(id)}${q}`); } catch (e) { fc = { error: e.message }; }
+    const last = det.score_history?.[det.score_history.length - 1] || {};
+    const st = ex.status;
+    const flags = (ex.flags || []).map(f => `<span class="pill" style="background:var(--c-watch)">${esc(FLAG_TXT[f] || f)}</span>`).join(" ") || '<span class="na">aucun flag</span>';
+    box.innerHTML = `
+      <div class="kpis">
+        ${kcard(score(ex.score), "score de durabilité", "sur 100, version " + esc(ex.scoring_version))}
+        ${kcard(pill(ex.classification), "classe", "")}
+        ${kcard(num(last.confidence, 0), "confiance", "sur 100")}
+        ${kcard(ex.interval?.score_low != null ? Math.round(ex.interval.score_low) + " à " + Math.round(ex.interval.score_high) : null, "intervalle du score", "bootstrap par blocs")}
+        ${kcard(st ? esc(st.label || st.status) : null, "statut", st ? "intensité ETS " + (num(st.ets_intensity, 1) ?? "n.d.") : "")}
+        ${kcard(ex.missing_criteria?.length ? esc(ex.missing_criteria.join(", ")) : "aucun", "critères manquants", "retirés du calcul")}
+      </div>
+      <p>Flags : ${flags}</p>
+      <h3>Contributions au score (RG31)</h3>${contribTable(ex.contributions || [], ex.score)}
+      <h3>Détail de la persistance (RG24)</h3>${persistenceBlock(ex.indicators_v2?.persistance)}
+      <h3>Régularité, pénalité et saisonnalité</h3>
+      <table>
+        <tr><td>Régularité : tau de Kendall</td><td class="num">${num(ex.indicators_v2?.regularite?.tau, 3) ?? "n.d."}</td></tr>
+        <tr><td>Régularité : pente</td><td class="num">${num(ex.indicators_v2?.regularite?.slope_pct ?? ex.indicators_v2?.regularite?.slope, 3) ?? "n.d."}</td></tr>
+        <tr><td>Pénalité événementielle</td><td class="num">${num(ex.indicators_v2?.penalite?.penalty ?? last.criteria?._penalite?.value, 1) ?? "0"}</td></tr>
+        <tr><td>Saisonnalité</td><td>${esc(ex.indicators_v2?.saisonnalite?.method || "n.d.")}</td></tr>
+        <tr><td>Début de la tendance</td><td>${esc(ex.indicators_v2?.debut_tendance?.start_week || "n.d.")}</td></tr>
+      </table>
+      <h3>ETS par source (RG42)</h3>${etsBlock(ex.ets_by_source)}
+      <h3>Prévision</h3>
+      ${fc.error ? `<p class="hint">${esc(fc.error)}</p>` : `<div class="kpis">
+        ${kcard(esc(fc.direction || "n.d."), "direction", esc(fc.label || ""))}
+        ${kcard(num(fc.reliability, 2), "fiabilité de la prévision", "")}
+        ${kcard(fc.stored ? "stockée" : "à la volée", "origine", esc(fc.source || ""))}
+        ${kcard(fc.alert_triggered ? "oui" : "non", "alerte déclenchée", "jamais par la prévision")}</div>`}
+      <details><summary>Réponses brutes de l'API</summary><pre class="raw">${esc(JSON.stringify({ explain: ex, predict: fc }, null, 2))}</pre></details>`;
+  } catch (e) { box.innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+}
+
+// --- onglet « Tester » ------------------------------------------------------------------
+const T = { ctx: null };
+async function testContext() {
+  if (T.ctx) return T.ctx;
+  const trends = state.trends.length ? state.trends : await api("/api/trends");
+  const clients = await api("/api/clients");
+  const tid = $("#kpi-trend").value || state.selected || trends[0]?.trend.id;
+  const matches = await api("/api/matches?limit=5");
+  T.ctx = { tid, cid: clients[0]?.id, match: matches[0] };
+  return T.ctx;
+}
+const OK = (info) => ({ ok: true, info });
+const WARN = (info) => ({ ok: true, warn: true, info });
+const must = (cond, info) => { if (!cond) throw new Error(info); };
+
+const READ_TESTS = [
+  ["Santé de l'API", "GET /api/health", async () => { const h = await api("/api/health"); must(h.database, "base hors ligne"); return OK(`base connectée, score ${h.scoring_version}, ${h.enabled_sources.length} sources`); }],
+  ["Chiffres clés", "GET /api/dashboard", async () => { const d = await api("/api/dashboard"); return OK(`${d.kpis.trends_tracked} tendances, ${d.kpis.active_alerts} alertes`); }],
+  ["Liste des tendances", "GET /api/trends", async () => { const t = await api("/api/trends"); must(t.length, "aucune tendance"); const n = t.filter(i => i.latest_score?.durability != null).length; return n ? OK(`${t.length} tendances, ${n} avec un score`) : WARN(`${t.length} tendances mais aucun score : lancer un calcul`); }],
+  ["Détail d'une tendance", "GET /api/trends/{id}", async () => { const c = await testContext(); const d = await api(`/api/trends/${c.tid}`); return OK(`${d.trend.label} : ${d.weekly_signals.length} points, ${d.score_history.length} scores`); }],
+  ["Explication du score (RG31)", "GET /api/trend/{id}/explain", async () => { const c = await testContext(); const e = await api(`/api/trend/${c.tid}/explain`); const s = e.contributions.reduce((a, i) => a + i.points, 0); must(Math.abs(s - e.score) < 0.01, `somme ${s.toFixed(2)} différente du score ${e.score}`); return OK(`score ${num(e.score, 1)} = somme des points ${s.toFixed(1)}`); }],
+  ["Persistance v3 : ratio et part (RG24)", "GET /api/trend/{id}/explain", async () => { const c = await testContext(); const p = (await api(`/api/trend/${c.tid}/explain`)).indicators_v2?.persistance; if (!p || p.ratio === undefined) return WARN("score calculé avec l'ancienne persistance : relancer un calcul"); return OK(`ratio ${num(p.ratio, 2)}, part ${num(p.part, 0)} %, valeur ${num(p.valeur_100, 1)}`); }],
+  ["Prévision", "GET /api/predict/{id}", async () => { const c = await testContext(); const f = await api(`/api/predict/${c.tid}`); must(f.alert_triggered === false, "une prévision ne doit jamais alerter"); return OK(`direction ${f.direction || "n.d."}, ${f.stored ? "stockée" : "à la volée"}`); }],
+  ["Rétro-test", "GET /api/trackrecord", async () => { const r = await api("/api/trackrecord"); return r.batches.length ? OK(r.label) : WARN("aucun rétro-test enregistré"); }],
+  ["Clients", "GET /api/clients", async () => { const c = await api("/api/clients"); must(c.length, "aucun client"); return OK(c.length + " clients"); }],
+  ["Opportunités client x tendance", "GET /api/matches", async () => { const m = await api("/api/matches?limit=5"); return m.length ? OK(`${m.length} premiers matchs, meilleur ${num(m[0].opportunity_score, 0)}`) : WARN("aucun match : lancer un calcul"); }],
+  ["Recommandations d'un client", "GET /api/recommendations/{client}", async () => { const c = await testContext(); const r = await api(`/api/recommendations/${c.cid}`); return OK(`${r.a_proposer.length} à proposer, ${r.a_surveiller.length} à surveiller, ${r.ecartees.length} écartées`); }],
+  ["Argumentaire commercial", "GET /api/pitch/{trend}/{client}", async () => { const c = await testContext(); if (!c.match) return WARN("aucun match"); const p = await api(`/api/pitch/${c.match.trend_id}/${c.match.client_id}`); return OK(`origine : ${p.narrative.origin === "llm" ? "IA" : "texte automatique"}`); }],
+  ["Fiche de brief", "GET /api/brief/{match}", async () => { const c = await testContext(); if (!c.match) return WARN("aucun match"); const b = await api(`/api/brief/${c.match.id}`); must(b.markdown, "brief vide"); return OK(b.markdown.length + " caractères"); }],
+  ["Simulation what-if (rien n'est enregistré)", "POST /api/whatif", async () => { const c = await testContext(); const w = await api("/api/whatif", { trend_id: c.tid, client_id: c.cid, innovation_cycle_months: 6 }); return OK("simulation reçue : " + Object.keys(w).slice(0, 4).join(", ")); }],
+  ["Alertes", "GET /api/alerts", async () => { const a = await api("/api/alerts"); return OK(a.length + " alertes"); }],
+  ["Radar de candidats", "GET /api/candidates", async () => { const a = await api("/api/candidates"); return OK(a.length + " candidats"); }],
+  ["Aperçu de la newsletter", "GET /api/newsletters/preview", async () => { try { const base = $("#url").value.replace(/\/+$/, ""); const r = await fetch(base + "/api/newsletters/preview?sector=general", { headers: { "X-API-Key": $("#key").value.trim() } }); if (r.status === 404) return WARN("aucune édition composée : make digest"); must(r.ok, "erreur " + r.status); return OK((await r.text()).length + " caractères de HTML"); } catch (e) { throw e; } }],
+];
+const WRITE_TESTS = [
+  ["Lancer un calcul rapide", "POST /api/runs (admin)", "Collecte rapide et recalcul des scores. Écrit de nouvelles lignes de score (append-only).", async () => { const r = await api("/api/runs", { requested_by: "tableau de bord", kind: "daily" }); return OK("calcul n° " + r.id + " demandé, état : " + r.status); }],
+  ["Demander à l'agent", "POST /api/agent/chat", "Enregistre l'échange dans l'historique de l'agent.", async () => { const c = await testContext(); const a = await api("/api/agent/chat", { session_id: "test-tdb", message: "Quelle est la tendance la plus durable ?", context: { trend_id: c.tid } }); return OK((a.answer || "").slice(0, 120)); }],
+  ["Envoyer un retour commercial", "POST /api/feedback", "Crée un retour « contacté » sur le premier match.", async () => { const c = await testContext(); must(c.match, "aucun match"); const f = await api("/api/feedback", { match_id: c.match.id, status: "contacted", note: "test du tableau de bord" }); return OK("retour n° " + f.id); }],
+];
+
+function renderTests() {
+  const row = (t, i, grp, extra) => `<tr id="${grp}-${i}"><td><b>${esc(t[0])}</b><div class="hint" style="margin:0">${esc(t[1])}${extra ? " · " + esc(extra) : ""}</div></td>
+    <td class="st"></td><td class="inf"></td><td><button class="ghost" data-g="${grp}" data-i="${i}">Lancer</button></td></tr>`;
+  $("#t-read").innerHTML = READ_TESTS.map((t, i) => row(t, i, "r")).join("");
+  $("#t-write").innerHTML = WRITE_TESTS.map((t, i) => row(t, i, "w", t[2])).join("");
+  document.querySelectorAll("#view-test [data-g]").forEach(b => b.onclick = () => runTest(b.dataset.g, +b.dataset.i));
+}
+async function runTest(g, i) {
+  const t = (g === "r" ? READ_TESTS : WRITE_TESTS)[i], tr = $(`#${g}-${i}`);
+  if (g === "w" && !confirm(t[0] + "\n\n" + t[2] + "\n\nContinuer ?")) return "skip";
+  const st = tr.querySelector(".st"), inf = tr.querySelector(".inf");
+  st.innerHTML = "…"; inf.textContent = "";
+  const t0 = performance.now();
+  try {
+    const r = await t[g === "r" ? 2 : 3]();
+    st.innerHTML = `<span class="pill" style="background:${r.warn ? "var(--c-watch)" : "var(--up)"}">${r.warn ? "ATTENTION" : "OK"}</span>`;
+    inf.textContent = r.info + " (" + Math.round(performance.now() - t0) + " ms)";
+    return r.warn ? "warn" : "ok";
+  } catch (e) {
+    st.innerHTML = '<span class="pill" style="background:var(--down)">ECHEC</span>';
+    inf.textContent = e.message;
+    return "fail";
+  }
+}
+async function runAllTests() {
+  T.ctx = null; $("#t-all").disabled = true;
+  const res = { ok: 0, warn: 0, fail: 0 };
+  for (let i = 0; i < READ_TESTS.length; i++) res[await runTest("r", i)]++;
+  $("#t-sum").textContent = `${res.ok} OK, ${res.warn} attention, ${res.fail} échec`;
+  $("#t-all").disabled = false;
+}
+renderTests();
+$("#t-all").onclick = runAllTests;
+$("#kpi-go").onclick = loadTrendKpis;
+
+async function connect() {
+  store("tp_url", $("#url").value); store("tp_key", $("#key").value);
+  await checkHealth();
+  loadDashboard();
+  await loadTrends();
+  await loadBusiness();
+  fillKpiSelectors();
+  if (state.selected) selectTrend(state.selected);
+}
+$("#connect").onclick = connect;
+$("#key").addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
+$("#f-sector").onchange = loadTrends;
+$("#f-market").onchange = async () => {
+  await loadTrends(); renderAgentContext(); renderMatrix(); renderClients();
+  if (state.client) selectClient(state.client);
+  if (state.selected) selectTrend(state.selected);
+};
+if ($("#key").value) connect(); else checkHealth();
+</script>
+</body>
+</html>

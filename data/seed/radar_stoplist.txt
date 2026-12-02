@@ -1,0 +1,50 @@
+# RG44 : termes exclus du radar (marques et mots generiques). Une entree par ligne.
+# Mots generiques
+food
+drink
+beverage
+beauty
+skincare
+skin care
+fragrance
+perfume
+parfum
+recipe
+recette
+new
+nouveau
+best
+review
+video
+tiktok
+viral
+trend
+tendance
+sale
+promo
+gift
+cadeau
+organic
+bio
+vegan
+gluten free
+sans gluten
+sugar free
+sans sucre
+fr
+en
+de
+us
+plant based
+en organic
+# Marques connues (exemples a completer par l'equipe)
+coca cola
+pepsi
+nestle
+starbucks
+loreal
+dior
+chanel
+sephora
+nivea
+the ordinary

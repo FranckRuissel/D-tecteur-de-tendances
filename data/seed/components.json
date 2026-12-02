@@ -1,0 +1,21 @@
+{
+  "note": "RG46 : catalogue de composants pour les idees exploratoires. Libelles generiques, aucune marque. Claims neutres uniquement : aucun claim de sante ni claim reglemente.",
+  "forbidden_claims": ["anti age", "minceur", "detox", "brule graisse", "immunite", "guerit", "therapeutique", "medical", "clinique", "sans danger", "hypoallergenique", "anti rides", "perte de poids"],
+  "sectors": {
+    "food_beverage": {
+      "components": ["yuzu", "matcha", "hojicha", "sesame noir", "gingembre", "cardamome", "fleur de sureau", "miso", "ube", "pistache", "kumquat", "tamarin", "sarrasin grille", "cacao", "hibiscus"],
+      "formats": ["boisson petillante", "the glace", "barre", "glace", "yaourt", "biscuit", "sirop", "chocolat"],
+      "claims": ["origine tracee", "recette courte", "edition saisonniere", "sans colorant ajoute", "a partager"]
+    },
+    "fragrance": {
+      "components": ["yuzu", "the vert", "figue", "iris", "vetiver", "fleur d'oranger", "cardamome", "ambre gris de synthese", "bois de cedre", "poire", "rhubarbe", "encens", "matcha"],
+      "formats": ["eau de parfum", "brume corps", "bougie parfumee", "huile parfumee", "parfum solide"],
+      "claims": ["note signature", "edition limitee", "flacon rechargeable", "sillage leger"]
+    },
+    "beauty": {
+      "components": ["centella", "riz", "niacinamide", "ceramides", "the vert", "yuzu", "acide hyaluronique", "avoine", "camelia", "ginseng", "propolis", "matcha"],
+      "formats": ["serum", "creme", "baume", "masque tissu", "lotion tonique", "huile demaquillante"],
+      "claims": ["texture legere", "routine courte", "flacon rechargeable", "parfum discret"]
+    }
+  }
+}

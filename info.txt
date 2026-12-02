@@ -1,0 +1,1069 @@
+================================================================================
+ TRENDPULSE : CONTEXTE COMPLET DU SYSTEME
+================================================================================
+ Document de reprise. Objectif : qu'une personne qui n'a jamais vu le projet
+ comprenne ce qu'il fait, comment il est construit, ou sont les donnees,
+ comment le lancer, ce qui marche, ce qui ne marche pas, et ou on va.
+
+ Etat decrit : 30 novembre 2026.
+ Documents de reference dans le depot :
+   - README.md          : mode d'emploi technique (API, commandes, regles)
+   - docs/LIVRABLE.md   : dossier de presentation (probleme, choix, limites)
+   - les deux PDF de l'equipe (fiche de scoring, champs a collecter), hors
+     depot : c'est le referentiel metier. Les codes "RGxx" cites partout dans
+     le code et ici renvoient aux regles de gestion de cette fiche.
+
+ Aucun secret dans ce fichier. Les mots de passe et cles vivent dans .env
+ (jamais versionne).
+
+
+================================================================================
+ SOMMAIRE
+================================================================================
+  1. Le projet en une page
+  2. Vocabulaire
+  3. Architecture : services et fichiers
+  4. Le pipeline : ce qui se passe pendant un run
+  5. Les sources de donnees
+  6. La base de donnees : toutes les tables
+  7. Donnees brutes et EDA (ajout du 30/11/2026)
+  8. Les scores : Durability, Fit, Timing, Opportunity, Confidence
+  9. Recommandations, alertes, agent IA
+ 10. L'API
+ 11. Lancer le systeme
+ 12. Securite et RGPD
+ 13. Tests
+ 14. Etat reel des donnees au 30/11/2026
+ 15. Limites connues et pieges
+ 16. Feuille de route (ce qu'on veut faire ensuite)
+ 17. Glossaire des regles RGxx
+
+
+================================================================================
+ 1. LE PROJET EN UNE PAGE
+================================================================================
+
+ Slogan : "TrendPulse tells Givaudan who to call, why now, and what to say."
+
+ Contexte : projet du groupe 20, Givaudan AI Challenge, sujet 3 (HETIC), role
+ Data. Givaudan cree des aromes et des parfums pour des marques de
+ l'agroalimentaire, de la beaute et de la parfumerie. Ses commerciaux ont
+ besoin de savoir quelle tendance proposer a quel client, sur quel marche, et
+ a quel moment.
+
+ Une tendance n'a de valeur commerciale que si trois conditions sont reunies :
+   - elle DURE (ce n'est pas un pic viral qui retombe en trois semaines) ;
+   - elle CONVIENT a un client precis (marque, cible, portefeuille, marche) ;
+   - le MOMENT est bon (ni trop tot, ni trop tard).
+
+ Ce que fait TrendPulse :
+   1. COLLECTE chaque jour des signaux publics (recherches Google, Wikipedia,
+      presse generale GDELT, presse pro RSS, publications OpenAlex, lancements
+      de produits Open Food Facts et Open Beauty Facts...).
+   2. MESURE la durabilite de chaque tendance, son adequation a chaque client
+      et le bon moment sur chaque marche.
+   3. RECOMMANDE, client par client : a proposer, a surveiller, ecartees, avec
+      preuves et signaux contraires.
+   4. REDIGE un pitch, des syntheses, et repond aux questions via un agent
+      conversationnel qui n'a pas le droit d'inventer un chiffre.
+
+ Perimetre actuel :
+   - 3 secteurs : food_beverage, fragrance, beauty
+   - 8 tendances :
+       food_yuzu             Yuzu                         food_beverage
+       food_matcha           Matcha                       food_beverage
+       food_hojicha          Hojicha                      food_beverage
+       food_dubai_chocolate  Dubai Chocolate              food_beverage
+       beauty_centella       Centella asiatica (cica)     beauty
+       beauty_rice           Rice extract (riz)           beauty
+       beauty_snail_mucin    Snail mucin                  beauty
+       fragrance_yuzu_note   Note olfactive yuzu          fragrance
+   - 6 clients de DEMONSTRATION (simules, a toujours afficher comme tels) :
+       CLI-FB-01, CLI-FB-02 (food), CLI-BE-01, CLI-BE-02 (beauty),
+       CLI-FR-01, CLI-FR-02 (fragrance)
+   - 6 marches (ISO 2 lettres) : FR, US, GB, DE, JP, KR.
+     "ZZ" = pas de pays (source mondiale).
+
+ Deux principes qui guident TOUTES les decisions :
+   - MAINTENABILITE : code court, plat, lisible, teste.
+   - HONNETETE DES DONNEES :
+       * une donnee absente n'est JAMAIS un zero (RG05) ;
+       * une donnee simulee est TOUJOURS etiquetee comme simulee ;
+       * aucun taux de precision n'est affiche sans base solide ;
+       * rien n'est modifie apres coup : l'historique est append-only (RG14).
+
+
+================================================================================
+ 2. VOCABULAIRE
+================================================================================
+
+ Tendance (trend)     Un concept suivi : yuzu, matcha... Table "trends".
+                      Chaque tendance a des "query_terms" par source (les
+                      mots a chercher) et un "profile" (prix, cibles, claims,
+                      marque "estimated").
+ Source               Une API externe ou un fichier qui fournit des signaux.
+ Type de source       Famille de source (RG03) : social, presse_generale,
+                      presse_professionnelle, recherche_academique,
+                      lancement_produit, retail_ecommerce, institutionnel...
+                      Sert a mesurer la "diversite".
+ Run                  Une execution complete du pipeline (collecte -> scores
+                      -> recommandations). Table "runs".
+ Observation          Le resultat d'UNE collecte : une source, une tendance,
+                      un marche, a un instant. Contient le payload brut.
+                      Table "source_observations".
+ Signal hebdomadaire  Une valeur par (tendance, marche, semaine, source),
+                      calculee depuis les observations. Table
+                      "weekly_signals". Semaine = lundi.
+ Semaine close        Semaine terminee. La semaine en cours n'est jamais
+                      ecrite (elle changerait encore).
+ Point brut           Une ligne de "raw_points" : un point lu tel quel dans
+                      un payload, sans traitement (voir section 7).
+ Match                Croisement tendance x client x marche, avec ses scores.
+ Fenetre de tir       Intervalle de temps conseille pour lancer une tendance
+                      chez un client. Toujours un intervalle, jamais une date.
+ Cas comparable       Tendance passee documentee (premier signal -> grand
+                      public), sert a estimer les delais par analogie.
+ A VALIDER            Etiquette dans config.py sur tout seuil choisi par
+                      l'equipe et pas encore valide par les Product Owners.
+
+
+================================================================================
+ 3. ARCHITECTURE : SERVICES ET FICHIERS
+================================================================================
+
+ 3.1 Services (docker-compose.yml)
+ ---------------------------------
+   db        PostgreSQL 16. Stocke tout. Volume "pgdata".
+   migrate   Se lance a chaque "up", execute "python run.py db-upgrade" avec
+             le compte ADMINISTRATEUR : cree tables, colonnes, vues, roles.
+             Idempotent, puis s'arrete. api et worker attendent sa fin.
+   api       FastAPI (uvicorn), port 8000. Compte applicatif seulement.
+   worker    "python run.py worker" : execute les runs en file d'attente ET
+             embarque le scheduler (APScheduler). Compte applicatif. Volume
+             "gtcache" pour le cache Google Trends (data/cache).
+   adminer   Interface web PostgreSQL sur http://127.0.0.1:8080 (machine
+             locale seulement). Serveur : db.
+
+ Sur la machine hote (hors Docker) :
+   Ollama    LLM local (qwen2.5:1.5b par defaut). Optionnel : sans lui, tout
+             marche avec des textes "template".
+   ngrok     Tunnel HTTPS public vers le port 8000 pour le front. L'URL
+             change a chaque redemarrage de ngrok (voir README, "Acces").
+
+ Pourquoi un worker separe de l'API ? Une collecte complete interroge une
+ dizaine d'API avec des pauses imposees (GDELT : 1 requete / 10 s). Elle dure
+ longtemps. POST /api/runs cree un run QUEUED et repond tout de suite ; le
+ worker l'execute en arriere-plan.
+
+ Pourquoi un LLM local ? Pas de cout par appel, aucune donnee client envoyee a
+ un tiers, et repli automatique sur des templates.
+
+ 3.2 Fichiers (structure volontairement plate, mise a jour du 01/12/2026)
+ ---------------------------------------------------------------------
+ 10 fichiers Python a la racine, 4 fichiers de tests dans tests/. Regle :
+ le moins de fichiers possible, regroupement par cohesion, pas par taille.
+   config.py        Constantes, poids, seuils, liste PARAMS_A_VALIDER (RG42 a
+                    RG53), texte de consentement versionne. Lit .env.
+   models.py        Tables SQLAlchemy et schemas Pydantic, vues de l'agent,
+                    upgrade_db (migrations idempotentes), roles, cles d'API.
+   collect.py       Collecteurs (dont youtube, pinterest_trends,
+                    tiktok_creative_center), registre, normalisation vers
+                    weekly_signals, aplatissement vers raw_points (ex
+                    ingest.py), regles de scraping RG52 (robots.txt, pause de
+                    10 s, statut bloquee), budget de quota YouTube.
+   pipeline.py      Les 15 etapes (STEPS), worker et scheduler (deplaces de
+                    run.py), rattrapage au demarrage, battement, sante,
+                    notifications, what-if, brief, purge.
+   scoring.py       Durability v1/v2, statuts evolutifs RG43, Client Fit,
+                    Timing, Opportunity, Confidence, alertes, paniers.
+   analytics.py     Desaisonnalisation, indicateurs v2, bootstrap, DTW,
+                    propagation, ETS par source (RG42), prevision (RG45),
+                    radar (RG44), idees genetiques (RG46, section isolee,
+                    sans import de scoring.py).
+   agent.py         LLM : pitch, syntheses, action suggeree, phrase d'idee,
+                    agent en lecture seule (18 outils), controle RG18, cache.
+   newsletter.py    NOUVEAU. Composition des editions (RG47), abonnements et
+                    double opt-in (RG48), import du fichier client (RG49),
+                    envoi SMTP ou dry run dans data/outbox, desinscription.
+   api.py           Routes FastAPI, cles, roles, journal d'acces.
+   run.py           Commandes : worker, scheduler, seed, run, ingest, digest,
+                    send, ets-calibrate, backtest, db-upgrade, create-key,
+                    revoke-key, purge, doctor.
+   Makefile         make up, run, ingest, flatten, digest, send, doctor,
+                    ets-calibrate, purge-dry-run, test.
+   tests/           conftest.py (fixtures et fausses reponses des sources),
+                    test_collect.py, test_scoring.py, test_newsletter.py,
+                    test_api.py (section 13).
+   data/seed/       Referentiels versionnes :
+                      trends.json            8 tendances, query_terms, profils
+                      clients.json           6 clients simules
+                      comparable_cases.csv   cas historiques (delais)
+                      events.csv             evenements connus (lignes avec
+                                             trend_id) et calendaires (sans),
+                                             fusion de known_events.csv et
+                                             calendar_events.csv
+                      fragrance_seed.json    echantillon fragrance SIMULE
+                      rss_feeds.json         10 flux RSS (tous desactives)
+                      components.json        NOUVEAU, catalogue des idees RG46
+                      radar_stoplist.txt     NOUVEAU, exclusions du radar RG44
+   data/import/     Fichiers clients. JAMAIS versionnes. Colonnes clients et
+                    ventes dans format_attendu.csv.exemple
+   data/outbox/     Emails ecrits en dry run. JAMAIS versionnes.
+   data/validation_cases.csv   cas pour le backtest
+   data/cache/      cache Google Trends (24 h), non versionne
+   docs/            LIVRABLE.md + schemas SVG
+   Supprimes au nettoyage : ingest.py et test_ingest.py (fusionnes),
+   requirements-ml.txt (extra ML retire), pytest.ini (dans tests/conftest.py),
+   dashboard-test.html (non reference), copies .env copy et info copy.txt.
+
+
+================================================================================
+ 4. LE PIPELINE : CE QUI SE PASSE PENDANT UN RUN
+================================================================================
+
+ Un run enchaine 15 etapes (pipeline.STEPS, RG50). Chaque etape lit et ecrit
+ en base. Chaque etape correspond a une future @task Airflow du meme nom.
+
+   1. collect           Interroge chaque source active, pour chaque tendance
+                        (et chaque marche si la source est geolocalisable).
+                        Une source bloquee (RG52) ou en quota (RG53) n'est
+                        plus appelee pendant le run.
+   2. flatten           Recopie les points du run dans raw_points (section 7).
+   3. normalize         Signaux hebdomadaires dans weekly_signals (RG14).
+   4. discover          Radar RG44 : nouveaux candidats dans trend_candidates.
+   5. score_ets         ETS par source depuis raw_points -> ets_scores (RG42).
+   6. score_durability  Durability v1 et v2 -> trend_scores.
+   7. status            Statut evolutif -> trend_status, trend_status_history.
+   8. forecast          Projection statistique -> forecasts (RG45).
+   9. score_timing      Maturite, croissance locale, fenetre de tir.
+  10. match_clients     Client Fit + Opportunity (jamais un candidat non publie).
+  11. alert             Alerte si les 4 seuils RG13 sont franchis.
+  12. recommend         Paniers par client et marche.
+  13. ideate            Idees genetiques exploratoires -> creative_ideas (RG46).
+  14. narrate           Textes (LLM ou template) -> narratives.
+  15. digest            Composition des 4 editions -> newsletter_issues (RG47).
+                        L'envoi est separe (lundi 7 h UTC, make send).
+
+ Cycle de vie d'un run :
+   QUEUED  -> (le worker le reserve : SELECT ... FOR UPDATE SKIP LOCKED +
+              verrou consultatif PostgreSQL, un seul run actif a la fois)
+   RUNNING -> SUCCESS ou FAILED.
+   Un run RUNNING depuis plus de RUN_STALE_MINUTES (worker arrete
+   brutalement) passe en FAILED au redemarrage du worker.
+
+ Qui cree les runs ?
+   - POST /api/runs (admin), parametre kind : full, daily, digest
+   - le scheduler embarque dans le worker (heures UTC dans config.SCHEDULE) :
+       collecte quotidienne des sources rapides a 5 h,
+       run complet le dimanche a 22 h,
+       composition des editions le lundi a 6 h, envoi le lundi a 7 h,
+       digest webhook le lundi a 7 h, purge chaque jour a 3 h,
+       battement du worker chaque minute dans system_state.
+     Rattrapage au demarrage du worker : dernier run reussi de plus de 26 h
+     (A VALIDER) -> nouveau run. Lundi apres 6 h sans edition -> composition.
+   - "make run", "make ingest", "make digest" (section 11).
+   - "python pipeline.py" (mode local historique, garde car cite par le README).
+
+ L'etat de chaque source pour un run est trace dans runs.source_status
+ (JSON) : nombre de succes, d'erreurs, requetes, 5 premieres erreurs, duree
+ de chaque etape (_steps), bilan de l'aplatissement (_flatten).
+
+
+================================================================================
+ 5. LES SOURCES DE DONNEES
+================================================================================
+
+ Sources actives par defaut (variable ENABLED_SOURCES dans .env) :
+   google_trends, wikipedia_pageviews, gdelt, open_food_facts,
+   open_beauty_facts, fragrance_seed, openalex, rss_trade_press, csv_import,
+   youtube, pinterest_trends, tiktok_creative_center
+
+ Source              Type (RG03)              Secteurs        Statut / remarque
+ ------------------  -----------------------  --------------  ------------------------------------------
+ google_trends       social                   tous            Gratuit mais FRAGILE : bibliotheque
+                                                              non officielle pytrends. Une ancre fixe
+                                                              par lot permet de comparer les lots
+                                                              ("rescaled"). Un terme trop faible face a
+                                                              l'ancre (valeur < 20) est redemande seul.
+                                                              Cache 24 h. Geolocalisee (1 appel/marche).
+ wikipedia_pageviews reference_persistance    tous            API officielle Wikimedia. Vues par jour et
+                     (hors diversite)                         par article. Sert a la persistance seulement.
+ gdelt               presse_generale          tous            Volume d'articles par jour + ton moyen.
+                                                              1 requete / 10 s. Les erreurs arrivent en
+                                                              texte avec un code 200. Le ton n'entre
+                                                              dans aucun score ("ton de la presse").
+ openalex            recherche_academique     food, beauty    Publications par mois. EXIGE une cle
+                                                              OPENALEX_API_KEY : sans cle -> statut
+                                                              "indisponible" (cas actuel).
+ rss_trade_press     presse_professionnelle   tous            10 flux dans data/seed/rss_feeds.json,
+                                                              TOUS enabled=false tant que leurs
+                                                              conditions d'usage ne sont pas verifiees
+                                                              -> "indisponible" (cas actuel). Seuls
+                                                              titre tronque, lien et date sont gardes.
+ open_food_facts     lancement_produit        food            Produits recents. created_t (date d'ajout
+                                                              dans la base) sert de PROXY de date de
+                                                              lancement. Pays et magasins = proxy de
+                                                              distribution.
+ open_beauty_facts   lancement_produit        beauty,         Meme API. Couverture PARTIELLE (petite
+                                              fragrance       base). Fragrance filtree sur en:perfumes.
+ fragrance_seed      lancement_produit        fragrance       SIMULE, saisi a la main. Toujours etiquete
+                                                              data_origin = simule.
+ csv_import          retail_ecommerce         tous            Ventes fournies par un client dans
+                                                              data/import/*.csv (colonnes concept_id,
+                                                              market, week, metric, value, source_name).
+                                                              Lignes invalides rejetees avec la raison.
+                                                              Aucun fichier aujourd'hui -> indisponible.
+ youtube             social                   tous            RG53. API officielle, cle YOUTUBE_API_KEY.
+                                                              Une recherche par semaine close, tendance
+                                                              et marche, pageInfo.totalResults seulement
+                                                              (videos_published, ESTIMATION). Quota
+                                                              10000 unites par jour, arret a 90 %.
+                                                              8 semaines d'historique au plus. Sans cle
+                                                              -> indisponible.
+ pinterest_trends    social                   tous            RG53. API v5, jeton PINTEREST_ACCESS_TOKEN.
+                                                              Serie temporelle -> ETS. Sinon croissances
+                                                              pour le radar et la confirmation. Secours
+                                                              scraping desactive. Sans jeton ->
+                                                              indisponible.
+ tiktok_creative_center social                tous            RG53. Scraping de la page publique (RG52),
+                                                              DESACTIVE par defaut. hashtag_rank et
+                                                              new_to_top100, data_origin proxy. Radar et
+                                                              confirmation seulement, jamais d'ETS.
+ Retires au nettoyage du 01/12/2026 : reddit, paid_social_x, efsa, fda,
+ espacenet (collecteurs, registre, config, tests).
+
+ Regles communes (RG21, RG52 qui remplace RG22) :
+   - User-Agent generique du projet, jamais d'e-mail personnel.
+   - Pause entre requetes, backoff exponentiel, Retry-After respecte.
+   - Cle absente ou echec -> "indisponible", "error", "bloquee" ou "quota",
+     JAMAIS zero. Une requete reussie qui renvoie zero est une vraie valeur.
+   - Scraping de pages publiques autorise seulement pour les sources listees
+     dans SCRAPING_ENABLED_SOURCES (vide par defaut) : robots.txt lu et
+     respecte, 10 s entre requetes, aucun cookie ni compte, aucune donnee
+     personnelle, seulement des comptes et des rangs, aucun contournement.
+     403, 429 ou captcha -> statut bloquee pour le run, sans nouvel essai.
+   - Chaque observation porte data_origin (reel, estime, proxy, simule).
+   - Familles de confirmation (CONFIRMATION_FAMILY, A VALIDER) distinctes des
+     types RG03 : recherche, reference (exclue), presse, science, produits,
+     social_video, social_visuel, ventes.
+   - Google Trends : backend pytrends, backend api non code (NotImplementedError
+     documente) tant que la doc officielle manque.
+
+
+================================================================================
+ 6. LA BASE DE DONNEES : TOUTES LES TABLES
+================================================================================
+
+ PostgreSQL 16 dans Docker (SQLite en memoire pour les tests). Les tables sont
+ declarees dans models.py et creees/completees par "db-upgrade" (jamais de
+ suppression). Colonnes JSON = JSONB sous PostgreSQL.
+
+ Referentiels (charges par "seed" depuis data/seed/) :
+   trends              Tendances, query_terms par source, profil estime.
+   clients             Clients : secteur, positionnement, gamme de prix,
+                       valeurs, cibles, marches actifs, cycle d'innovation,
+                       client_data_source (simule / reel).
+   comparable_cases    Cas historiques : premier signal, mainstream, delai,
+                       verified.
+   known_events        Evenements connus expliquant un pic.
+   calendar_events     Jours feries (bibliotheque holidays), Black Friday
+                       (calcule), evenements mobiles (a sourcer).
+   case_series         Historique Google Trends des cas verifies (DTW).
+
+ Execution et donnees :
+   runs                Un run : statut, parametres, source_status, dates.
+   source_observations DONNEES BRUTES. Une ligne par appel a une source :
+                       run_id, trend_id, source_name, source_type, market,
+                       collected_at, status (success, error, indisponible,
+                       not_applicable, disabled), error, content_hash,
+                       raw_payload (JSON tel que renvoye par le collecteur).
+                       Append-only.
+   raw_points          DONNEES BRUTES APLATIES pour l'EDA (section 7).
+   weekly_signals      DONNEES NORMALISEES. Une ligne par tendance, marche,
+                       semaine, source : signal_volume, event_linked,
+                       sector_data, granularity, tone_mean. Contrainte
+                       d'unicite (trend, market, week, source_name).
+
+ Resultats (append-only, chaque ligne reference run_id et scoring_version) :
+   trend_scores        Durability v1 et v2, intervalle, confiance, classe,
+                       flags, criteres manquants, contributions.
+   timing_estimates    Stade de maturite, croissance locale, delais par
+                       analogie (bas/haut), message de fenetre, timing_score.
+   client_matches      Fit, Durability, Timing, Opportunity, Confidence,
+                       niveau, par tendance x client x marche.
+   alerts              Alertes RG13 et leur statut.
+   recommendations     Paniers par client et marche (payload complet).
+   narratives          Textes generes (pitch, syntheses), origin llm/template.
+   backtest_results    Resultats du backtest.
+   trend_candidates    Concepts emergents decouverts (RG28), "a valider".
+   notifications       Webhooks envoyes ou simules.
+
+ Utilisateurs et securite :
+   api_keys            Cles d'API (hash SHA-256 seulement), role, clients.
+   access_log          Journal d'acces (sans corps de requete).
+   chat_messages       Historique du chat agent (purge a 90 jours).
+   feedback            Retours commerciaux contacted/won/lost (note purgee
+                       a 90 jours, statut conserve).
+
+ Tables ajoutees le 01/12/2026 (RG42 a RG51) :
+   ets_calibrations    k par indicateur et poids CRITIC figes par source,
+                       ecrits seulement par run.py ets-calibrate.
+   ets_scores          ETS par source, tendance, marche et run, append-only.
+                       ets NULL sous 8 fenetres d'historique, jamais 0.
+   trend_status        Statut courant par tendance et marche (ZZ = global).
+   trend_status_history Changements de statut, append-only (de, vers, run_id,
+                       raison JSON).
+   forecasts           Projections statistiques, append-only, jamais d'alerte.
+   creative_ideas      Idees genetiques exploratoires (graine, generation,
+                       composantes de fitness, mention exploratoire).
+   newsletter_issues   Editions par secteur et semaine ISO, versionnees, sans
+                       aucune adresse email.
+   newsletter_deliveries Envois (sent, dry_run, failed) par abonnement.
+   subscriptions       Abonnements, double opt-in, consentement versionne,
+                       jetons stockes en hash. Jamais lue par l'agent.
+   import_batches      Trace des imports de fichiers clients (lignes valides
+                       et rejetees), le fichier brut n'est jamais garde.
+   system_state        Battement du worker, quota YouTube du jour.
+   clients.owner_key_id NOUVELLE colonne (RG49) : cle qui a importe le client.
+ trend_candidates porte maintenant les statuts RG44 (candidat, suivi, publie,
+ rejete). Chaque candidat suivi devient une tendance cand_<id> de trends.
+
+ Tables heritees (plus ecrites, conservees pour l'historique, RG14) : lignes
+ reddit de source_observations, weekly_signals et raw_points, candidats RG28
+ "a valider" de trend_candidates.
+
+ Vues pour l'agent (lecture seule, role agent_ro) : agent_v_trends,
+ agent_v_clients, agent_v_runs, agent_v_scores, agent_v_timing,
+ agent_v_matches, agent_v_alerts, agent_v_recommendations, agent_v_weekly,
+ agent_v_evidence, agent_v_titles, et depuis le 01/12/2026 agent_v_status,
+ agent_v_status_history, agent_v_forecasts, agent_v_candidates, agent_v_ideas.
+ Aucune vue sur subscriptions, newsletter_deliveries ni import_batches.
+
+ Comptes PostgreSQL :
+   trendpulse      (POSTGRES_USER) administrateur, proprietaire des tables,
+                   utilise UNIQUEMENT par le service migrate.
+   trendpulse_app  API et worker : SELECT/INSERT/UPDATE/DELETE, aucun DDL.
+                   Les nouvelles tables recoivent ces droits automatiquement
+                   (ALTER DEFAULT PRIVILEGES).
+   agent_ro        Agent LLM : SELECT sur les vues agent_v_* seulement.
+
+ Consulter la base :
+   - Adminer : http://127.0.0.1:8080 (serveur "db", identifiants du .env)
+   - psql :
+     docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+   La base n'est PAS exposee sur un port de la machine (pas de 5432 publie).
+
+
+================================================================================
+ 7. DONNEES BRUTES ET EDA (AJOUT DU 30/11/2026)
+================================================================================
+
+ 7.1 Pourquoi
+ ------------
+ Objectif de l'equipe : explorer les donnees (EDA) dans un notebook, choisir
+ les sources importantes, puis faire du machine learning. Or :
+   - source_observations.raw_payload contient du JSON imbrique, avec une
+     structure differente par source : illisible directement dans pandas ;
+   - weekly_signals est deja traite (agrege a la semaine, filtre, remis a
+     l'echelle) : on ne voit plus la donnee d'origine.
+
+ 7.2 Ce qui a ete ajoute
+ -----------------------
+ Une table raw_points et une etape "flatten" juste apres "collect".
+
+ "Aplatir n'est pas traiter" : chaque point du payload devient une ligne, la
+ valeur est recopiee telle quelle.
+   - pas de remise a l'echelle (Google : "interest_raw" et
+     "interest_rescaled" sont deux metriques separees) ;
+   - pas d'agregation (Wikipedia reste au jour) ;
+   - pas de filtrage de dates, pas de semaines closes ;
+   - pas de dedoublonnage entre runs (la meme date collectee deux fois donne
+     deux lignes : utile pour voir si une source revise ses valeurs) ;
+   - valeur absente = NULL, jamais 0 ;
+   - observations en echec : aucun point (on les etudie dans
+     source_observations).
+
+ Colonnes de raw_points :
+   id, observation_id (lien vers source_observations), run_id, trend_id,
+   source_name, collected_at,
+   market      marche du point (ex : Wikipedia fr -> FR), sinon de
+               l'observation, ZZ si mondial
+   series      ce qui identifie la serie dans la source : terme Google,
+               projet/article Wikipedia, requete GDELT, code produit,
+               nom du flux RSS...
+   date        jour (Google, Wikipedia, GDELT, produits), semaine
+               (fragrance_seed, csv), ou 1er du mois (OpenAlex)
+   metric      nom de la mesure (voir tableau)
+   value       nombre recopie tel quel, ou NULL
+   attrs       contexte JSON (ancre Google, jour partiel, details produit...)
+
+ Metriques par source :
+   google_trends        interest_raw (0-100 relatif au lot),
+                        interest_rescaled (calcule par le collecteur via
+                        l'ancre ; absent si terme redemande seul)
+                        attrs : anchor, scale, partial, from_cache,
+                        low_resolution_refetched
+   wikipedia_pageviews  pageviews (vues/jour)
+   gdelt                article_volume (articles/jour), tone (ton moyen)
+   open_food_facts,     product_added (value = 1 par produit ; attrs :
+   open_beauty_facts    product_name, brands, countries_tags, stores_tags,
+                        categories_tags, labels_tags)
+   openalex             publications (par mois)
+   rss_trade_press      article (value = 1 ; attrs : matched, title, link)
+   reddit               score, num_comments (titre volontairement exclu)
+   fragrance_seed       signal_volume (SIMULE)
+   csv_import           la metrique du fichier (units, availability_pct, rank)
+
+ Le payload complet reste toujours dans source_observations.raw_payload :
+ raw_points est entierement reconstructible a partir de lui.
+
+ 7.3 Limite importante
+ ---------------------
+ Le payload stocke n'est pas la reponse HTTP verbatim : les collecteurs
+ gardent deja une selection (Open Food Facts : 8 champs, listes coupees a
+ 15-20 elements ; GDELT : date -> valeur ; OpenAlex : un compteur par mois).
+ Ce qui a ete jete a la collecte ne peut pas etre retrouve. Une etape future
+ possible : stocker aussi la reponse HTTP complete (table raw.http_responses
+ branchee sur collect._http_get), sauf pour le RSS (regle : jamais le texte
+ complet d'un article).
+
+ 7.4 Requetes utiles pour commencer l'EDA
+ ----------------------------------------
+ Qualite de collecte (sans aplatir) :
+   SELECT source_name, status, count(*), min(collected_at), max(collected_at)
+   FROM source_observations GROUP BY 1, 2 ORDER BY 1, 2;
+
+ Messages d'erreur frequents :
+   SELECT source_name, left(error, 80) AS err, count(*)
+   FROM source_observations WHERE status <> 'success'
+   GROUP BY 1, 2 ORDER BY 3 DESC;
+
+ Contenu aplati :
+   SELECT source_name, metric, count(*), count(value) AS non_null,
+          min(date), max(date), avg(value)
+   FROM raw_points GROUP BY 1, 2 ORDER BY 1, 2;
+
+ Une serie Google brute :
+   SELECT date, series, value, attrs->>'partial' AS partial
+   FROM raw_points
+   WHERE source_name = 'google_trends' AND metric = 'interest_raw'
+     AND trend_id = 'food_yuzu' AND market = 'FR'
+   ORDER BY date;
+
+ Dans un notebook : pd.read_sql(requete, engine) avec un engine SQLAlchemy.
+ La base n'etant joignable que dans le reseau Docker, il faudra soit lancer
+ le notebook dans un conteneur, soit publier le port 5432 en local
+ (127.0.0.1 seulement), idealement avec un compte en lecture seule. A decider
+ a l'etape notebook.
+
+
+================================================================================
+ 8. LES SCORES
+================================================================================
+
+ Tous les poids et seuils sont dans config.py. Deux versions de la
+ Durability sont calculees et stockees cote a cote : v1 (fiche de l'equipe)
+ et v2 (statistiques robustes). La v2 est utilisee en aval ; la v1 sert de
+ comparaison ("python run.py backtest --compare v1 v2").
+
+ 8.1 Durability (RG04) : la tendance va-t-elle durer ? (0-100)
+ -------------------------------------------------------------
+   Persistance       30   part des 26 dernieres semaines au-dessus du niveau
+                          de base (v2 : mediane de base + 1 MAD)
+   Regularite        20   croissance reguliere plutot qu'en dents de scie
+                          (v2 : tau de Kendall, pente de Theil-Sen, moins la
+                          dispersion des residus)
+   Diversite         20   nombre de types de sources ou la tendance apparait
+   Diffusion         15   nombre de marches et categories touches
+   Adoption precoce  10   presence dans les sources "en amont" (recherche,
+                          presse pro)
+
+   Renormalisation (RG05) : un critere sans donnee est retire et les poids
+   restants ramenes a 100. Une source en panne ne fait pas baisser le score ;
+   c'est la confiance qui baisse.
+
+   Penalite anti-buzz (RG06) : pic isole (z robuste > 3) + retention faible
+   (< 0,6, semaines +4 a +12 apres le pic / pic) -> -5 a -15 points. Les
+   semaines du calendrier (feries, Black Friday) ne comptent pas comme pic
+   organique.
+
+   v2 en plus :
+     - desaisonnalisation STL si >= 104 semaines ET saison detectee
+       (autocorrelation a 52 semaines >= 0,5), sinon flag
+       seasonality_unknown ;
+     - debut de tendance par CUSUM (PELT de ruptures si installe) ;
+     - bootstrap par blocs de 8 semaines (200 tirages) : intervalle
+       score_low / score_high (P10-P90), class_uncertain si l'intervalle
+       chevauche un seuil ;
+     - flags short_history, peak_recent.
+
+ 8.2 Client Fit (RG07) : la tendance convient-elle a ce client ? (0-100)
+ -----------------------------------------------------------------------
+   alignement de marque 25, cible 20, portefeuille 20, marche 15,
+   potentiel 10, capacite d'agir 10.
+   Niveaux : Priority >= 80, Strong >= 65, Potential >= 50, sinon Low.
+
+ 8.3 Market Timing (RG09) et fenetre de tir (RG10)
+ -------------------------------------------------
+   Timing = maturite 40 + croissance locale 30 + concurrence 20 + cycle
+   d'innovation du client 10.
+   Stades de maturite : emergent, croissance, signal_faible, maturite,
+   declin (calcules sur la croissance des 13 dernieres semaines et le nombre
+   de lancements).
+   Fenetre de tir : estimee PAR ANALOGIE avec des cas comparables verifies
+   (delai premier signal -> grand public). Il faut au moins 3 cas verifies
+   dans le secteur (ANALOG min_cases = 3). Aujourd'hui : 2 cas verifies en
+   food (Oat milk US 50 mois, Impossible Burger US 36,4 mois), 0 ailleurs
+   -> la fenetre affiche "Donnees comparables insuffisantes".
+   Le cycle d'innovation du client (innovation_cycle_months, repere 6-18
+   mois) entre dans le timing ; /api/whatif permet de le faire varier.
+   Analogues DTW (RG26) : comparaison de la courbe actuelle aux courbes des
+   cas verifies (case_series), meme limite de 3 cas.
+
+ 8.4 Opportunity (RG11) et Confidence (RG12, RG29)
+ -------------------------------------------------
+   Opportunity = 0,45 x Durability + 0,40 x Fit + 0,15 x Timing
+   Confidence = qualite de la preuve : nombre de types de sources,
+   profondeur d'historique, fraicheur, couverture du marche, cas verifies,
+   precision de l'intervalle (v2 : 8 composantes, -5 par flag
+   seasonality_unknown ou short_history).
+
+ 8.5 Explicabilite (RG31)
+ ------------------------
+   GET /api/trend/{id}/explain renvoie la contribution en points de chaque
+   critere. La somme des contributions est egale au score affiche. Depuis le
+   01/12/2026, il renvoie aussi l'ETS de chaque source avec la contribution de
+   chaque indicateur (somme egale a l'ETS de la source) et le statut courant.
+
+ 8.6 ETS par source (RG42, d'apres l'exemple ETS V3 de l'equipe)
+ ----------------------------------------------------------------
+   Entree : raw_points (jamais weekly_signals), chaque source dans son unite.
+   Fenetres de 14 jours (sources quotidiennes) ou de 4 points (A VALIDER).
+   Indicateurs G, A, R, Z, I, V, C, normalises par tanh (k = arctanh(0,9) /
+   Q90 des valeurs positives), bz = 0,4 I* + 0,5 V* + 0,1 C.
+   ETS = 100 x (w1 G* + w2 A* + w3 R + w4 Z* + w5 bz), poids CRITIC figes par
+   run.py ets-calibrate, sinon 0,25 / 0,15 / 0,30 / 0,20 / 0,10 (A VALIDER).
+   Moins de 8 fenetres : ETS NULL, statut historique_insuffisant.
+   Tests recopies du PDF : G = 0,75, k = 0,9815, G* = 0,627, ETS = 69,385,
+   comparateur ets_adaptive 21,65 et 73,85 (run.py backtest --ets).
+
+ 8.7 Statuts evolutifs (RG43)
+ ----------------------------
+   ets_intensity = mediane des ETS hors famille reference. confirmation =
+   familles avec un ETS >= 50 (A VALIDER). historique_insuffisant,
+   signal_isole (une famille, signal precurseur jamais penalise), confirme
+   (2 familles ou plus), installe (confirme depuis 4 semaines et Durability v2
+   >= 60), en_declin (intensite en baisse 3 fenetres de suite et retention
+   < 0,6), sous_seuil (aucune famille au-dessus du seuil, ajout).
+
+
+================================================================================
+ 9. RECOMMANDATIONS, ALERTES, AGENT IA
+================================================================================
+
+ Alerte (RG13) : Durability >= 60 ET Fit >= 65 ET Opportunity >= 70 ET
+ Confidence >= 70. Seules ces alertes sont notifiees (webhook compatible
+ Slack, WEBHOOK_DRY_RUN=true par defaut : rien n'est envoye).
+
+ Paniers de recommandations (RG33), par client et par marche :
+   A proposer     les 4 conditions RG13 sont remplies           (max 5)
+   A surveiller   une seule condition manque, ecart < 10 points (max 5)
+   Ecartees       tendance populaire (top 20 % des hausses)
+                  refusee, avec la raison                       (max 3)
+ Chaque recommandation contient : des preuves avec evidence_id existant
+ (RG34), des signaux contraires calcules en code et jamais vides (RG35),
+ l'evolution depuis le run precedent (nouveau, monte, stable, baisse,
+ sorti), une action suggeree redigee par le LLM, formulee comme une
+ exploration commerciale, sans promesse.
+
+ Agent (RG17, RG18) :
+   - lecture seule (role agent_ro, vues agent_v_*), aucun SQL genere par
+     le LLM : il choisit parmi 18 outils, choix valide par Pydantic, routeur
+     par mots-cles en secours, memoire de 6 echanges ;
+   - tout chiffre d'une reponse doit figurer dans les sorties d'outils, tout
+     evidence_id doit exister ; sinon repli sur un template ;
+   - chaque reponse porte origin (llm/template), tools_used, evidence_ids,
+     warnings ;
+   - respecte le perimetre client de la cle d'API.
+
+ Prevision (RG45, remplace RG19 et l'extra ML) : lissage exponentiel amorti,
+ horizons 4, 8, 13 et 26 semaines, intervalle P10 a P90 par bootstrap des
+ residus, pic logistique en fourchette (ou non_estimable), duree en "part des
+ scenarios simules", fiabilite haute, moyenne, faible ou non_fiable par MASE
+ contre la baseline naive saisonniere. Mention "projection statistique",
+ jamais d'alerte. Table forecasts.
+
+ Radar (RG44, remplace RG28) : requetes montantes Google Trends, croissance
+ des produits Open Facts, mots-cles Pinterest, hashtags TikTok. Candidats
+ suivis (20 au plus) comme tendances cand_<id>, memes calculs, passage
+ automatique a suivi (8 fenetres, 2 familles), approbation admin par
+ PATCH /api/candidates/{id}. Jamais propose a un client avant publication.
+
+ Idees genetiques (RG46) : combinaisons exploratoires, top 5 par secteur et
+ idees croisees, graine semaine ISO et secteur, mention "idee exploratoire
+ non validee par les donnees". Aucun poids ni seuil touche (RG20).
+
+ Newsletters (RG47, RG48, RG49) : 4 editions par semaine (food_beverage,
+ fragrance, beauty, general), personnalisees par abonne (marches, blocs,
+ clients). Double opt-in, desinscription en un clic, dry run dans
+ data/outbox par defaut. Fichier client rattache a la cle (owner_key_id).
+
+
+================================================================================
+ 10. L'API
+================================================================================
+
+ Base : http://localhost:8000 (ou l'URL ngrok). Doc interactive : /docs.
+ En-tetes : X-API-Key (obligatoire sauf /api/health),
+            ngrok-skip-browser-warning: 1 (via ngrok).
+
+ Roles des cles :
+   admin       tout, dont POST /api/runs, /api/newsletters/send, PATCH
+               /api/candidates/{id}
+   commercial  tendances + SES clients et ceux qu'il a importes (403 sinon),
+               import de son fichier client
+   lecture     tout en lecture, aucune ecriture (403)
+
+ Routes principales :
+   GET  /api/health                         etat base, LLM, sources (public)
+   GET  /api/dashboard                      KPI, top 5, alertes, sources
+   GET  /api/trends, /api/trends/{id}       tendances, historique, signaux
+   GET  /api/trend/{id}/explain             contribution de chaque critere
+   GET  /api/matches, /api/alerts, /api/clients
+   GET  /api/recommendations/{client_id}?market=&limit=
+   GET  /api/recommendations/{client_id}/history
+   GET  /api/pitch/{trend_id}/{client_id}   qui appeler, pourquoi, quoi dire
+   GET  /api/brief/{match_id}?format=json|markdown
+   POST /api/agent/chat, /api/agent/synthesis
+   POST /api/whatif                         recalcul sans rien enregistrer
+   POST /api/feedback                       contacted / won / lost
+   GET  /api/predict/{trend_id}             projection statistique (plus de 501)
+   GET  /api/candidates, PATCH /api/candidates/{id}   radar RG44
+   POST /api/clients/import                 clients de la cle ou ventes CSV
+   GET  /api/trackrecord                    retro-test, sans taux de precision
+   POST /api/runs, GET /api/runs/{id}       lancer / suivre un run (kind)
+   POST /api/subscriptions                  abonnement, double opt-in
+   GET  /api/subscriptions/confirm/{token}  sans cle d'API
+   GET  /api/subscriptions/unsubscribe/{token}  sans cle d'API, un clic
+   GET, PUT /api/subscriptions/me           abonnement de la cle
+   GET, DELETE /api/subscriptions[/{id}]    admin
+   POST /api/newsletters/send?dry_run=true  admin
+   GET  /api/newsletters/preview?sector=&subscription_id=
+
+ Le detail des corps de requete et des ecrans front est dans README.md.
+
+
+================================================================================
+ 11. LANCER LE SYSTEME
+================================================================================
+
+ 11.1 Premiere installation
+ --------------------------
+   cp .env.example .env
+   # remplacer API_KEY, POSTGRES_PASSWORD, APP_DB_PASSWORD, AGENT_DB_PASSWORD
+   docker compose up -d --build
+   curl localhost:8000/api/health
+   docker compose exec api python run.py create-key --label "Prenom Nom" \
+       --role commercial --clients CLI-FB-01
+
+ 11.2 Ingestion (commandes simplifiees, Makefile)
+ ------------------------------------------------
+ Tout passe par Docker. "docker compose run worker" lance d'abord le service
+ migrate : les tables manquantes sont creees automatiquement.
+
+   make help                               liste des commandes
+   make ingest                             collecte toutes les sources
+                                           actives, toutes les tendances,
+                                           puis raw_points. Aucun score.
+   make ingest SOURCES=gdelt,openalex      seulement ces sources
+   make ingest TRENDS=food_yuzu            seulement cette tendance
+   make ingest TRENDS=food_yuzu SOURCES=wikipedia_pageviews
+   make ingest-full                        collecte + tout le pipeline
+                                           (scores, alertes, recos)
+   make flatten                            aplatit les observations deja en
+                                           base, SANS appel reseau
+                                           (idempotent : rien n'est aplati
+                                           deux fois)
+   make build                              reconstruit les images apres une
+                                           modification du code
+   make up                                 redemarre toute la stack avec le
+                                           code a jour
+   make test                               tests en local
+   make run                                pipeline complet (15 etapes)
+   make digest                             composition des editions, apercu
+                                           HTML dans data/outbox
+   make send                               envoi (dry run par defaut)
+   make doctor                             base, worker, dernier run,
+                                           taille des donnees, Ollama
+   make ets-calibrate                      calibration ETS explicite
+   make purge-dry-run                      retention RG51 simulee
+
+ Sans make :
+   docker compose run --rm worker python run.py ingest [--sources a,b]
+       [--trends x,y] [--full | --flatten-only]
+
+ A la fin, un recapitulatif s'affiche : statut du run, succes/erreurs/
+ requetes par source, nombre de points bruts ajoutes par source.
+
+ Notes :
+   - Une ingestion complete est LONGUE (pauses imposees par les sources ; le
+     seul run complet reussi a dure environ 10 h). Commencer par une source
+     et une tendance pour tester.
+   - Le run de "make ingest" est cree directement en RUNNING : le worker ne
+     le prendra pas en double.
+   - Apres une modification du code, le worker qui tourne garde l'ancien
+     code tant qu'on n'a pas fait "make up".
+
+ 11.3 Autres commandes (run.py)
+ ------------------------------
+   python run.py seed                     referentiels et calendrier
+   python run.py run / ingest / digest / send
+   python run.py ets-calibrate            calibration ETS (jamais automatique)
+   python run.py backtest [--compare v1 v2] [--ets]
+   python run.py db-upgrade               migrations (compte admin)
+   python run.py create-key / revoke-key  cles d'API
+   python run.py purge [--dry-run]        purge RGPD, abonnements, retention
+   python run.py doctor                   sante
+ Dans Docker : docker compose exec api python run.py <commande>
+
+ 11.4 LLM local (optionnel)
+ --------------------------
+   ollama serve
+   ollama pull qwen2.5:1.5b
+   (LLM_ENABLED=false dans .env pour forcer les templates)
+
+ 11.5 Exposer pour le front
+ --------------------------
+   ngrok http 8000   -> mettre a jour l'URL dans README.md et la transmettre.
+   Le Mac doit rester allume. Sur le Wi-Fi de l'ecole, ngrok n'a pas reussi
+   a se connecter : utiliser un autre reseau.
+
+
+================================================================================
+ 12. SECURITE ET RGPD
+================================================================================
+
+   - Aucun secret dans le depot (.env non versionne). Valeurs factices dans
+     README et .env.example.
+   - Cles d'API personnelles : seul le hash est stocke, cle affichee une
+     seule fois, revocable.
+   - Comptes PostgreSQL separes (admin / applicatif / agent lecture seule).
+     api et worker ne recoivent aucun secret administrateur.
+   - Conservation (RG37) : chat et notes de feedback purges a 90 jours
+     (A VALIDER avec le DPO). Exception documentee a l'append-only : ces
+     textes libres peuvent contenir des donnees personnelles.
+   - Journal d'acces (RG38) : route, methode, statut, cle, client. Jamais le
+     corps de la requete. Conserve 365 jours (A VALIDER).
+   - Donnees collectees : publiques. RSS : jamais le texte complet d'un
+     article. Reddit desactive ; s'il est reactive, ses titres ne sont pas
+     recopies dans raw_points.
+   - Fichiers clients (data/import/*.csv) : jamais versionnes.
+   - Reste a faire hors code : designer le DPO, registre des traitements,
+     AIPD legere si des donnees client reelles sont importees.
+
+
+================================================================================
+ 13. TESTS
+================================================================================
+
+   make test   (ou .venv/bin/python -m pytest)
+   Aucun reseau, aucun Ollama : SQLite en memoire, fausses reponses des
+   sources dans conftest.py (donnees generees par formule, pas reelles).
+
+   Les tests sont dans tests/ (4 fichiers et conftest.py) :
+   test_collect.py   pipeline complet sur fixtures, pannes simulees, append-
+                     only, sources, import CSV, calendrier, aplatissement (ex
+                     test_ingest.py), scraping RG52 (refus hors liste,
+                     robots.txt, 403 et captcha bloquee), quota YouTube
+   test_scoring.py   regles v1 et v2, ETS (valeurs du PDF ETS V3), statuts,
+                     radar, prevision, idees genetiques
+   test_newsletter.py editions, abonnements, fichier client, lancement
+                     (rattrapage, battement, purge --dry-run, doctor)
+   test_api.py       routes, cles, roles, purge, journal, worker,
+                     db-upgrade, agent, import, feedback, what-if...
+
+   Tests d'integration PostgreSQL (marqueur "integration") : ignores sans
+   DATABASE_URL PostgreSQL. ATTENTION : ils VIDENT la base indiquee. Utiliser
+   une base dediee, jamais la base de production.
+
+   Sur ce Mac, la suite est tres lente (plusieurs minutes pour un import a
+   0 % de CPU) : le projet est sur le Bureau, probablement synchronise par
+   iCloud. Le 01/12/2026, des lectures du .venv et de data/seed ont meme
+   echoue ("Operation timed out"). Deplacer le projet hors du Bureau devrait
+   regler le probleme.
+
+
+================================================================================
+ 14. ETAT REEL DES DONNEES AU 30/11/2026
+================================================================================
+
+ Runs :
+   5 runs au total, 1 seul SUCCESS (run 3, du 12/11 20 h au 13/11 6 h,
+   environ 10 h). Les 4 autres sont FAILED : worker interrompu par un
+   redemarrage ou une reconstruction de conteneur.
+   Aucune collecte depuis le 13/11 : le scheduler n'a pas produit de run
+   depuis (machine ou Docker eteint a 5 h UTC, ou worker redemarre).
+
+ source_observations (toutes collectees les 12 et 13/11) :
+   source               success  error  indisponible  not_applicable
+   google_trends           56     40         -              -
+   wikipedia_pageviews     12      -         -              4
+   gdelt                    3      5         -              -
+   open_food_facts          2      2         -              -
+   open_beauty_facts        4      -         -              -
+   fragrance_seed           1      -         -              -
+   openalex                 -      -         7              -    (pas de cle)
+   rss_trade_press          -      -         8              -    (flux off)
+   csv_import               -      -         8              -    (pas de CSV)
+
+ raw_points (apres "make flatten" du 30/11) : 25 925 points
+   wikipedia_pageviews  pageviews          15 955   2024-11-14 -> 2026-11-12
+   google_trends        interest_raw        7 560   2024-11-10 -> 2026-11-08
+   google_trends        interest_rescaled     105
+   gdelt                article_volume      2 058   2024-11-14 -> 2026-11-12
+   open_food_facts      product_added         162   2024-12-02 -> 2026-11-11
+   open_beauty_facts    product_added          79   2024-12-04 -> 2026-11-07
+   fragrance_seed       signal_volume           6   (simule)
+   Aucune valeur NULL a ce jour.
+
+ weekly_signals : 7 540 lignes, 8 tendances, 2024-11-11 -> 2026-11-02.
+ trend_scores : 96 lignes. clients : 6 (simules).
+
+ Consequence pour l'EDA et le ML : on a ~2 ans d'historique quotidien pour
+ Wikipedia, Google et GDELT, mais une seule "photo" (un seul run reussi).
+ On ne peut pas encore etudier la stabilite des sources dans le temps ni
+ l'evolution des scores. Il faut d'abord faire tourner la collecte
+ regulierement.
+
+
+================================================================================
+ 15. LIMITES CONNUES ET PIEGES
+================================================================================
+
+   - Google Trends : bibliotheque non officielle, ~40 % d'erreurs au dernier
+     run. Valeurs relatives (0-100) au lot de termes, pas absolues. Google
+     revise les valeurs recentes ; les jours "partial" sont incomplets.
+   - Open Food/Beauty Facts : created_t = date d'ajout dans la base, PAS la
+     date de lancement reelle (proxy). Couverture beaute partielle.
+   - Fragrance : tres peu de sources publiques, confiance basse assumee ;
+     fragrance_seed est simule.
+   - Fenetre de tir et analogues indisponibles : 2 cas comparables verifies
+     en food, 0 ailleurs (il en faut 3 par secteur).
+   - OpenAlex sans cle, RSS desactives, pas de CSV client : 3 sources
+     prevues ne remontent rien.
+   - Seuils "A VALIDER" non confirmes par les Product Owners.
+   - Les payloads stockes sont deja une selection (section 7.3).
+   - Collecte dependante du Mac : si le Mac ou Docker est eteint, rien n'est
+     collecte ; un redemarrage de conteneur pendant un run le fait echouer.
+   - URL ngrok qui change a chaque redemarrage.
+   - Le profil des tendances (prix, cibles, claims) est ESTIME
+     (profile.estimated = true).
+   - Clients de demo simules : tout score de Fit est illustratif tant que
+     de vrais clients ne sont pas importes.
+
+
+================================================================================
+ 16. FEUILLE DE ROUTE (CE QU'ON VEUT FAIRE ENSUITE, PAS A PAS)
+================================================================================
+
+ Mise a jour du 01/12/2026 (RG42 a RG53, nouvelle orientation newsletter) :
+   - Valider la liste config.PARAMS_A_VALIDER avec les Product Owners.
+   - Obtenir YOUTUBE_API_KEY et PINTEREST_ACCESS_TOKEN, verifier l'industry_id
+     TikTok par secteur avant d'ajouter tiktok_creative_center a
+     SCRAPING_ENABLED_SOURCES.
+   - Lancer make ets-calibrate des que chaque source a 8 fenetres d'historique.
+   - Choisir la strategie de retention RG51 (durees aujourd'hui a None).
+   - RG39 (masquage client), RG40 et RG41 : absentes du code, a specifier.
+   - Brancher le front sur /api/subscriptions et /api/newsletters/preview.
+
+ FAIT (30/11) :
+   [x] Couche de donnees brutes aplaties (raw_points) remplie a l'ingestion.
+   [x] Commandes d'ingestion simplifiees (make ingest / make flatten).
+
+ PROCHAINES ETAPES :
+   1. Faire tourner la collecte regulierement pour accumuler des runs
+      (sinon pas d'EDA temporelle possible). Option : ne pas eteindre le
+      worker, ou lancer "make ingest" chaque jour.
+   2. Notebook d'EDA (notebooks/01_eda_brut.ipynb) sur raw_points et
+      source_observations, sans traitement :
+        - qualite de collecte : taux d'erreur, couverture, fraicheur ;
+        - distributions, zeros, pics, trous, jours partiels ;
+        - recouvrement entre runs (une source revise-t-elle ses valeurs ?) ;
+        - correlations entre sources pour une meme tendance ;
+        - comparaison brut vs weekly_signals.
+      A decider : comment le notebook accede a la base (conteneur Jupyter
+      dans le compose, ou port 5432 publie en local) et avec quel compte
+      (creer un role lecture seule, sur le modele d'agent_ro).
+   3. Selection des sources : garder celles qui sont fiables (peu d'erreurs),
+      couvrantes, et informatives (apportent un signal non redondant).
+   4. Optionnel : stockage de la reponse HTTP complete (section 7.3) si
+      l'EDA montre qu'il manque de l'information.
+   5. Machine learning : features construites sur les sources retenues,
+      cible a definir (durable vs buzz, croissance future...). Attention a
+      la taille d'echantillon (8 tendances) et aux fuites temporelles
+      (toujours couper les series a as_of_date, comme le backtest).
+   6. Delai d'implementation d'une tendance chez un client X : aujourd'hui
+      estime par analogie (fenetre de tir RG10) + cycle d'innovation du
+      client, mais bloque faute de cas comparables verifies. Pistes :
+      documenter >= 3 cas verifies par secteur, utiliser les dates de
+      lancement observees (Open Food/Beauty Facts) par marche, puis
+      modeliser le delai premier signal -> lancement en tenant compte du
+      cycle d'innovation et du positionnement du client.
+
+ AUTRES TACHES D'EQUIPE (README, "A faire") :
+   - completer as_of_date dans data/validation_cases.csv ;
+   - documenter des cas comparables ;
+   - trancher la date virale de Dubai Chocolate (known_events.csv) ;
+   - sourcer les evenements mobiles (Ramadan, Nouvel An chinois...) ;
+   - verifier les conditions des flux RSS ;
+   - obtenir une cle OpenAlex au nom du projet ;
+   - valider les seuils A VALIDER avec les Product Owners ;
+   - verifier les categories Google Trends 44 (beauty) et 242 (fragrance) ;
+   - migration Airflow envisagee (une @task par etape) et hebergement cloud.
+
+
+================================================================================
+ 17. GLOSSAIRE DES REGLES RGxx CITEES
+================================================================================
+ Reconstitue a partir du code et du README. En cas de doute, la fiche de
+ scoring PDF de l'equipe fait foi (RG02, RG15 et RG30 n'y sont pas detaillees
+ ici).
+   RG01  semaine = lundi, code pays ISO, schema sector_data valide
+   RG03  types de sources
+   RG04  Durability (5 criteres ponderes)
+   RG05  donnee indisponible n'est pas zero, renormalisation des poids
+   RG06  penalite evenementielle anti-buzz
+   RG07  Client Fit
+   RG08  cycle d'innovation du client
+   RG09  Market Timing
+   RG10  fenetre de tir par analogie
+   RG11  Opportunity
+   RG12  Confidence
+   RG13  seuils d'alerte
+   RG14  append-only, semaines closes, tracabilite run/version/observations
+   RG16  robustesse : une source en panne ne bloque pas les autres
+   RG17  agent en lecture seule
+   RG18  aucun chiffre invente par le LLM
+   RG19  projection statistique encadree
+   RG20  feedback commercial, jamais utilise pour changer les poids
+   RG21  User-Agent generique, pauses, backoff
+   RG22  pas de scraping marchand ni reseau social
+   RG23a calendrier ; RG23b desaisonnalisation STL
+   RG24  indicateurs v2 (persistance, regularite, retention, CUSUM)
+   RG25  bootstrap et intervalle
+   RG26  analogues DTW
+   RG27  sequence des types de sources (affichage)
+   RG28  decouverte de candidats emergents
+   RG29  confiance v2
+   RG30, RG31  API, explicabilite
+   RG32  webhook / notifications
+   RG33  paniers de recommandations
+   RG34  preuves avec evidence_id
+   RG35  signaux contraires
+   RG36  acces : cles, roles, comptes PostgreSQL
+   RG37  conservation des textes libres
+   RG38  journal d'acces
+
+================================================================================
+ FIN
+================================================================================

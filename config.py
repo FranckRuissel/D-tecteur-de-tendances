@@ -1,0 +1,761 @@
+"""
+Configuration centrale de TrendPulse.
+
+Toutes les constantes metier sont ici. Les valeurs marquees "A VALIDER" sont
+des choix par defaut proposes par l'equipe Data, a confirmer avec les Product
+Owners ou calibrer (python run.py backtest). Les modules lisent config.X au moment de l'appel pour que les
+tests puissent modifier une valeur.
+"""
+
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+SEED_DIR = DATA_DIR / "seed"
+
+
+def _env_bool(name, default):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _env_list(name, default):
+    value = os.getenv(name)
+    if not value:
+        return list(default)
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+# ---------------------------------------------------------------------------
+# Infrastructure
+# ---------------------------------------------------------------------------
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///" + str(DATA_DIR / "trendpulse.db"))
+
+# RG36 : roles PostgreSQL separes. DATABASE_URL est le compte applicatif (API,
+# worker) : DML seulement, ni DDL ni CREATE ROLE. ADMIN_DATABASE_URL sert
+# uniquement a db-upgrade (tables, vues, roles). Vide : DATABASE_URL (SQLite, dev).
+ADMIN_DATABASE_URL = os.getenv("ADMIN_DATABASE_URL", "")
+APP_DB_USER = os.getenv("APP_DB_USER", "trendpulse_app")
+APP_DB_PASSWORD = os.getenv("APP_DB_PASSWORD", "")
+# false pour l'API et le worker sous Docker : aucun create_all au demarrage,
+# le schema est pose par le service migrate (db-upgrade, compte administrateur)
+DB_AUTO_MIGRATE = _env_bool("DB_AUTO_MIGRATE", True)
+
+# Aucun secret en dur. Sans API_KEY, les routes protegees refusent tout.
+# RG36 : API_KEY est la cle administrateur d'amorcage. Les autres cles sont dans
+# la table api_keys (hachees SHA-256), creees par python run.py create-key.
+API_KEY = os.getenv("API_KEY", "")
+API_ROLES = ("admin", "commercial", "lecture")
+# RG21 : User-Agent generique du projet, sans e-mail personnel. PROJECT_URL est
+# l'adresse publique du projet (depot ou page), jamais une adresse personnelle.
+PROJECT_URL = os.getenv("PROJECT_URL", "")
+
+
+def user_agent():
+    """User-Agent generique des sources publiques (RG21)."""
+    contact = ", +" + PROJECT_URL if PROJECT_URL else ""
+    return "TrendPulse/1.0 (projet etudiant HETIC, Givaudan AI Challenge" + contact + ")"
+
+
+SCORING_VERSION = "1.0.0"
+
+# ---------------------------------------------------------------------------
+# Sources (RG16)
+# ---------------------------------------------------------------------------
+
+# Les sources a cle (OpenAlex, YouTube, Pinterest) repondent "indisponible" tant
+# que la cle est absente, jamais zero (RG05).
+DEFAULT_ENABLED_SOURCES = [
+    "google_trends",
+    "wikipedia_pageviews",
+    "gdelt",
+    "open_food_facts",
+    "open_beauty_facts",
+    "fragrance_seed",
+    "openalex",
+    "rss_trade_press",
+    "csv_import",
+    "youtube",
+    "pinterest_trends",
+    "tiktok_creative_center",
+]
+ENABLED_SOURCES = _env_list("ENABLED_SOURCES", DEFAULT_ENABLED_SOURCES)
+
+# Marches suivis (RG01). ZZ = code ISO reserve "inconnu" pour les sources sans pays.
+MARKETS = _env_list("MARKETS", ["FR", "US", "GB", "DE", "JP", "KR"])
+GLOBAL_MARKET = "ZZ"
+
+# Profondeur de collecte
+COLLECT_LOOKBACK_WEEKS = 104
+
+HTTP = {
+    "timeout_seconds": 20,
+    "retries": 3,
+    "backoff_seconds": 2,
+    "max_retry_after_seconds": 60,
+}
+
+GOOGLE_TRENDS = {
+    "hl": "en-US",
+    "tz": 360,
+    # Categories Google Trends par secteur. 71 = Food & Drink.
+    # 44 et 242 sont a verifier dans l'interface Google Trends (A VALIDER).
+    "category_by_sector": {"food_beverage": 71, "beauty": 44, "fragrance": 242},
+    # Mot-cle d'ancrage fixe ajoute a chaque lot (A VALIDER)
+    "anchor_by_sector": {"food_beverage": "coffee", "beauty": "moisturizer", "fragrance": "perfume"},
+    "anchor_reference": 100.0,
+    # Sous ce maximum brut face a l'ancre, le terme est redemande seul (A VALIDER)
+    "min_raw_resolution": 20,
+    "max_terms_per_batch": 4,
+    "pause_seconds": 5,
+    "cache_dir": str(DATA_DIR / "cache" / "google_trends"),
+    "cache_ttl_hours": 24,
+}
+
+WIKI_PAGEVIEWS = {
+    "url": "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article",
+    # Projet de langue vers marche. Les langues multi-pays vont en ZZ.
+    "project_market": {"ja.wikipedia": "JP", "ko.wikipedia": "KR", "fr.wikipedia": "FR", "de.wikipedia": "DE"},
+    "pause_seconds": 1,
+}
+
+OPEN_FOOD_FACTS = {
+    "search_url": "https://world.openfoodfacts.org/cgi/search.pl",
+    "page_size": 50,
+    "max_pages": 2,
+    "pause_seconds": 1,
+}
+
+OPEN_BEAUTY_FACTS = {
+    "search_url": "https://world.openbeautyfacts.org/cgi/search.pl",
+    "page_size": 50,
+    "max_pages": 2,
+    "pause_seconds": 1,
+    # Filtre de categorie par secteur. en:perfumes verifie le 2026-11-12 (455 produits)
+    "category_by_sector": {"fragrance": "en:perfumes"},
+}
+
+# B1 OpenAlex (recherche_academique). Cle lue dans l'environnement.
+OPENALEX = {
+    "url": "https://api.openalex.org/works",
+    "api_key": os.getenv("OPENALEX_API_KEY", ""),
+    # Desactive pour Fragrance (consigne equipe)
+    "sectors": ["food_beverage", "beauty"],
+    "lookback_months": 24,
+    "pause_seconds": 1,
+}
+
+# B4 GDELT DOC 2.0 (presse_generale). Une requete toutes les 5 secondes au plus.
+# TimelineVolRaw et TimelineTone verifies en direct le 2026-11-12 (resolution jour).
+GDELT = {
+    "url": "https://api.gdeltproject.org/api/v2/doc/doc",
+    "volume_mode": "TimelineVolRaw",
+    "tone_mode": "TimelineTone",
+    "tone_enabled": True,
+    # 6 secondes ont encore donne un 429 en direct le 2026-11-12, d'ou 10
+    "pause_seconds": 10,
+}
+# Libelle impose pour le ton GDELT : jamais un avis de consommateurs, jamais dans un score
+TONE_LABEL = "ton de la presse"
+
+# ---------------------------------------------------------------------------
+# RG52 scraping de pages publiques (remplace RG22) et RG53 nouvelles sources
+# ---------------------------------------------------------------------------
+
+# Une source en mode scraping ne tourne que si son nom figure ici (.env, vide par defaut).
+SCRAPING_ENABLED_SOURCES = _env_list("SCRAPING_ENABLED_SOURCES", [])
+SCRAPING = {
+    # Pause minimale entre deux requetes d'une source en scraping (A VALIDER, au moins 10 s)
+    "min_pause_seconds": 10,
+    # Indices de captcha dans une page : la source passe en statut bloquee
+    "captcha_markers": ["captcha", "verify you are human", "are you a robot", "cf-challenge"],
+}
+
+# RG53 YouTube Data API v3 (search.list : 100 unites par appel)
+YOUTUBE = {
+    "url": "https://www.googleapis.com/youtube/v3/search",
+    "api_key": os.getenv("YOUTUBE_API_KEY", ""),
+    "daily_units": int(os.getenv("YOUTUBE_DAILY_UNITS", "10000")),
+    "search_cost_units": 100,
+    # Arret a 90 pour cent du budget quotidien (statut quota)
+    "stop_ratio": 0.9,
+    "pause_seconds": 1,
+}
+# Pas de remontee d'historique au-dela de ce nombre de semaines closes (A VALIDER)
+YOUTUBE_BACKFILL_WEEKS = 8
+
+# RG53 Pinterest API v5 trending keywords. Le secours par scraping reste desactive par defaut.
+PINTEREST = {
+    "url": "https://api.pinterest.com/v5/trends/keywords/{region}/top/{trend_type}",
+    "access_token": os.getenv("PINTEREST_ACCESS_TOKEN", ""),
+    "trend_type": "growing",
+    "limit": 50,
+    # Endpoint JSON appele par la page publique, utilise seulement en secours (scraping)
+    "public_url": "https://trends.pinterest.com/",
+    "pause_seconds": 1,
+}
+
+# RG53 TikTok Creative Center, page publique des hashtags en tendance. Scraping, desactive par defaut.
+# Radar et confirmation seulement, jamais d'ETS.
+TIKTOK_CREATIVE_CENTER = {
+    "base_url": "https://ads.tiktok.com",
+    "list_path": "/creative_radar_api/v1/popular_trend/hashtag/list",
+    "period_days": 7,
+    "limit": 100,
+    # Secteur TikTok (industry_id) par secteur TrendPulse (A VALIDER dans l'interface publique)
+    "industry_by_sector": {"food_beverage": "", "beauty": "", "fragrance": ""},
+}
+
+# RG53 Google Trends : interface de backend. pytrends est garde, le backend api attend la doc officielle.
+GOOGLE_TRENDS_BACKEND = os.getenv("GOOGLE_TRENDS_BACKEND", "pytrends")
+
+# B3 Presse professionnelle RSS. Chaque flux est enabled=false tant que l'equipe
+# n'a pas verifie ses conditions d'utilisation.
+RSS_FEEDS_PATH = str(SEED_DIR / "rss_feeds.json")
+RSS = {"pause_seconds": 2, "title_max_chars": 200}
+
+# B5 Import CSV client (retail_ecommerce), aucune collecte sur sites marchands
+CSV_IMPORT_DIR = str(DATA_DIR / "import")
+
+# RG23a Calendrier et evenements connus : un seul fichier data/seed/events.csv.
+# Ligne avec trend_id : evenement connu d'une tendance (RG06). Sans trend_id :
+# evenement calendaire mobile (Ramadan...). Les jours feries viennent de holidays.
+EVENTS_PATH = str(SEED_DIR / "events.csv")
+CALENDAR = {"years_back": 3, "years_forward": 1, "holidays_source_url": "https://pypi.org/project/holidays/"}
+# RG23a Black Friday calcule par regle (lendemain du quatrieme jeudi de novembre)
+BLACK_FRIDAY_MARKETS = ["US", "FR", "GB", "DE"]
+
+# Proxy marque referente : produit distribue dans au moins N pays (A VALIDER)
+REFERENCE_BRAND_MIN_COUNTRIES = 3
+
+# Pays Open Food Facts et Open Beauty Facts vers code ISO
+FACTS_COUNTRY_TO_ISO = {
+    "france": "FR", "united-states": "US", "united-kingdom": "GB", "germany": "DE",
+    "japan": "JP", "south-korea": "KR", "spain": "ES", "italy": "IT", "belgium": "BE",
+    "switzerland": "CH", "canada": "CA", "netherlands": "NL", "australia": "AU",
+    "mexico": "MX", "united-arab-emirates": "AE", "austria": "AT", "portugal": "PT",
+}
+
+FRAGRANCE_SEED_PATH = str(SEED_DIR / "fragrance_seed.json")
+
+# ---------------------------------------------------------------------------
+# RG03 Diversite
+# ---------------------------------------------------------------------------
+
+DIVERSITY_SOURCE_TYPES = [
+    "social", "presse_generale", "presse_professionnelle", "recherche_academique", "brevet",
+    "lancement_produit", "retail_ecommerce", "salon_professionnel", "institutionnel_reglementaire",
+]
+# Sources dont les marches sont de vrais pays (diffusion RG04). Les imports CSV
+# client (retail_ecommerce) sont aussi geolocalises.
+GEO_SOURCES = ["google_trends", "open_food_facts", "open_beauty_facts", "fragrance_seed"]
+# Sources continues utilisees pour la persistance et la regularite
+PERSISTENCE_SOURCES = ["google_trends", "wikipedia_pageviews"]
+
+# ---------------------------------------------------------------------------
+# RG04 Trend Durability Score
+# ---------------------------------------------------------------------------
+
+# Ancien jeu de poids (somme 95), conserve en commentaire :
+# DURABILITY_WEIGHTS = {"persistance": 30, "regularite": 20, "diversite": 20, "diffusion": 15, "adoption_precoce": 10}
+# Nouveau jeu (A VALIDER). Somme 95 : tous les diviseurs lisent sum(DURABILITY_WEIGHTS.values()).
+DURABILITY_WEIGHTS = {
+    "persistance": 25,
+    "regularite": 20,
+    "diversite": 20,
+    "diffusion": 15,
+    "adoption_precoce": 15,
+}
+WEIGHTS = DURABILITY_WEIGHTS  # alias : meme objet, une seule source de verite
+
+DURABILITY = {
+    "window_weeks": 52,
+    # Une semaine compte si l'activite normalisee (0 a 100) depasse ce seuil (A VALIDER)
+    "persistence_threshold": 25.0,
+    "persistence_target_weeks": 26,
+    "regularity_min_weeks": 12,
+    "regularity_max_weeks": 36,
+    # Pente relative (% par semaine) donnant la note maximale (A VALIDER)
+    "regularity_slope_scale_pct": 2.0,
+    "volatility_factor": 0.5,
+    "volatility_max_penalty": 0.5,
+    "diversity_target_types": 4,
+    "diffusion_target_markets": 5,
+    "diffusion_target_categories": 5,
+    "early_adoption_types": ["recherche_academique", "brevet"],
+    "reference_brand_tiers": ["reference", "reference_proxy"],
+}
+
+DURABILITY_CLASSES = [
+    (90, "Accelerating Trend"),
+    (75, "Validated Trend"),
+    (60, "Emerging Trend"),
+    (40, "Weak Signal"),
+    (0, "Noise/Buzz"),
+]
+
+# ---------------------------------------------------------------------------
+# RG06 Penalite evenementielle
+# ---------------------------------------------------------------------------
+
+EVENT_PENALTY = {
+    "spike_k": 3.0,
+    "retention_weeks": 4,
+    "retention_max": 0.3,
+    "event_match_days": 21,
+    "min_weeks": 8,
+    "with_known_event": 15,
+    "without_known_event": 5,
+}
+
+# ---------------------------------------------------------------------------
+# Phase C algorithmes v2 (RG23b a RG29). Valeurs par defaut proposees,
+# A VALIDER avec les Product Owners. Les poids de la fiche ne changent pas.
+# ---------------------------------------------------------------------------
+
+SCORING_VERSION_V2 = "v2"
+# Version utilisee par timing, matching, alertes et recommandations. La v1 reste
+# calculee et stockee pour comparaison (RG14, append-only).
+SCORING_PRIMARY = SCORING_VERSION_V2
+
+SEASONAL_PERIOD = 52
+MIN_WEEKS_SEASONAL = 104
+# RG23b : STL n'est appliquee que si la saisonnalite est detectee : autocorrelation a
+# 52 semaines de la serie detendancee (droite de Theil-Sen retiree) >= ce seuil. Avec seulement deux cycles,
+# STL attribuerait sinon le bruit et les pics a la saison (A VALIDER).
+SEASONAL_ACF_MIN = 0.5
+# RG23b, RG45 : au-dela de ce pourcentage de semaines manquantes dans le calendrier hebdomadaire complet,
+# aucune correction saisonniere et flag seasonality_unknown. En dessous, les trous sont interpoles
+# lineairement pour estimer la saison seulement, jamais ecrits comme donnees (A VALIDER).
+SEASONAL_MAX_GAP_PCT = 20
+# Plancher de la MAD dans le seuil de persistance, en points sur 0 a 100 (A VALIDER)
+PERSISTENCE_MAD_FLOOR = 1.0
+# RG24 persistence_v3 (tous A VALIDER avec les Product Owners)
+# Ratio mediane recente / mediane de base : en dessous de ZERO la note niveau vaut 0, au dessus de FULL elle vaut 100.
+PERSISTENCE_RATIO_ZERO = 0.3  # A VALIDER
+PERSISTENCE_RATIO_FULL = 1.3  # A VALIDER
+# Poids de la note niveau et de la part de semaines au dessus du seuil dans la valeur de persistance
+PERSISTENCE_W_LEVEL = 0.6  # A VALIDER
+PERSISTENCE_W_SHARE = 0.4  # A VALIDER
+# Plancher du denominateur du ratio (mediane de base), en points sur 0 a 100 : evite toute division par zero
+PERSISTENCE_LEVEL_FLOOR = PERSISTENCE_MAD_FLOOR  # A VALIDER
+# Comparaison a la meme periode un an avant a partir de ce nombre de semaines d'historique
+PERSISTENCE_YOY_MIN_WEEKS = 78  # A VALIDER
+SMOOTH_WEEKS = 4
+PEAK_Z = 3.0
+RETENTION_LOW = 0.35
+RETENTION_MID = 0.6
+BOOTSTRAP_N = 200
+BLOCK_LEN = 8
+BOOTSTRAP_SEED = 20261112
+DTW_WINDOW = 12
+MIN_ANALOGS = 3
+
+V2 = {
+    "window_weeks": 52,
+    "base_weeks": 26,
+    "recent_weeks": 26,
+    # Retention : semaines +4 a +12 apres le pic
+    "retention_from": 4,
+    "retention_to": 12,
+    # CUSUM maison : seuils en ecarts robustes (A VALIDER)
+    "cusum_k": 0.5,
+    "cusum_h": 4.0,
+    # Lag maximal de la correlation decalee (RG27)
+    "max_lag_weeks": 12,
+    "top_analogs": 3,
+}
+
+# RG29 Confidence v2 (somme 100). A VALIDER.
+CONFIDENCE_V2_WEIGHTS = {
+    "types_sources": 20,
+    "profondeur": 15,
+    "fraicheur": 10,
+    "couverture_marche": 10,
+    "analogues": 10,
+    "source_client": 10,
+    "criteres_calculables": 15,
+    "precision_intervalle": 10,
+}
+# Points retires si la saisonnalite est inconnue ou l'historique court (A VALIDER)
+CONFIDENCE_V2_FLAG_PENALTY = {"seasonality_unknown": 5, "short_history": 5}
+
+# ---------------------------------------------------------------------------
+# RG07 Client Fit Score
+# ---------------------------------------------------------------------------
+
+FIT_WEIGHTS = {
+    "alignement_marque": 25,
+    "cible": 20,
+    "portefeuille": 20,
+    "marche": 15,
+    "potentiel": 10,
+    "capacite_agir": 10,
+}
+FIT_LEVELS = [(80, "Priority"), (65, "Strong"), (50, "Potential"), (0, "Low")]
+
+PRICE_TIERS = ["mass", "masstige", "premium", "luxury"]
+ACCOUNT_SIZE_VALUES = {"small": 0.25, "medium": 0.5, "large": 0.75, "key": 1.0}
+RELATIONSHIP_VALUES = {"key_account": 1.0, "active": 1.0, "prospect": 0.5, "dormant": 0.2}
+NEXT_LAUNCH_HORIZON_MONTHS = 18
+
+# ---------------------------------------------------------------------------
+# RG09 Market Timing Score
+# ---------------------------------------------------------------------------
+
+TIMING_WEIGHTS = {"maturite": 40, "croissance_locale": 30, "concurrence": 20, "cycle_client": 10}
+
+# Points par stade de maturite (A VALIDER)
+MATURITY_POINTS = {"emergent": 1.0, "croissance": 0.75, "signal_faible": 0.5, "maturite": 0.25, "declin": 0.0}
+
+TIMING = {
+    "growth_weeks": 13,
+    "min_weeks": 8,
+    "emergent_growth_min": 30.0,
+    "emergent_max_launches": 5,
+    "croissance_growth_min": 10.0,
+    "maturite_growth_min": -10.0,
+    "growth_floor_pct": -20.0,
+    "growth_cap_pct": 50.0,
+    "competition_saturation": 20,
+}
+
+# ---------------------------------------------------------------------------
+# RG10 Fenetre de tir
+# ---------------------------------------------------------------------------
+
+ANALOG = {"min_cases": 3, "high_confidence_cases": 6}
+INSUFFICIENT_ANALOGS_MESSAGE = "Données comparables insuffisantes"
+
+# ---------------------------------------------------------------------------
+# RG11 Opportunity
+# ---------------------------------------------------------------------------
+
+OPPORTUNITY_WEIGHTS = {"durability": 0.45, "fit": 0.40, "timing": 0.15}
+OPPORTUNITY_LEVELS = [(85, "High Priority"), (70, "Recommended"), (55, "Watchlist"), (0, "Low Priority")]
+
+# ---------------------------------------------------------------------------
+# RG12 Confidence Score (formule proposee, A VALIDER)
+# ---------------------------------------------------------------------------
+
+CONFIDENCE_WEIGHTS = {
+    "types_sources": 20,
+    "profondeur": 15,
+    "fraicheur": 10,
+    "couverture_marche": 10,
+    "cas_comparables": 10,
+    "source_client": 10,
+    "criteres_calculables": 25,
+}
+CONFIDENCE = {
+    "types_target": 4,
+    "depth_target_weeks": 36,
+    "fresh_full_days": 7,
+    "fresh_zero_days": 60,
+    "cases_target": 5,
+    "client_source_values": {"reel": 1.0, "simule": 0.6, "absent": 0.0},
+}
+
+# ---------------------------------------------------------------------------
+# RG13 Alertes
+# ---------------------------------------------------------------------------
+
+ALERT_THRESHOLDS = {"durability": 60, "fit": 65, "opportunity": 70, "confidence": 70}
+LOW_CONFIDENCE_MESSAGE = "Opportunité détectée, preuves insuffisantes avant contact client."
+
+# ---------------------------------------------------------------------------
+# Phase D recommandations (RG33 a RG35). Valeurs proposees, A VALIDER.
+# ---------------------------------------------------------------------------
+
+# Libelles des 4 conditions RG13
+CONDITION_LABELS = {"durability": "Durability", "fit": "Client Fit", "opportunity": "Opportunity",
+                    "confidence": "Confidence"}
+# "a surveiller" : une seule condition manque, avec un ecart inferieur a cette marge (points)
+SURVEILLER_MARGIN = 10
+# "ecartees" : hausse recente du signal dans le top N pour cent des tendances du run
+POPULAR_TOP_PCT = 20
+# Limites par client et par marche
+RECO_LIMITS = {"a_proposer": 5, "a_surveiller": 5, "ecartees": 3}
+# Variation d'opportunite (points) en dessous de laquelle une recommandation est "stable"
+CHANGE_TOLERANCE = 2.0
+# Fragrance : couverture faible sous ce nombre de types de sources actifs
+FRAGRANCE_MIN_SOURCE_TYPES = 2
+NO_COUNTER_EVIDENCE = "aucun signal contraire détecté sur les vérifications effectuées"
+
+# ---------------------------------------------------------------------------
+# RG15 LLM local
+# ---------------------------------------------------------------------------
+
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5:1.5b")
+LLM_ENABLED = _env_bool("LLM_ENABLED", True)
+LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "60"))
+LLM_EXTERNAL_TEXT_MAX_CHARS = 280
+# Garde le modele charge en memoire Ollama entre deux appels (evite le rechargement a froid)
+LLM_KEEP_ALIVE = os.getenv("LLM_KEEP_ALIVE", "30m")
+# Cache memoire des reponses brutes du LLM, par processus. La cle couvre modele,
+# prompt systeme et prompt : une donnee qui change (nouveau run, autre preuve)
+# donne un autre prompt, donc une nouvelle generation. La sortie en cache repasse
+# toujours par la validation (Pydantic, RG18).
+LLM_CACHE_ENABLED = _env_bool("LLM_CACHE_ENABLED", True)
+LLM_CACHE_TTL_SECONDS = int(os.getenv("LLM_CACHE_TTL_SECONDS", "86400"))
+LLM_CACHE_MAX_ITEMS = int(os.getenv("LLM_CACHE_MAX_ITEMS", "500"))
+
+# RG17 agent en lecture seule. Modele separe. AGENT_DATABASE_URL pointe vers le
+# role PostgreSQL agent_ro (SELECT sur les vues agent_v_*). Vide : meme base,
+# mais l'agent ne lit toujours que les vues, par des requetes ecrites en code.
+AGENT_LLM_MODEL = os.getenv("AGENT_LLM_MODEL", os.getenv("LLM_MODEL", "qwen2.5:1.5b"))
+AGENT_DATABASE_URL = os.getenv("AGENT_DATABASE_URL", "")
+AGENT_DB_PASSWORD = os.getenv("AGENT_DB_PASSWORD", "")
+AGENT_MEMORY_EXCHANGES = 6
+AGENT_MAX_ROWS = 20
+LLM_MAX_EVIDENCE = 12
+NARRATE_MAX_ITEMS = 10
+
+# ---------------------------------------------------------------------------
+# Phase G fonctionnalites commerciales (RG20, RG30, RG32)
+# ---------------------------------------------------------------------------
+
+# RG32 webhook compatible Slack. dry_run par defaut : rien n'est envoye, tout est journalise.
+WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")
+WEBHOOK_DRY_RUN = _env_bool("WEBHOOK_DRY_RUN", True)
+
+# ---------------------------------------------------------------------------
+# RG42 ETS par source (Emerging Trend Score, exemple ETS V3 de l'equipe)
+# ---------------------------------------------------------------------------
+
+ETS_VERSION = "ets-v3"
+# Fenetre glissante recalculee chaque semaine (A VALIDER)
+ETS_WINDOW_DAYS = 14
+# Sources hebdomadaires : fenetres de ETS_WINDOW_POINTS_WEEKLY semaines calendaires (et non de N points).
+# Une fenetre de moins de ETS_WINDOW_MIN_POINTS_WEEKLY points est ignoree (A VALIDER).
+ETS_WINDOW_POINTS_WEEKLY = 4
+ETS_WINDOW_MIN_POINTS_WEEKLY = 3
+# Fenetres d'historique minimales avant tout ETS (sinon NULL et historique_insuffisant)
+ETS_MIN_WINDOWS = 8
+# eps = ETS_EPS_PCT pour cent de la mediane historique (A VALIDER)
+ETS_EPS_PCT = 1.0
+# k = arctanh(ETS_TANH_TARGET) / Q90(X+) : la valeur Q90 donne X* = 0,9
+ETS_TANH_TARGET = 0.9
+ETS_TANH_QUANTILE = 90
+ETS_R_QUANTILE = 75
+# Indicateur de buzz bz (jamais B) = 0,4 I* + 0,5 V* + 0,1 C
+ETS_BZ_WEIGHTS = {"I": 0.4, "V": 0.5, "C": 0.1}
+# Poids par defaut tant que la calibration CRITIC a moins de ETS_MIN_WINDOWS fenetres (A VALIDER)
+ETS_DEFAULT_WEIGHTS = {"G": 0.25, "A": 0.15, "R": 0.30, "Z": 0.20, "bz": 0.10}
+# Comparateur ets_adaptive (run.py backtest uniquement, jamais pour le classement) (A VALIDER)
+ETS_ADAPTIVE_GAMMA = 6.0
+# Sources a granularite quotidienne : fenetre de ETS_WINDOW_DAYS jours. Les autres : fenetres de points.
+ETS_DAILY_SOURCES = ["wikipedia_pageviews", "gdelt", "rss_trade_press"]
+# Sources jamais utilisees pour l'ETS (radar et confirmation seulement, RG53)
+ETS_EXCLUDED_SOURCES = ["tiktok_creative_center"]
+
+# ---------------------------------------------------------------------------
+# RG43 confirmation et statuts evolutifs
+# ---------------------------------------------------------------------------
+
+# Familles de confirmation (A VALIDER), distinctes des types RG03 qui restent pour la diversite.
+# La famille reference est exclue du comptage et de ets_intensity.
+CONFIRMATION_FAMILY = {
+    "google_trends": "recherche",
+    "wikipedia_pageviews": "reference",
+    "gdelt": "presse",
+    "rss_trade_press": "presse",
+    "openalex": "science",
+    "open_food_facts": "produits",
+    "open_beauty_facts": "produits",
+    "youtube": "social_video",
+    "tiktok_creative_center": "social_video",
+    "pinterest_trends": "social_visuel",
+    "csv_import": "ventes",
+}
+EXCLUDED_FAMILIES = ["reference"]
+# Confirmation par une source sans ETS (radar et confirmation seulement, A VALIDER) :
+# TikTok confirme social_video si un hashtag de la tendance est dans le top 100,
+# Pinterest sans serie temporelle confirme social_visuel au-dela de cette croissance mensuelle.
+PINTEREST_CONFIRM_MIN_GROWTH_PCT = 25.0
+# Seuils des statuts (A VALIDER)
+ETS_CONFIRM_MIN = 50.0
+STATUS_INSTALLED_WEEKS = 4
+STATUS_INSTALLED_DURABILITY_MIN = 60.0
+STATUS_DECLINE_WINDOWS = 3
+STATUS_DECLINE_RETENTION_MAX = 0.6
+# Ordre d'affichage dans les newsletters, puis ets_intensity decroissante (A VALIDER)
+STATUS_RANK = ["confirme", "signal_isole", "installe", "en_declin", "sous_seuil", "historique_insuffisant"]
+STATUS_LABELS = {
+    "sous_seuil": "sous le seuil de confirmation",
+    "historique_insuffisant": "historique insuffisant",
+    "signal_isole": "signal isolé (précurseur, une seule famille de sources)",
+    "confirme": "confirmé par plusieurs familles de sources",
+    "installe": "installé",
+    "en_declin": "en déclin",
+}
+
+# ---------------------------------------------------------------------------
+# RG44 radar de candidats (remplace RG28)
+# ---------------------------------------------------------------------------
+
+# Candidats suivis par la collecte et seuils de croissance Open Facts (A VALIDER)
+RADAR_MAX_TRACKED = 20
+RADAR_STOPLIST_PATH = str(SEED_DIR / "radar_stoplist.txt")
+# Croissance du nombre de produits : 26 dernieres semaines contre les 26 precedentes
+RADAR_FACTS_WEEKS = 26
+RADAR_FACTS_MIN_PRODUCTS = 5
+RADAR_FACTS_MIN_GROWTH = 0.5
+RADAR_MIN_FAMILIES = 2
+RADAR_UNCLASSIFIED = "a_classer"
+# Terme sans base (croissance inconnue) classe en tete des nouveautes a partir de ce volume recent (A VALIDER)
+RADAR_NEW_MIN_RECENT = RADAR_FACTS_MIN_PRODUCTS
+CANDIDATE_STATUSES = ["candidat", "suivi", "publie", "rejete"]
+# Prefixe des tendances creees pour suivre un candidat (memes calculs que les tendances, RG44)
+CANDIDATE_TREND_PREFIX = "cand_"
+
+# ---------------------------------------------------------------------------
+# RG45 prevision (remplace RG19). Mention obligatoire "projection statistique".
+# ---------------------------------------------------------------------------
+
+FORECAST_LABEL = "projection statistique"
+FORECAST_PRIMARY_SOURCES = ["google_trends", "wikipedia_pageviews", "gdelt"]
+FORECAST_HORIZONS = [4, 8, 13, 26]
+FORECAST_MIN_WEEKS = 26
+FORECAST_BOOTSTRAP_N = 200
+FORECAST_SEED = 20261201
+FORECAST_PERCENTILES = (10, 90)
+# Horizon utilise pour la direction et la duree
+FORECAST_DIRECTION_HORIZON = 13
+# Portees calculees : None = global (ZZ) et chaque marche qui a une serie. Limiter sur un Mac lent.
+FORECAST_MARKET_SCOPES = None
+PEAK_MIN_GROWTH_WEEKS = 12
+# Borne haute du plateau au-dela de laquelle le pic est non estimable (A VALIDER)
+PEAK_MAX_RATIO = 3.0
+# Backtest a origine glissante, baseline naive saisonniere, MASE (A VALIDER)
+FORECAST_BACKTEST_HORIZONS = [4, 13]
+FORECAST_BACKTEST_MAX_ORIGINS = 12
+FORECAST_RELIABILITY = {"haute_mase": 0.8, "coverage_min": 0.70, "coverage_max": 0.90, "moyenne_mase": 1.0}
+FORECAST_RELIABILITY_LABELS = {"haute": "fiabilité haute", "moyenne": "fiabilité moyenne", "faible": "fiabilité faible",
+                               "non_fiable": "non fiable", "non_disponible": "fiabilité non mesurable"}
+
+# ---------------------------------------------------------------------------
+# RG46 idees genetiques creatives. Exploratoires : aucun score officiel,
+# aucune alerte, aucun poids ni seuil calibre (RG20).
+# ---------------------------------------------------------------------------
+
+COMPONENTS_PATH = str(SEED_DIR / "components.json")
+GENETIC = {
+    "population": 60,
+    "generations": 40,
+    "tournament": 3,
+    "mutation": 0.15,
+    "elitism": 2,
+    "top_n": 5,
+    # Partage de fitness : rayon de niche en distance de Hamming normalisee (A VALIDER)
+    "sharing_radius": 0.5,
+    # Une paire presente dans au moins ce nombre de produits est deja frequente, donc exclue (A VALIDER)
+    "pair_frequent_min": 20,
+    # Co-occurrence minimale d'un composant dans les produits du secteur (A VALIDER)
+    "cooccurrence_min": 1,
+}
+# Poids de la fitness des idees, exploratoires seulement (A VALIDER)
+FITNESS_WEIGHTS = {"durabilite": 0.35, "nouveaute": 0.25, "coherence": 0.25, "adequation": 0.15}
+IDEA_MENTION = "idée exploratoire non validée par les données"
+
+# ---------------------------------------------------------------------------
+# RG47 a RG49 newsletters, abonnements et fichier client
+# ---------------------------------------------------------------------------
+
+NEWSLETTER_SECTORS = ["food_beverage", "fragrance", "beauty", "general"]
+SECTOR_LABELS = {"food_beverage": "Food & Beverage", "fragrance": "Fragrance", "beauty": "Beauty",
+                 "general": "toutes catégories", "cross": "inter secteurs"}
+NEWSLETTER_MAX_EMERGING = 3
+NEWSLETTER_MAX_CLIENTS = 3
+NEWSLETTER_DRY_RUN = _env_bool("NEWSLETTER_DRY_RUN", True)
+NEWSLETTER_DEMO_CLIENTS = _env_bool("NEWSLETTER_DEMO_CLIENTS", False)
+DASHBOARD_URL = os.getenv("DASHBOARD_URL", "")
+# Adresse publique de l'API pour les liens de confirmation et de desinscription
+PUBLIC_API_URL = os.getenv("PUBLIC_API_URL", "http://localhost:8000")
+OUTBOX_DIR = str(DATA_DIR / "outbox")
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "")
+MARKET_GROUPS = {
+    "france": ["FR"],
+    "europe": ["FR", "GB", "DE"],
+    "amerique_du_nord": ["US"],
+    "asie_pacifique": ["JP", "KR"],
+}
+NEWSLETTER_BLOCKS = ["tendances", "opportunites_clients", "inspiration"]
+NEWSLETTER_FREQUENCIES = ["weekly"]
+NEWSLETTER_LOCALES = ["fr"]
+# Secret des jetons de desinscription (HMAC). Vide : API_KEY. Le jeton n'est stocke qu'en hash.
+SUBSCRIPTION_TOKEN_SECRET = os.getenv("SUBSCRIPTION_TOKEN_SECRET", "")
+# RG48 texte de consentement versionne. Toute modification change la version.
+CONSENT_TEXT_VERSION = "2026-12-01"
+CONSENT_TEXT = ("J'accepte de recevoir par email la veille TrendPulse selon les secteurs et marchés choisis. "
+                "Mon adresse sert uniquement à cet envoi, elle n'est jamais transmise ni utilisée par l'agent IA. "
+                "Je peux me désinscrire en un clic depuis chaque email.")
+# Ligne d'abonnement purgee apres la desinscription (A VALIDER)
+SUBSCRIPTION_RETENTION_DAYS_AFTER_UNSUB = 30
+# RG49 import du fichier client
+IMPORT_MAX_BYTES = 5 * 1024 * 1024
+IMPORT_MAX_ROWS = 5000
+
+# ---------------------------------------------------------------------------
+# Execution (RG50 lancement automatique et manuel)
+# ---------------------------------------------------------------------------
+
+SCHEDULE = {
+    # Collecte quotidienne des sources rapides
+    "daily_sources": ["google_trends", "wikipedia_pageviews", "gdelt", "rss_trade_press", "youtube"],
+    "daily_hour": 5,
+    # Run complet hebdomadaire, composition des editions puis envoi (heures UTC)
+    "weekly_run": {"day_of_week": "sun", "hour": 22},
+    "digest": {"day_of_week": "mon", "hour": 6},
+    "send": {"day_of_week": "mon", "hour": 7},
+}
+# Etapes sautees par la collecte quotidienne : le scoring complet est hebdomadaire
+DAILY_SKIP_STEPS = ["discover", "score_ets", "score_durability", "status", "forecast", "score_timing",
+                    "match_clients", "alert", "recommend", "ideate", "narrate", "digest"]
+RUN_KINDS = ["full", "daily", "digest"]
+WORKER_POLL_SECONDS = 10
+RUN_STALE_MINUTES = 180
+# Rattrapage au demarrage du worker (A VALIDER)
+RUN_CATCHUP_HOURS = 26
+HEARTBEAT_SECONDS = 60
+
+# RG37 conservation des textes libres (chat, note de feedback). A VALIDER avec le DPO.
+# Exception documentee a RG14 (append-only) : seuls ces textes sont purges.
+RETENTION_DAYS_TEXT = 90
+# RG38 journal d'acces. A VALIDER avec le DPO.
+ACCESS_LOG_RETENTION_DAYS = 365
+# Heure UTC du job quotidien de purge (RG37, RG38)
+PURGE_HOUR = 3
+
+# RG51 retention des donnees brutes. None : desactive. Strategie finale a decider (A VALIDER).
+RETENTION_RAW_PAYLOAD_DAYS = None
+RETENTION_RAW_POINTS_DAYS = None
+RETENTION_OUTBOX_DAYS = None
+# Tables jamais purgees (RG14)
+NEVER_PURGED_TABLES = ["weekly_signals", "ets_scores", "trend_scores", "trend_status_history", "forecasts"]
+
+# ---------------------------------------------------------------------------
+# Parametres A VALIDER ajoutes par RG42 a RG53 (relus par make doctor et le README)
+# ---------------------------------------------------------------------------
+
+PARAMS_A_VALIDER = [
+    "YOUTUBE_BACKFILL_WEEKS", "CONFIRMATION_FAMILY", "ETS_WINDOW_DAYS", "ETS_WINDOW_POINTS_WEEKLY", "ETS_EPS_PCT",
+    "ETS_DEFAULT_WEIGHTS", "ETS_ADAPTIVE_GAMMA", "ETS_CONFIRM_MIN", "STATUS_INSTALLED_WEEKS",
+    "STATUS_INSTALLED_DURABILITY_MIN", "STATUS_DECLINE_WINDOWS", "STATUS_DECLINE_RETENTION_MAX", "STATUS_RANK",
+    "RADAR_MAX_TRACKED", "RADAR_FACTS_MIN_PRODUCTS", "RADAR_FACTS_MIN_GROWTH", "PEAK_MAX_RATIO",
+    "FORECAST_RELIABILITY", "FORECAST_DIRECTION_HORIZON", "FITNESS_WEIGHTS", "GENETIC.sharing_radius",
+    "GENETIC.pair_frequent_min", "GENETIC.cooccurrence_min", "SUBSCRIPTION_RETENTION_DAYS_AFTER_UNSUB",
+    "RUN_CATCHUP_HOURS", "RETENTION_RAW_PAYLOAD_DAYS", "RETENTION_RAW_POINTS_DAYS", "RETENTION_OUTBOX_DAYS",
+    "SCRAPING.min_pause_seconds", "PINTEREST_CONFIRM_MIN_GROWTH_PCT", "FORECAST_MARKET_SCOPES",
+    "TIKTOK_CREATIVE_CENTER.industry_by_sector", "SEASONAL_MAX_GAP_PCT", "ETS_WINDOW_MIN_POINTS_WEEKLY",
+    "RADAR_NEW_MIN_RECENT",
+]

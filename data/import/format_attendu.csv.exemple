@@ -1,0 +1,5 @@
+concept_id,market,week,metric,value,source_name
+food_yuzu,FR,2026-10-26,units,120,client_sellout
+food_yuzu,FR,2026-10-26,availability_pct,85,client_sellout
+id,label,sector,brand_positioning,price_tier,brand_values,target_segments,product_categories,active_markets,account_size_tier,relationship_status,innovation_cycle_months
+CLI-EX-01,Client exemple,food_beverage,naturel,premium,naturel|origine,millennials|foodies,the|boissons,FR|DE,large,active,12
