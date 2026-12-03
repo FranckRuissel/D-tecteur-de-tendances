@@ -23,7 +23,7 @@ from email.message import EmailMessage
 from pathlib import Path
 
 from pydantic import ValidationError
-from sqlalchemy import delete, func, select
+from sqlalchemy import String, cast, delete, func, literal, select
 
 import config
 import scoring
@@ -31,7 +31,7 @@ from collect import last_closed_week
 from models import (
     Client, ClientIn, ClientMatch, CreativeIdea, CsvImportRow, Forecast, ImportBatch, ImportOut, NewsletterDelivery,
     NewsletterIssue, EtsScore, Subscription, TimingEstimate, Trend, TrendCandidate, TrendScore, TrendStatusHistory,
-    TrendStatusRow,
+    TrendStatusRow, is_followed,
 )
 
 logger = logging.getLogger("trendpulse.newsletter")
@@ -112,7 +112,7 @@ def trend_cards(session):
     avec la mention "nouveau sujet" (RG44).
     """
     cands = {config.CANDIDATE_TREND_PREFIX + str(c.id): c for c in session.scalars(select(TrendCandidate))}
-    trends = {t.id: t for t in session.scalars(select(Trend))}
+    trends = {t.id: t for t in session.scalars(select(Trend)) if is_followed(t)}      # RG64
     statuses = list(session.scalars(select(TrendStatusRow)))
     last_ets_run = {tid: rid for tid, rid in session.execute(
         select(EtsScore.trend_id, func.max(EtsScore.run_id)).group_by(EtsScore.trend_id))}
@@ -228,6 +228,17 @@ def _inspiration(session, sector, week):
     return None
 
 
+def _discoveries(session, since):
+    """RG62 : termes promus depuis la derniere edition (statut suivi ou publie, RG44). Aucun chiffre (RG18)."""
+    rows = session.execute(select(Trend, TrendCandidate).join(
+        TrendCandidate, Trend.id == literal(config.CANDIDATE_TREND_PREFIX) + cast(TrendCandidate.id, String))
+        .where(Trend.origine == "decouverte", Trend.detectee_le >= since.date(),
+               TrendCandidate.grouping == "decouverte", TrendCandidate.status.in_(["suivi", "publie"]))
+        .order_by(Trend.id)).all()
+    return [{"trend_id": t.id, "label": t.label, "sector": t.sector.value, "nature": t.nature,
+             "sources": sorted({config.DISCOVERY_SOURCE_LABELS.get(s, s) for s in c.sources or []})} for t, c in rows]
+
+
 def compose_content(session, sector, week, cards, previous=None):
     """Contenu d'une edition (sans destinataire). Les sections vides sont omises a l'affichage."""
     prev_items = set((previous.content or {}).get("trend_ids") or []) if previous else set()
@@ -243,6 +254,7 @@ def compose_content(session, sector, week, cards, previous=None):
         "changes": changes, "inspiration": _inspiration(session, sector, week),
         "clients": [o for o in _client_opportunities(session) if sector == "general" or o["sector"] == sector],
         "dashboard_url": config.DASHBOARD_URL or None,
+        "discoveries": [d for d in _discoveries(session, since) if sector == "general" or d["sector"] == sector],
     }
     return content
 
@@ -326,6 +338,8 @@ def personalize(content, sub):
         if changes or new:
             sections["changes"] = {"status": changes[:8], "new_entries": [{"label": c["label"], "status_label": c["status_label"]}
                                                                          for c in new[:5]]}
+    if "tendances" in blocks and content.get("discoveries"):
+        sections["discoveries"] = content["discoveries"][:config.DISCOVERY_MAX_NEW_PER_RUN]
     if "inspiration" in blocks and content.get("inspiration"):
         sections["inspiration"] = content["inspiration"]
     if "opportunites_clients" in blocks:
@@ -430,6 +444,13 @@ def render_email(sections, first_name, unsubscribe_url):
         items += [c["label"] + " (" + c["market"] + ") : " + (config.STATUS_LABELS.get(c["from"], c["from"]) if c["from"]
                                                               else "nouveau suivi") + " vers " + c["to_label"]
                   for c in sections["changes"]["status"]]
+        body.append('<ul style="' + _TXT + '">' + "".join("<li>" + _e(i) + "</li>" for i in items) + "</ul>")
+        text.extend("- " + i for i in items)
+    if sections.get("discoveries"):
+        h2("Nouvelles tendances et buzz détectés")
+        kinds = {"buzz": "buzz", "tendance": "tendance"}
+        items = [d["label"] + " (" + kinds.get(d["nature"], "nature à confirmer") + "), repéré par : " + ", ".join(d["sources"])
+                 for d in sections["discoveries"]]
         body.append('<ul style="' + _TXT + '">' + "".join("<li>" + _e(i) + "</li>" for i in items) + "</ul>")
         text.extend("- " + i for i in items)
     if sections.get("inspiration"):
