@@ -552,7 +552,7 @@ class AlertOut(ORMModel):
 class RunCreate(BaseModel):
     requested_by: str = "api"
     # RG50 : full (pipeline complet), daily (collecte rapide), digest (composition des editions)
-    kind: str = Field(default="full", pattern="^(full|daily|digest|discover)$")
+    kind: str = Field(default="full", pattern="^(full|daily|digest|discover|historique)$")
     sources: Optional[list[str]] = None
     trend_ids: Optional[list[str]] = None
     as_of_date: Optional[date] = None
@@ -1319,6 +1319,7 @@ class TrendMention(Base):
     value: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     ratio: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    brand_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)   # RG67, null hors Open Facts
     ref: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

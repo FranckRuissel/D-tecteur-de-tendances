@@ -1,0 +1,13 @@
+{
+  "_aide": "RG66. Termes jamais proposes comme tendance. Comparaison sur le terme entier, apres mise en minuscules, retrait des accents et du pluriel. Ajouter ou retirer librement une entree. Les noms viennent des bases Open Facts, souvent en anglais. 'motifs' : expressions regulieres appliquees au terme entier.",
+  "motifs": ["e ?\\d{3,4}[a-z]?", "ci ?\\d{5}"],
+  "termes": {
+    "eau_sel_sucre": ["water", "eau", "aqua", "deionized water", "salt", "sea salt", "sugar", "invert sugar", "glucose", "glucose syrup", "dextrose", "fructose"],
+    "vitamines": ["vitamin a", "vitamin b1", "vitamin b2", "vitamin b6", "vitamin b12", "vitamin c", "vitamin d", "vitamin e", "biotin", "thiamin", "riboflavin", "niacin", "folic acid", "pantothenic acid", "pyridoxine hydrochloride", "cholecalciferol", "tocopherol"],
+    "mineraux": ["zinc", "iron", "calcium", "magnesium", "potassium", "sodium", "iodine", "selenium", "copper", "manganese"],
+    "aliments_courants": ["milk", "whole milk", "skimmed milk", "wheat", "wheat flour", "wholemeal flour", "barley", "barley flour", "rye", "gluten", "starch", "tapioca", "juice", "concentrated apple juice", "garlic powder", "vegetable oil", "vegetable extract", "palm oil", "palm olein", "sunflower oil"],
+    "mentions_generiques": ["may contain", "extract", "seed extract", "flavouring", "flavoring", "natural flavouring", "natural flavoring"],
+    "excipients_cosmetiques": ["glycerin", "urea", "betaine", "sorbitol", "linoleic acid", "stearyl alcohol", "magnesium stearate", "sodium lactate", "sodium saccharin", "aluminum hydroxide", "aluminum salts", "hydroxyethylcellulose", "laureth 7", "ppg 10", "c15 19 alkane", "lauryl glucoside", "disodium laureth sulfosuccinate", "potassium cetyl phosphate", "ethylhexyl palmitate", "polyglyceryl 4 caprate", "propylene carbonate", "caprylhydroxamic acid", "tetrasodium glutamate diacetate", "starch hydroxypropyltrimonium chloride", "sodium cocoyl glutamate", "panthenyl ethyl ether", "phenylbenzimidazole sulfonic acid", "hydrogenated palm glycerides citrate", "terpineol"],
+    "colorants": ["iron oxides", "manganese violet", "red 33", "titanium dioxide", "mica"]
+  }
+}

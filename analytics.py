@@ -9,8 +9,10 @@ Ce module n'importe jamais scoring.py (RG20 : les idees genetiques ne touchent
 ni aux poids ni aux seuils).
 """
 
+import json
 import math
 import re
+from pathlib import Path
 from datetime import date, timedelta
 
 import numpy as np
@@ -1244,6 +1246,22 @@ def is_noise_query(term):
     if any(re.search(p, term) for p in config.DISCOVERY_EXCLUDE_PATTERNS):
         return True
     return any(" " + normalize_term(w) + " " in padded for w in config.DISCOVERY_EXCLUDE_TERMS)
+
+
+def load_excluded_ingredients(path=None):
+    """RG66 : (termes normalises, motifs) a ne jamais proposer, lus dans un fichier modifiable."""
+    p = Path(path or config.DISCOVERY_EXCLUDED_INGREDIENTS_PATH)
+    if not p.exists():
+        return set(), []
+    data = json.loads(p.read_text(encoding="utf-8"))
+    terms = {normalize_term(t) for group in data.get("termes", {}).values() for t in group}
+    return terms - {""}, [re.compile(m) for m in data.get("motifs", [])]
+
+
+def is_excluded_ingredient(term, rules):
+    """RG66 : comparaison sur le terme normalise entier, jamais sur un morceau."""
+    terms, patterns = rules
+    return term in terms or any(p.fullmatch(term) for p in patterns)
 
 
 def is_other_subject(context):

@@ -9,6 +9,7 @@ date, ref (titre ou identifiant), sector_hint, context. Une source en panne ou s
 "indisponible", jamais zero, et n'arrete pas le run (RG16, RG53).
 """
 
+import hashlib
 import json
 import logging
 import math
@@ -28,9 +29,12 @@ import config
 logger = logging.getLogger("trendpulse.trending")
 
 
-def _item(term, source, market, today, rank=None, value=None, ratio=None, ref="", sector_hint=None, context=""):
+def _item(term, source, market, today, rank=None, value=None, ratio=None, ref="", sector_hint=None, context="",
+          brands=None):
+    # RG67 brands : nombre de marques differentes, None pour les sources sans marque
     return {"term": term, "source": source, "market": market, "rank": rank, "value": value, "ratio": ratio,
-            "date": today.isoformat(), "ref": str(ref)[:200], "sector_hint": sector_hint, "context": context[:200]}
+            "date": today.isoformat(), "ref": str(ref)[:200], "sector_hint": sector_hint, "context": context[:200],
+            "brands": brands}
 
 
 def _result(source, items=(), reason=None):
@@ -41,7 +45,13 @@ def _result(source, items=(), reason=None):
 # --- RG57 cache journalier : une seule collecte par source et par jour ----------------------------------
 
 def _cache_path(source, today):
-    return Path(config.DISCOVERY_CACHE_DIR) / (source + "_" + today.isoformat() + ".json")
+    suffix = ""
+    if source.startswith("facts_"):
+        # RG66, RG67 : un changement de liste ou de seuil de marques provoque une nouvelle collecte le jour meme
+        rules = Path(config.DISCOVERY_EXCLUDED_INGREDIENTS_PATH)
+        text_value = (rules.read_text(encoding="utf-8") if rules.exists() else "") + str(config.DISCOVERY_FACTS_MIN_BRANDS)
+        suffix = "_" + hashlib.sha256(text_value.encode()).hexdigest()[:8]
+    return Path(config.DISCOVERY_CACHE_DIR) / (source + "_" + today.isoformat() + suffix + ".json")
 
 
 def _cached(source, today, build):
@@ -188,7 +198,7 @@ def _facts_sample(url, pages):
         # data, _n = collect.http_get_json(settings["search_url"], params={"action": "process", "json": 1, ...})
         data, _n = collect.http_get_json(url, params={
             "states_tags": config.DISCOVERY_FACTS_STATE, "sort_by": "created_t",
-            "page_size": config.DISCOVERY_FACTS_PAGE_SIZE, "page": page, "fields": "code,created_t,ingredients_tags"})
+            "page_size": config.DISCOVERY_FACTS_PAGE_SIZE, "page": page, "fields": "code,created_t,ingredients_tags,brands_tags"})
         products += data.get("products", [])
         # Limite documentee : 10 recherches par minute et par adresse IP
         collect._sleep(config.DISCOVERY_FACTS_PAUSE_SECONDS)
@@ -209,18 +219,26 @@ def ingredient_rises(recent, base, today, source, sector):
         return out
 
     now, before = count(recent), count(base)
+    # RG67 : premiere marque de chaque produit. Un produit sans marque ne compte pour aucune.
+    brand_of = {p.get("code"): p["brands_tags"][0] for p in recent if p.get("brands_tags")}
+    excluded = analytics.load_excluded_ingredients()
     rises = []
     for tag, codes in now.items():
         if len(codes) < config.DISCOVERY_FACTS_MIN_PRODUCTS:
             continue
         # Absent de la reference : compte comme un produit, pour ne pas diviser par zero
         ratio = (len(codes) / len(recent)) / (max(len(before.get(tag, [])), 1) / len(base))
-        if ratio >= config.DISCOVERY_FACTS_MIN_RATIO:
-            rises.append((ratio, tag, codes))
+        brands = len({brand_of[c] for c in codes if c in brand_of})
+        # RG66 ingredient de base ecarte, RG67 hausse portee par trop peu de marques
+        if analytics.is_excluded_ingredient(analytics.normalize_term(tag), excluded):
+            continue
+        if ratio >= config.DISCOVERY_FACTS_MIN_RATIO and brands >= config.DISCOVERY_FACTS_MIN_BRANDS:
+            rises.append((ratio, tag, codes, brands))
     rises.sort(key=lambda r: (-r[0], r[1]))
     return _result(source, [_item(analytics.display_term(tag).replace("-", " "), source, config.GLOBAL_MARKET, today,
-                                  rank=i, value=len(codes), ratio=ratio, ref="produit " + str(codes[0]), sector_hint=sector)
-                            for i, (ratio, tag, codes) in enumerate(rises[:config.DISCOVERY_MAX_ITEMS], start=1)])
+                                  rank=i, value=len(codes), ratio=ratio, ref="produit " + str(codes[0]), sector_hint=sector,
+                                  brands=brands)
+                            for i, (ratio, tag, codes, brands) in enumerate(rises[:config.DISCOVERY_MAX_ITEMS], start=1)])
 
 
 def _facts(source, sector, today):
@@ -417,12 +435,13 @@ def build_candidates(results, known_terms, stoplist, existing=None):
     existing, creators = existing or {}, set(config.DISCOVERY_CREATOR_SOURCES)
     known = {analytics.normalize_term(k) for k in known_terms if k}
     by_term, excluded = {}, 0
+    basics = analytics.load_excluded_ingredients()
     for res in results:
         for item in res["items"]:
             term = analytics.normalize_term(item["term"])
             if len(term) < 3 or len(term.split()) > config.DISCOVERY_MAX_WORDS or term in known:
                 continue
-            if term in stoplist or analytics.is_noise_query(term):
+            if term in stoplist or analytics.is_noise_query(term) or analytics.is_excluded_ingredient(term, basics):
                 excluded += 1
                 continue
             by_term.setdefault(term, []).append(item)

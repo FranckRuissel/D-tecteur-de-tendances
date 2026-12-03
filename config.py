@@ -724,7 +724,7 @@ SCHEDULE = {
 # DAILY_SKIP_STEPS = ["discover", "score_ets", ...]
 DAILY_SKIP_STEPS = ["score_ets", "score_durability", "status", "forecast", "score_timing",
                     "match_clients", "alert", "recommend", "ideate", "narrate", "digest"]
-RUN_KINDS = ["full", "daily", "digest", "discover"]
+RUN_KINDS = ["full", "daily", "digest", "discover", "historique"]
 WORKER_POLL_SECONDS = 10
 RUN_STALE_MINUTES = 180
 # Rattrapage au demarrage du worker (A VALIDER)
@@ -940,6 +940,14 @@ DISCOVERY_CREATOR_SOURCES = ["facts_food", "facts_beauty", "google_rising", "pin
 DISCOVERY_PROMOTE_MIN_FAMILIES = 2
 # RG65 secondes entre deux graines des requetes Google en hausse (429 frequents)
 DISCOVERY_GOOGLE_PAUSE_SECONDS = float(os.getenv("DISCOVERY_GOOGLE_PAUSE_SECONDS", "60"))
+# RG66 ingredients de base jamais proposes comme tendance (fichier de donnees modifiable)
+DISCOVERY_EXCLUDED_INGREDIENTS_PATH = str(DATA_DIR / "seed" / "ingredients_exclus.json")
+# RG67 un ingredient Open Facts doit etre cite par des produits recents d'au moins ce nombre de marques
+# differentes. S'ajoute aux seuils existants (nombre de produits, hausse). A VALIDER.
+DISCOVERY_FACTS_MIN_BRANDS = int(os.getenv("DISCOVERY_FACTS_MIN_BRANDS", "3"))
+# Origines autorisees pour un navigateur (CORS). Vide : toutes, necessaire pour ouvrir le front de test
+# directement depuis un fichier.
+CORS_ORIGINS = _env_list("CORS_ORIGINS", []) or ["*"]
 # RG59 score de buzz
 DISCOVERY_WEIGHTS = {"sources": 0.50, "rang": 0.20, "vitesse": 0.20, "nouveaute": 0.10}
 DISCOVERY_SOURCES_FULL = 3
