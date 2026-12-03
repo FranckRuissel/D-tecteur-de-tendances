@@ -10,3 +10,5 @@ data/backtest_report.json
 data/import/*.csv
 # RG47 : emails ecrits en dry run (jamais versionnes)
 data/outbox/
+# Exports et sauvegardes locales de la base (jamais versionnes)
+data/exports/
