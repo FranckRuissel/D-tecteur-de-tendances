@@ -1178,7 +1178,8 @@ def create_app(session_factory=None):
 
     app = FastAPI(title="TrendPulse API", version=config.SCORING_VERSION, docs_url="/docs", lifespan=lifespan,
                   swagger_ui_parameters=SWAGGER_UI)
-    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+    # app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+    app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
     def get_session():
         with state["factory"]() as s:

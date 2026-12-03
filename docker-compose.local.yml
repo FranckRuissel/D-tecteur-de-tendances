@@ -82,6 +82,8 @@ services:
     volumes:
       - cache:/app/data/cache
       - outbox:/app/data/outbox
+      # RG66 : liste d'exclusion modifiable sans reconstruire l'image
+      - ./data/seed/ingredients_exclus.json:/app/data/seed/ingredients_exclus.json:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
