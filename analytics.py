@@ -1238,6 +1238,20 @@ def _radar_rank(c):
     return (1, -c["growth"], -c["recent"], c["term"])
 
 
+def is_noise_query(term):
+    """RG58 : requetes de lieu, de service et d'alerte, sport et politique (terme normalise)."""
+    padded = " " + term + " "
+    if any(re.search(p, term) for p in config.DISCOVERY_EXCLUDE_PATTERNS):
+        return True
+    return any(" " + normalize_term(w) + " " in padded for w in config.DISCOVERY_EXCLUDE_TERMS)
+
+
+def is_other_subject(context):
+    """RG58 : la description designe une personne, une oeuvre, une organisation ou un lieu."""
+    text_value = normalize_term(context)
+    return any(re.search(p, text_value) for p in config.DISCOVERY_CONTEXT_EXCLUDE_PATTERNS)
+
+
 def radar_candidates(raw_candidates, known_terms, stoplist):
     """
     Normalisation, exclusion (stoplist), dedoublonnage contre les tendances
@@ -1252,7 +1266,7 @@ def radar_candidates(raw_candidates, known_terms, stoplist):
         term = normalize_term(c.get("term"))
         if not term or len(term) < 3 or term in stoplist or any(w in stoplist for w in term.split()):
             continue
-        if term in known:
+        if term in known or is_noise_query(term):
             continue
         sector = c.get("sector") or config.RADAR_UNCLASSIFIED
         cur = merged.get(term)

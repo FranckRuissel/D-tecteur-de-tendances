@@ -395,6 +395,10 @@ class TrendOut(ORMModel):
     profile: dict[str, Any]
     first_seen_date: Optional[date] = None
     first_seen_market: Optional[str] = None
+    # RG60, RG61 : champs ajoutes, facultatifs
+    origine: Optional[str] = None
+    detectee_le: Optional[date] = None
+    nature: Optional[str] = None
 
 
 class TrendScoreOut(ORMModel):
@@ -548,7 +552,7 @@ class AlertOut(ORMModel):
 class RunCreate(BaseModel):
     requested_by: str = "api"
     # RG50 : full (pipeline complet), daily (collecte rapide), digest (composition des editions)
-    kind: str = Field(default="full", pattern="^(full|daily|digest)$")
+    kind: str = Field(default="full", pattern="^(full|daily|digest|discover)$")
     sources: Optional[list[str]] = None
     trend_ids: Optional[list[str]] = None
     as_of_date: Optional[date] = None
@@ -981,6 +985,10 @@ class Trend(Base):
     first_seen_market: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)
     to_confirm: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # RG60 : surveillance (liste) ou decouverte (sources), date de detection. RG61 : buzz ou tendance
+    origine: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default="surveillance")
+    detectee_le: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    nature: Mapped[Optional[str]] = mapped_column(String(12), nullable=True)
 
 
 class Client(Base):
@@ -1271,6 +1279,11 @@ class AccessLog(Base):
     client_id: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
 
 
+def is_followed(trend):
+    """RG64 : liste fixe coupee, seules les tendances d'origine decouverte sont suivies et affichees."""
+    return config.WATCHLIST_ENABLED or trend.origine == "decouverte"
+
+
 class TrendCandidate(Base):
     """RG28 : candidats de concepts emergents, statut "a valider", jamais scores ni alertes."""
     __tablename__ = "trend_candidates"
@@ -1286,6 +1299,27 @@ class TrendCandidate(Base):
     sources: Mapped[list] = mapped_column(JSONType, default=list)
     status: Mapped[str] = mapped_column(String(20), default="à valider")
     grouping: Mapped[str] = mapped_column(String(20), default="ngrammes")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # RG60 : etat courant du candidat decouvert (ngram = terme canonique, sector = domaine)
+    first_observed: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    last_observed: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    n_sources: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    buzz_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+
+
+class TrendMention(Base):
+    """RG60 : une apparition d'un candidat dans une source. Ajout seulement (RG14)."""
+    __tablename__ = "trend_mentions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    candidate_id: Mapped[int] = mapped_column(Integer, index=True)
+    run_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    source: Mapped[str] = mapped_column(String(40))
+    market: Mapped[str] = mapped_column(String(2))
+    observed_on: Mapped[date] = mapped_column(Date, index=True)
+    value: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    ratio: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ref: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -1710,6 +1744,25 @@ class TendanceAllegee(BaseModel):
     vignette_url: Optional[str] = None
     trop_tard: TropTard = Field(default_factory=TropTard)
     dans_newsletter: bool = False
+    # RG63 : "origine" existe deja sur la fiche (pays d'origine), d'ou le nom origine_suivi
+    origine_suivi: Optional[str] = None
+    nature: Optional[str] = None
+    detectee_le: Optional[date] = None
+
+
+class Decouverte(BaseModel):
+    """RG63 : candidat ou promotion recente. score_buzz null = donnees insuffisantes."""
+    id: str
+    terme: str
+    secteur: Optional[str] = None
+    statut: str
+    nature: Optional[str] = None
+    score_buzz: Optional[float] = None
+    nb_sources: Optional[int] = None
+    sources: list[str] = Field(default_factory=list)
+    premiere_observation: Optional[date] = None
+    derniere_observation: Optional[date] = None
+    tendance_id: Optional[str] = None
 
 
 class TendanceFiche(TendanceAllegee):
@@ -2194,6 +2247,9 @@ def upgrade_db(engine):
                 guard = "IF NOT EXISTS " if is_pg else ""
                 conn.execute(text("ALTER TABLE " + table.name + " ADD COLUMN " + guard + col.name + " " + ddl_type))
                 added.append(table.name + "." + col.name)
+        # RG60 : les tendances d'avant la decouverte passent a surveillance, les suivis du radar a decouverte
+        conn.execute(text("UPDATE trends SET origine = 'decouverte' WHERE origine IS NULL AND substr(id, 1, 5) = 'cand_'"))
+        conn.execute(text("UPDATE trends SET origine = 'surveillance' WHERE origine IS NULL"))
     create_agent_views(engine)
     create_app_role(engine)
     return added

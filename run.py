@@ -156,6 +156,9 @@ def load_seed_files(seed_dir=None):
 
 def seed(session, seed_dir=None):
     trends, clients, cases, events = load_seed_files(seed_dir)
+    if not config.WATCHLIST_ENABLED:
+        # RG64 : liste fixe coupee. Les evenements dependent d'une tendance de cette liste
+        trends, events = [], []
 
     for t in trends:
         data = t.model_dump(mode="json")
@@ -854,6 +857,17 @@ def run_main(argv=None):
         return 0 if r.status == RunStatus.SUCCESS else 1
 
 
+def discover_main():
+    """RG62 : decouverte immediate de ce qui monte, avec le score des termes promus."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    with make_session_factory(init_db(make_engine()))() as session:
+        seed(session)
+        r = pipeline.run_now(session, requested_by="cli", **pipeline.run_params_for_kind("discover"))
+        print(json.dumps({"run_id": r.id, "status": r.status.value, "error": r.error,
+                          "decouverte": (r.source_status or {}).get("_trending")}, indent=2, ensure_ascii=False, default=str))
+        return 0 if r.status == RunStatus.SUCCESS else 1
+
+
 def digest_main():
     """make digest : composition des editions de la semaine, apercu ecrit dans data/outbox."""
     import newsletter
@@ -937,6 +951,7 @@ COMMANDS = {
     "run": run_main,
     "ingest": ingest_main,
     "digest": digest_main,
+    "discover": discover_main,
     "send": send_main,
     "ets-calibrate": ets_calibrate_main,
     "backtest": backtest_main,

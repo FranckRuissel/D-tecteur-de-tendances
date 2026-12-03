@@ -20,7 +20,7 @@ import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, func, or_, select, text, update
 
 import agent
 import analytics
@@ -28,14 +28,16 @@ import collect
 import config
 import newsletter
 import scoring
+import trending
 from collect import last_closed_week
 from models import (
+    is_followed,
     AlertStatus, ConfidenceLevel, MaturityStage, RunStatus, SourceStatus, SourceType,
     Alert, CalendarEvent, CaseSeries, Client, ClientMatch, ComparableCase, KnownEvent, Notification, Recommendation,
     RecommendationRecord, TrendCandidate, Narrative, Run, SourceObservation,
     TimingEstimate, Trend, TrendScore, WeeklySignal, AccessLog, ChatMessage, Feedback,
     CreativeIdea, EtsCalibration, EtsScore, Forecast, NewsletterIssue, RawPoint, SystemState,
-    TrendStatusHistory, TrendStatusRow,
+    TrendStatusHistory, TrendStatusRow, TrendMention,
 )
 
 logger = logging.getLogger("trendpulse.pipeline")
@@ -101,7 +103,8 @@ def _selected_trends(session, run):
         q = q.where(Trend.id.in_(ids))
     cands = candidate_statuses(session)
     created = set(((run.source_status or {}).get("_discover") or {}).get("created_ids") or [])
-    return [t for t in session.scalars(q) if cands.get(t.id) != "rejete" and t.id not in created]
+    # RG64 : liste fixe ecartee quand elle est coupee
+    return [t for t in session.scalars(q) if is_followed(t) and cands.get(t.id) != "rejete" and t.id not in created]
 
 
 def _load_signals(session, trend_id, as_of):
@@ -249,7 +252,8 @@ def _finish_collector(session, collector, today):
 
 def step_collect(session, run, today):
     params = run.params or {}
-    since = today - timedelta(weeks=config.COLLECT_LOOKBACK_WEEKS)
+    # RG60 : l'historique d'un terme promu peut remonter plus loin
+    since = today - timedelta(weeks=params.get("lookback_weeks") or config.COLLECT_LOOKBACK_WEEKS)
     trends = _selected_trends(session, run)
     status = dict(run.source_status or {})
     for name in collect.disabled_source_names(params.get("sources")):
@@ -372,13 +376,18 @@ def radar_raw_candidates(session, run, today):
     warnings, raw = [], []
     sector_of = {t.id: t.sector.value for t in session.scalars(select(Trend))}
     # 1. Requetes montantes Google Trends par categorie (71 food, 44 beauty, 242 fragrance, a verifier)
-    if "google_trends" in config.ENABLED_SOURCES:
+    # RG58 : les ancres larges (coffee, moisturizer, perfume) amenaient du bruit, remplacees par les graines precises
+    # for sector, cat in p["category_by_sector"].items():
+    #     for query, growth in collect.google_trends_backend().rising_queries(p["anchor_by_sector"][sector], "", cat):
+    # RG57 : avec la decouverte active, ces requetes sont lues par trending.google_rising (une seule fois)
+    if "google_trends" in config.ENABLED_SOURCES and not config.DISCOVERY_ENABLED:
         p = config.GOOGLE_TRENDS
         for sector, cat in p["category_by_sector"].items():
             try:
-                for query, growth in collect.google_trends_backend().rising_queries(p["anchor_by_sector"][sector], "", cat):
-                    raw.append({"term": query, "sector": sector, "generator": "google_trends_montantes",
-                                "growth": growth / 100.0})
+                for seed in config.DISCOVERY_SEEDS.get(sector, [])[:1]:
+                    for query, growth in collect.google_trends_backend().rising_queries(seed, "", cat):
+                        raw.append({"term": query, "sector": sector, "generator": "google_trends_montantes",
+                                    "growth": growth / 100.0})
             except Exception as exc:
                 warnings.append("google_trends " + sector + " : " + type(exc).__name__ + " " + str(exc)[:100])
     # 2. Croissance du nombre de produits par ingredient, label et categorie (Open Food et Beauty Facts)
@@ -421,6 +430,7 @@ def _ensure_candidate_trend(session, cand):
     # RG44 : libelle = terme d'origine (display_term), recherches sur la forme normalisee
     session.add(Trend(id=tid, label=cand.display_term or term, sector=cand.sector, category="radar", to_confirm=True,
                       notes="candidat radar RG44, a valider par un admin",
+                      origine="decouverte", detectee_le=cand.first_observed or utcnow().date(),
                       query_terms={"google_trends": [term], "gdelt": [term], "rss_trade_press": [term],
                                    "youtube": [term], "pinterest_trends": [term], facts: [term]},
                       profile={"estimated": True}))
@@ -433,6 +443,10 @@ def step_discover(session, run, today):
     et les candidats existants. Suivi par la collecte de RADAR_MAX_TRACKED candidats
     au plus, secteur connu seulement (a_classer attend un admin).
     """
+    # RG62 : en run quotidien ou "discover", seule la decouverte RG57 tourne (le radar RG44 reste hebdomadaire)
+    if (run.params or {}).get("kind") in ("daily", "discover"):
+        step_trending(session, run, today)
+        return
     raw, warnings = radar_raw_candidates(session, run, today)
     existing = {c.ngram for c in session.scalars(select(TrendCandidate))}
     stoplist = analytics.load_stoplist()
@@ -446,12 +460,172 @@ def step_discover(session, run, today):
     session.flush()
     tracked = list(session.scalars(select(TrendCandidate).where(
         TrendCandidate.status.in_(["candidat", "suivi", "publie"]),
+        # RG60 : un candidat decouvert n'est suivi qu'apres promotion par son score
+        or_(TrendCandidate.grouping != "decouverte", TrendCandidate.status != "candidat"),
         TrendCandidate.sector.in_(["food_beverage", "fragrance", "beauty"])).order_by(
         TrendCandidate.status.desc(), TrendCandidate.rise_ratio.desc(), TrendCandidate.id)))[:config.RADAR_MAX_TRACKED]
     created = [tid for tid in (_ensure_candidate_trend(session, c) for c in tracked) if tid]
     status = dict(run.source_status or {})
     status["_discover"] = {"new_candidates": added, "tracked": len(tracked), "created_ids": created,
                            "warnings": warnings[:10]}
+    run.source_status = status
+    session.commit()
+    step_trending(session, run, today)
+
+
+# ---------------------------------------------------------------------------
+# RG60 decouverte : enregistrement, score de buzz, promotion (RG57 a RG59 dans trending.py)
+# ---------------------------------------------------------------------------
+
+
+def _watchlist_terms(session):
+    """Termes de la liste de surveillance : deja suivis, jamais redecouverts."""
+    if not config.WATCHLIST_ENABLED:      # RG64 : la decouverte peut alors retrouver ces termes elle-meme
+        return []
+    terms = []
+    for t in session.scalars(select(Trend).where(or_(Trend.origine.is_(None), Trend.origine != "decouverte"))):
+        terms.append(t.label)
+        for values in (t.query_terms or {}).values():
+            terms += [v if isinstance(v, str) else v.get("article", "") for v in values or []]
+    return terms
+
+
+def _record_cluster(session, run, today, cluster, by_ngram):
+    """RG60 : candidat cree ou mis a jour, mentions ajoutees une seule fois (RG14)."""
+    keys = [cluster["term"]] + [analytics.normalize_term(m["term"]) for m in cluster["mentions"]]
+    cand = next((by_ngram[k] for k in keys if k in by_ngram), None)
+    created = cand is None
+    if created:
+        cand = TrendCandidate(ngram=cluster["term"][:120], display_term=cluster["display"][:120], sector=cluster["sector"],
+                              recent_count=len(cluster["mentions"]), baseline_count=0, rise_ratio=cluster["ratio"],
+                              sources=cluster["sources"], status="candidat", grouping="decouverte", first_observed=today)
+        session.add(cand)
+        session.flush()
+        by_ngram[cand.ngram] = cand
+    seen = {(m.source, m.market, m.observed_on, m.ref) for m in session.scalars(
+        select(TrendMention).where(TrendMention.candidate_id == cand.id))}
+    for m in cluster["mentions"]:
+        day = date.fromisoformat(m["date"])
+        key = (m["source"], m["market"], day, m["ref"])
+        if key in seen:
+            continue
+        seen.add(key)
+        session.add(TrendMention(candidate_id=cand.id, run_id=run.id, source=m["source"], market=m["market"],
+                                 observed_on=day, value=m["value"], rank=m["rank"], ratio=m["ratio"], ref=m["ref"]))
+    session.flush()
+    cand.first_observed = cand.first_observed or today
+    cand.last_observed = today
+    return cand, created
+
+
+def _score_candidate(session, cand, today, history_start):
+    """RG59 : score sur les mentions de la fenetre. Nouveaute null tant que le journal est trop court."""
+    mentions = list(session.scalars(select(TrendMention).where(TrendMention.candidate_id == cand.id)))
+    window = [m for m in mentions if m.observed_on >= today - timedelta(days=config.DISCOVERY_WINDOW_DAYS)]
+    families = {config.DISCOVERY_SOURCE_FAMILY.get(m.source, m.source) for m in window}
+    new = None
+    if history_start and history_start <= today - timedelta(days=config.DISCOVERY_NOVELTY_MIN_DAYS):
+        old = today - timedelta(days=config.DISCOVERY_NOVELTY_RECENT_DAYS)
+        oldest = today - timedelta(days=config.DISCOVERY_NOVELTY_DAYS)
+        new = not any(oldest <= m.observed_on < old for m in mentions)
+    ranks = [m.rank for m in window if m.rank]
+    ratios = [m.ratio for m in window if m.ratio is not None]
+    cand.sources = sorted({m.source for m in window}) or cand.sources
+    cand.n_sources = len(families) or None
+    cand.buzz_score = trending.buzz_score(len(families), min(ranks) if ranks else None, max(ratios) if ratios else None, new)
+
+
+def _promotable(cand):
+    """
+    RG65 : une promotion exige un signal produit ou recherche (source creatrice) et au moins une autre
+    famille de source. cand.sources contient les sources de la fenetre (voir _score_candidate).
+    """
+    sources = set(cand.sources or [])
+    families = {config.DISCOVERY_SOURCE_FAMILY.get(s, s) for s in sources}
+    return bool(sources & set(config.DISCOVERY_CREATOR_SOURCES)) and len(families) >= config.DISCOVERY_PROMOTE_MIN_FAMILIES
+
+
+def _promote(session, cand, today):
+    """RG60 : le candidat devient une tendance suivie d'origine decouverte. La publication reste a un admin (RG44)."""
+    cand.status = "suivi"
+    tid = _ensure_candidate_trend(session, cand) or candidate_trend_id(cand.id)
+    session.flush()
+    trend = session.get(Trend, tid)
+    trend.origine, trend.detectee_le = "decouverte", today
+    wiki = [m.ref for m in session.scalars(select(TrendMention).where(
+        TrendMention.candidate_id == cand.id, TrendMention.source == "wikipedia_top"))]
+    if wiki:
+        pages = [dict(zip(("project", "article"), ref.split("/", 1))) for ref in sorted(set(wiki))]
+        trend.query_terms = {**trend.query_terms, "wikipedia_pageviews": pages}
+    return tid
+
+
+def _backfill(session, run, today, trend_ids):
+    """RG60 : historique des termes promus (Wikipedia depuis 2015, Google Trends en hebdomadaire) puis normalisation."""
+    params, status = dict(run.params or {}), dict(run.source_status or {})
+    weeks = (today - date.fromisoformat(config.DISCOVERY_WIKI_HISTORY_START)).days // 7
+    errors = []
+    for source, lookback in (("wikipedia_pageviews", weeks), ("google_trends", None)):
+        if source not in config.ENABLED_SOURCES:
+            continue
+        try:
+            run.params = {**params, "trend_ids": trend_ids, "sources": [source], "lookback_weeks": lookback}
+            run.source_status = {}
+            step_collect(session, run, today)
+        except Exception as exc:          # RG16 : un historique manquant n'arrete pas le run
+            session.rollback()
+            errors.append(source + " " + type(exc).__name__ + " " + str(exc)[:100])
+    try:
+        run.params, run.source_status = params, {}
+        collect.step_flatten(session, run, today)
+        step_normalize(session, run, today)
+    finally:
+        run.params, run.source_status = params, status
+        session.commit()
+    return errors
+
+
+def step_trending(session, run, today):
+    """RG57 a RG62 : collecte de ce qui monte, candidats, score, promotion, rejet apres 8 semaines, journal."""
+    if not config.DISCOVERY_ENABLED:
+        return
+    results = trending.collect_all(today)
+    existing = list(session.scalars(select(TrendCandidate).order_by(TrendCandidate.id)))
+    by_ngram = {c.ngram: c for c in existing}
+    # RG65 : les sources de confirmation peuvent completer les candidats deja enregistres
+    clusters, journal = trending.build_candidates(results, _watchlist_terms(session), analytics.load_stoplist(),
+                                                  {c.ngram: c.sector for c in existing})
+    history_start = session.scalar(select(func.min(TrendMention.observed_on)))
+    touched, created = [], 0
+    for cluster in clusters:
+        cand, new = _record_cluster(session, run, today, cluster, by_ngram)
+        created += new
+        _score_candidate(session, cand, today, history_start)
+        touched.append(cand)
+    # Rejet des candidats jamais confirmes : rien n'est supprime (RG14)
+    expired = 0
+    limit = today - timedelta(weeks=config.DISCOVERY_EXPIRE_WEEKS)
+    for cand in by_ngram.values():
+        if cand.grouping == "decouverte" and cand.status == "candidat" and cand.first_observed and cand.first_observed < limit:
+            cand.status = "rejete"
+            expired += 1
+    previous = ((run.source_status or {}).get("_trending") or {}).get("promus") or []
+    eligible = sorted((c for c in touched if c.grouping == "decouverte" and c.status == "candidat"
+                       and c.sector != config.RADAR_UNCLASSIFIED and c.buzz_score is not None
+                       and c.buzz_score > config.DISCOVERY_PROMOTE_MIN and _promotable(c)),     # RG65
+                      key=lambda c: (-c.buzz_score, c.id))
+    room = max(0, config.DISCOVERY_MAX_NEW_PER_RUN - len(previous))
+    promoted = previous + [_promote(session, c, today) for c in eligible[:room]]
+    session.commit()
+    new_ids = [t for t in promoted if t not in previous]
+    errors = _backfill(session, run, today, new_ids) if new_ids else []
+    status = dict(run.source_status or {})
+    status["_trending"] = {
+        **journal, "termes_par_source": {r["source"]: len(r["items"]) for r in results},
+        "indisponibles": {r["source"]: r["reason"] for r in results if r["state"] == "indisponible"},
+        "partielles": {r["source"]: r["reason"] for r in results if r["state"] == "ok" and r["reason"]},
+        "candidats": len(touched), "nouveaux": created, "rejetes_expires": expired, "promus": promoted,
+        "erreurs_historique": errors}
     run.source_status = status
     session.commit()
 
@@ -657,6 +831,7 @@ def step_score_durability(session, run, today):
                 flags=v2["flags"],
             ))
         # Premiere apparition (referentiel, pas d'historique)
+        _apply_nature(session, run, trend, today)
         if trend.first_seen_date is None:
             positive = sorted((s for s in signals if s["volume"] > 0 and s["market"] != config.GLOBAL_MARKET
                                and s["source_name"] in GEO_SOURCES), key=lambda s: s["week"])
@@ -669,6 +844,30 @@ def step_score_durability(session, run, today):
 # ---------------------------------------------------------------------------
 # status (RG43, apres score_durability)
 # ---------------------------------------------------------------------------
+
+
+def _apply_nature(session, run, trend, today):
+    """
+    RG61 : nature (buzz ou tendance) d'apres la portee globale v2. Une tendance decouverte observee depuis
+    moins de DISCOVERY_MIN_WEEKS_FOR_VALIDATED semaines reste au maximum emergente. Aucun score modifie.
+    """
+    session.flush()
+    rows = list(session.scalars(select(TrendScore).where(TrendScore.run_id == run.id, TrendScore.trend_id == trend.id)))
+    glob = next((r for r in rows if r.market is None and r.scoring_version == config.SCORING_VERSION_V2), None)
+    if glob is not None:
+        penalty = ((glob.criteria or {}).get("_penalite") or {}).get("value")
+        trend.nature = trending.nature(glob.durability, penalty, glob.flags)
+    if is_capped(trend, today):
+        for r in rows:
+            if r.classification in ("Validated Trend", "Accelerating Trend"):
+                r.classification = "Emerging Trend"
+
+
+def is_capped(trend, today):
+    """RG61 : tendance decouverte trop recente pour depasser la classe emergente."""
+    if trend.origine != "decouverte" or trend.detectee_le is None:
+        return False
+    return (today - trend.detectee_le).days // 7 < config.DISCOVERY_MIN_WEEKS_FOR_VALIDATED
 
 
 def _extra_confirmations(session, run, trend_id):
@@ -1541,6 +1740,16 @@ def create_run(session, requested_by="cli", **params):
     return run
 
 
+def _for_trends(session, run, today, fn, trend_ids):
+    """RG62 : execute une etape pour une liste de tendances seulement."""
+    params = dict(run.params or {})
+    run.params = {**params, "trend_ids": trend_ids}
+    try:
+        fn(session, run, today)
+    finally:
+        run.params = params
+
+
 def execute_run(session, run):
     """Execute toutes les etapes. Le run doit deja etre RUNNING (reserve par le worker)."""
     today = _run_today(run)
@@ -1548,6 +1757,14 @@ def execute_run(session, run):
     steps_log = {}
     try:
         for name, fn in STEPS:
+            # RG62 : run quotidien ou "discover", les seuls termes promus sont scores sans attendre le dimanche
+            promoted = ((run.source_status or {}).get("_trending") or {}).get("promus")
+            if (name in skip and name in config.DISCOVERY_SCORING_STEPS and promoted
+                    and (run.params or {}).get("kind") in ("daily", "discover")):
+                t0 = time.monotonic()
+                _for_trends(session, run, today, fn, promoted)
+                steps_log[name] = round(time.monotonic() - t0, 2)
+                continue
             if name in skip:
                 steps_log[name] = "skipped"
                 continue
@@ -1654,6 +1871,8 @@ def run_params_for_kind(kind):
     if kind == "daily":
         return {"sources": [x for x in config.SCHEDULE["daily_sources"] if x in config.ENABLED_SOURCES],
                 "skip_steps": list(config.DAILY_SKIP_STEPS), "kind": "daily"}
+    if kind == "discover":
+        return {"skip_steps": [name for name, _fn in STEPS if name != "discover"], "kind": "discover"}
     if kind == "digest":
         return {"skip_steps": [name for name, _fn in STEPS if name != "digest"], "kind": "digest"}
     return {"kind": "full"}
