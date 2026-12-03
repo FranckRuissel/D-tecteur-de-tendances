@@ -108,7 +108,7 @@ def strong(term, sector):
 # --- RG57 sources : reponses enregistrees ------------------------------------------------------------
 
 def products(n, tags, prefix):
-    return [{"code": prefix + str(i), "ingredients_tags": tags(i)} for i in range(n)]
+    return [{"code": prefix + str(i), "ingredients_tags": tags(i), "brands_tags": ["marque%d" % (i % 7)]} for i in range(n)]
 
 
 def test_rg57_ingredients_en_hausse_gardes_stables_ecartes():
@@ -126,7 +126,9 @@ def test_rg57_recherche_filtree_sur_les_ingredients_renseignes(monkeypatch):
     def get(url, params=None, **kw):
         calls.append((url, params["states_tags"], params["sort_by"], params["page"]))
         tags = ["en:ube"] if params["page"] < config.DISCOVERY_FACTS_BASE_PAGE else ["en:water"]
-        return {"products": [{"code": str(i), "ingredients_tags": tags} for i in range(20)]}, 1
+        assert "brands_tags" in params["fields"]                       # RG67
+        return {"products": [{"code": str(i), "ingredients_tags": tags, "brands_tags": ["m%d" % (i % 4)]}
+                             for i in range(20)]}, 1
 
     monkeypatch.setattr(collect, "http_get_json", get)
     monkeypatch.setattr(collect, "_sleep", lambda s: None)
@@ -336,6 +338,8 @@ def test_rg62_les_promus_sont_scores_sans_attendre_le_dimanche(session, discover
     steps = run.source_status["_steps"]
     assert steps["collect"] == "skipped" and isinstance(steps["score_durability"], float)
     assert run.source_status["_trending"]["erreurs_historique"] == []
+    history = session.get(models.Run, run.source_status["_trending"]["calcul_historique"])
+    assert history.status == RunStatus.QUEUED and history.params["trend_ids"] == promoted
 
 
 def test_rg60_candidat_jamais_confirme_rejete_sans_suppression(session, discovery):
@@ -427,6 +431,66 @@ def test_rg65_requetes_google_espacees(monkeypatch):
     trending.google_rising(TODAY)
     seeds = sum(len(v[:config.DISCOVERY_SEEDS_PER_SECTOR]) for v in config.DISCOVERY_SEEDS.values())
     assert waits == [60.0] * seeds
+
+
+# --- RG66 ingredients de base, RG67 marques ------------------------------------------------------------
+
+def test_rg66_ingredients_de_base_ecartes_sur_le_terme_entier():
+    rules = analytics.load_excluded_ingredients()
+    for term in ("EAU", "Deionized Water", "zinc", "May Contain", "e160b", "E 296", "ci 15850", "Iron Oxides"):
+        assert analytics.is_excluded_ingredient(analytics.normalize_term(term), rules), term
+    for term in ("black sesame", "tremella", "coconut water", "ube", "bisabolol"):
+        assert not analytics.is_excluded_ingredient(analytics.normalize_term(term), rules), term
+    clusters, journal = trending.build_candidates(results(item("water", "pinterest", sector="food_beverage")), [], set())
+    assert clusters == [] and journal["termes_exclus"] == 1
+
+
+def test_rg66_liste_modifiable(monkeypatch, tmp_path):
+    path = tmp_path / "exclus.json"
+    path.write_text(json.dumps({"termes": {"a": ["ube"]}}), encoding="utf-8")
+    monkeypatch.setattr(config, "DISCOVERY_EXCLUDED_INGREDIENTS_PATH", str(path))
+    rules = analytics.load_excluded_ingredients()
+    assert analytics.is_excluded_ingredient("ube", rules) and not analytics.is_excluded_ingredient("water", rules)
+
+
+@pytest.mark.parametrize("brands,kept", [(1, False), (2, False), (3, True)])
+def test_rg67_hausse_portee_par_trop_peu_de_marques_ecartee(brands, kept):
+    recent = [{"code": "r%d" % i, "ingredients_tags": ["en:ube"] if i < 20 else ["en:oat"],
+               "brands_tags": ["marque%d" % (i % brands)]} for i in range(50)]
+    recent.append({"code": "sans", "ingredients_tags": ["en:ube"]})          # sans marque : ne compte pas
+    base = [{"code": "b%d" % i, "ingredients_tags": ["en:oat"]} for i in range(50)]
+    found = trending.ingredient_rises(recent, base, TODAY, "facts_food", "food_beverage")["items"]
+    assert [(i["term"], i["brands"]) for i in found] == ([("ube", 3)] if kept else [])
+
+
+# --- RG68 historique separe, RG69 calcul interrompu ----------------------------------------------------
+
+def test_rg68_calcul_historique_charge_et_score(session, discovery):
+    discovery["r"] = results(*strong("ube", "food_beverage"))
+    first = discover(session)
+    queued = session.get(models.Run, first.source_status["_trending"]["calcul_historique"])
+    queued.status, queued.started_at = RunStatus.RUNNING, models.utcnow()
+    session.commit()
+    done = pipeline.execute_run(session, queued)
+    assert done.status == RunStatus.SUCCESS, done.error
+    assert done.source_status["_history"]["erreurs"] == [] and "_trending" not in done.source_status
+
+
+def test_rg69_arret_pendant_un_calcul_marque_en_echec(session, discovery, monkeypatch):
+    monkeypatch.setattr(trending, "collect_all", lambda today: pipeline.stop_current_run())
+    run = pipeline.run_now(session, requested_by="test", as_of_date=TODAY.isoformat(),
+                           **pipeline.run_params_for_kind("discover"))
+    assert run.status == RunStatus.FAILED and "worker arrete" in run.error
+    pipeline.stop_current_run()                                             # hors calcul : sans effet
+
+
+def test_rg69_calcul_orphelin_libere_sans_redemarrage(session, session_factory):
+    old = pipeline.create_run(session, **pipeline.run_params_for_kind("discover"))
+    old.status, old.started_at = RunStatus.RUNNING, models.utcnow() - timedelta(minutes=config.RUN_STALE_MINUTES + 1)
+    session.commit()
+    pipeline.work_once(session_factory)
+    session.expire_all()
+    assert session.get(models.Run, old.id).status == RunStatus.FAILED
 
 
 # --- RG61 nature et plafond --------------------------------------------------------------------------
