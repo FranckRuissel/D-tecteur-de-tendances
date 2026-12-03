@@ -73,6 +73,7 @@ def worker_main():
     def handle(signum, frame):
         log_worker.info("worker | arret demande")
         stop["flag"] = True
+        pipeline.stop_current_run()           # RG69
 
     signal.signal(signal.SIGINT, handle)
     signal.signal(signal.SIGTERM, handle)

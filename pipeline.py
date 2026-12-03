@@ -443,6 +443,9 @@ def step_discover(session, run, today):
     et les candidats existants. Suivi par la collecte de RADAR_MAX_TRACKED candidats
     au plus, secteur connu seulement (a_classer attend un admin).
     """
+    if (run.params or {}).get("kind") == "historique":      # RG68
+        step_history(session, run, today)
+        return
     # RG62 : en run quotidien ou "discover", seule la decouverte RG57 tourne (le radar RG44 reste hebdomadaire)
     if (run.params or {}).get("kind") in ("daily", "discover"):
         step_trending(session, run, today)
@@ -511,7 +514,8 @@ def _record_cluster(session, run, today, cluster, by_ngram):
             continue
         seen.add(key)
         session.add(TrendMention(candidate_id=cand.id, run_id=run.id, source=m["source"], market=m["market"],
-                                 observed_on=day, value=m["value"], rank=m["rank"], ratio=m["ratio"], ref=m["ref"]))
+                                 observed_on=day, value=m["value"], rank=m["rank"], ratio=m["ratio"], ref=m["ref"],
+                                 brand_count=m.get("brands")))
     session.flush()
     cand.first_observed = cand.first_observed or today
     cand.last_observed = today
@@ -560,13 +564,13 @@ def _promote(session, cand, today):
     return tid
 
 
-def _backfill(session, run, today, trend_ids):
+def _backfill(session, run, today, trend_ids, sources):
     """RG60 : historique des termes promus (Wikipedia depuis 2015, Google Trends en hebdomadaire) puis normalisation."""
     params, status = dict(run.params or {}), dict(run.source_status or {})
     weeks = (today - date.fromisoformat(config.DISCOVERY_WIKI_HISTORY_START)).days // 7
     errors = []
     for source, lookback in (("wikipedia_pageviews", weeks), ("google_trends", None)):
-        if source not in config.ENABLED_SOURCES:
+        if source not in sources or source not in config.ENABLED_SOURCES:
             continue
         try:
             run.params = {**params, "trend_ids": trend_ids, "sources": [source], "lookback_weeks": lookback}
@@ -583,6 +587,18 @@ def _backfill(session, run, today, trend_ids):
         run.params, run.source_status = params, status
         session.commit()
     return errors
+
+
+def step_history(session, run, today):
+    """RG68 : historique Google Trends des tendances promues, calcul de type "historique" (appele par step_discover)."""
+    params = run.params or {}
+    if not params.get("trend_ids"):
+        return
+    errors = _backfill(session, run, today, params["trend_ids"], ("google_trends",))
+    status = dict(run.source_status or {})
+    status["_history"] = {"tendances": params["trend_ids"], "erreurs": errors}
+    run.source_status = status
+    session.commit()
 
 
 def step_trending(session, run, today):
@@ -618,14 +634,18 @@ def step_trending(session, run, today):
     promoted = previous + [_promote(session, c, today) for c in eligible[:room]]
     session.commit()
     new_ids = [t for t in promoted if t not in previous]
-    errors = _backfill(session, run, today, new_ids) if new_ids else []
+    # RG68 : Wikipedia (rapide) est charge tout de suite, Google Trends (429 frequents) par un calcul separe
+    # errors = _backfill(session, run, today, new_ids) if new_ids else []
+    errors = _backfill(session, run, today, new_ids, ("wikipedia_pageviews",)) if new_ids else []
+    history = create_run(session, requested_by="decouverte", as_of_date=today.isoformat(), trend_ids=new_ids,
+                         **run_params_for_kind("historique")).id if new_ids else None
     status = dict(run.source_status or {})
     status["_trending"] = {
         **journal, "termes_par_source": {r["source"]: len(r["items"]) for r in results},
         "indisponibles": {r["source"]: r["reason"] for r in results if r["state"] == "indisponible"},
         "partielles": {r["source"]: r["reason"] for r in results if r["state"] == "ok" and r["reason"]},
         "candidats": len(touched), "nouveaux": created, "rejetes_expires": expired, "promus": promoted,
-        "erreurs_historique": errors}
+        "erreurs_historique": errors, "calcul_historique": history}
     run.source_status = status
     session.commit()
 
@@ -1750,12 +1770,27 @@ def _for_trends(session, run, today, fn, trend_ids):
         run.params = params
 
 
+class WorkerStop(BaseException):
+    """RG69 : arret demande pendant un calcul. BaseException pour traverser les reprises RG16."""
+
+
+_executing = False
+
+
+def stop_current_run():
+    """RG69 : appele par le gestionnaire de signal du worker."""
+    if _executing:
+        raise WorkerStop()
+
+
 def execute_run(session, run):
     """Execute toutes les etapes. Le run doit deja etre RUNNING (reserve par le worker)."""
     today = _run_today(run)
     skip = set((run.params or {}).get("skip_steps") or [])
     steps_log = {}
+    global _executing
     try:
+        _executing = True
         for name, fn in STEPS:
             # RG62 : run quotidien ou "discover", les seuls termes promus sont scores sans attendre le dimanche
             promoted = ((run.source_status or {}).get("_trending") or {}).get("promus")
@@ -1779,6 +1814,13 @@ def execute_run(session, run):
         logger.exception("run %s en echec", run.id)
         run.status = RunStatus.FAILED
         run.error = type(exc).__name__ + " " + str(exc)[:500]
+    except WorkerStop:                        # RG69
+        _executing = False
+        session.rollback()
+        run.status = RunStatus.FAILED
+        run.error = "worker arrete pendant le calcul"
+    finally:
+        _executing = False
     status = dict(run.source_status or {})
     status["_steps"] = steps_log
     run.source_status = status
@@ -1857,6 +1899,8 @@ def claim_next_run(session):
 def work_once(session_factory):
     """Reserve et execute un run. Retourne le run termine ou None."""
     with session_factory() as session:
+        # RG69 : un calcul orphelin (arret brutal) est libere sans attendre un nouveau redemarrage
+        recover_stale_runs(session)
         run = claim_next_run(session)
         if run is None:
             return None
@@ -1873,6 +1917,9 @@ def run_params_for_kind(kind):
                 "skip_steps": list(config.DAILY_SKIP_STEPS), "kind": "daily"}
     if kind == "discover":
         return {"skip_steps": [name for name, _fn in STEPS if name != "discover"], "kind": "discover"}
+    if kind == "historique":                  # RG68 : historique puis scores des seules tendances demandees
+        keep = ["discover", *config.DISCOVERY_SCORING_STEPS]     # "discover" charge alors l'historique
+        return {"skip_steps": [name for name, _fn in STEPS if name not in keep], "kind": "historique"}
     if kind == "digest":
         return {"skip_steps": [name for name, _fn in STEPS if name != "digest"], "kind": "digest"}
     return {"kind": "full"}

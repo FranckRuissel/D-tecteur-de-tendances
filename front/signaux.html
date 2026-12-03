@@ -1465,7 +1465,13 @@ const DEC_STATUT = { candidat: ["Observé", ""], suivi: ["Suivi", "ok"], publie:
 // RG63 : candidats et promotions de la découverte, avec les sources indisponibles du dernier passage
 async function loadDecouvertes(lastRunId) {
   try {
-    const [dec, run] = await Promise.all([api("/api/v1/decouvertes?limit=20"), lastRunId ? api("/api/runs/" + lastRunId) : null]);
+    const dec = await api("/api/v1/decouvertes?limit=20");
+    // Le dernier calcul n'est pas forcement une decouverte (RG68) : on remonte jusqu'au dernier qui en contient une
+    let run = null;
+    for (let id = lastRunId; id > 0 && id > lastRunId - 5; id--) {
+      run = await api("/api/runs/" + id);
+      if (run.source_status?._trending) break;
+    }
     const journal = run?.source_status?._trending;
     const ko = Object.keys(journal?.indisponibles || {}).map(n => DEC_SOURCES[n] || n);
     $("#mon-dec-note").textContent = !journal ? "La découverte du dernier calcul n'est pas encore terminée."
