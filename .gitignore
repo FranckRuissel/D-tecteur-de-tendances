@@ -2,6 +2,11 @@
 __pycache__/
 .pytest_cache/
 .env
+# Toute copie du fichier .env (.env copy, .env.bak...), sauf le modele
+.env*
+!.env.example
+!.env.local.example
+te
 data/trendpulse.db
 data/cache/
 data/backtest_report.json
