@@ -437,7 +437,7 @@ def test_rg65_requetes_google_espacees(monkeypatch):
 
 def test_rg66_ingredients_de_base_ecartes_sur_le_terme_entier():
     rules = analytics.load_excluded_ingredients()
-    for term in ("EAU", "Deionized Water", "zinc", "May Contain", "e160b", "E 296", "ci 15850", "Iron Oxides"):
+    for term in ("EAU", "Deionized Water", "zinc", "May Contain", "e160b", "E 296", "e503ii", "e450vii", "ci 15850", "Iron Oxides"):
         assert analytics.is_excluded_ingredient(analytics.normalize_term(term), rules), term
     for term in ("black sesame", "tremella", "coconut water", "ube", "bisabolol"):
         assert not analytics.is_excluded_ingredient(analytics.normalize_term(term), rules), term

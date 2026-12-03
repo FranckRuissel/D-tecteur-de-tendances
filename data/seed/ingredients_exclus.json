@@ -1,6 +1,6 @@
 {
   "_aide": "RG66. Termes jamais proposes comme tendance. Comparaison sur le terme entier, apres mise en minuscules, retrait des accents et du pluriel. Ajouter ou retirer librement une entree. Les noms viennent des bases Open Facts, souvent en anglais. 'motifs' : expressions regulieres appliquees au terme entier.",
-  "motifs": ["e ?\\d{3,4}[a-z]?", "ci ?\\d{5}"],
+  "motifs": ["e ?\\d{3,4}[a-z]{0,4}", "ci ?\\d{5}"],
   "termes": {
     "eau_sel_sucre": ["water", "eau", "aqua", "deionized water", "salt", "sea salt", "sugar", "invert sugar", "glucose", "glucose syrup", "dextrose", "fructose"],
     "vitamines": ["vitamin a", "vitamin b1", "vitamin b2", "vitamin b6", "vitamin b12", "vitamin c", "vitamin d", "vitamin e", "biotin", "thiamin", "riboflavin", "niacin", "folic acid", "pantothenic acid", "pyridoxine hydrochloride", "cholecalciferol", "tocopherol"],
