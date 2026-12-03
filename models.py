@@ -1760,6 +1760,7 @@ class Decouverte(BaseModel):
     nature: Optional[str] = None
     score_buzz: Optional[float] = None
     nb_sources: Optional[int] = None
+    marques: Optional[int] = None          # RG67, null hors Open Facts
     sources: list[str] = Field(default_factory=list)
     premiere_observation: Optional[date] = None
     derniere_observation: Optional[date] = None

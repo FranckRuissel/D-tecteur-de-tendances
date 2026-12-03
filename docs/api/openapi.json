@@ -4595,6 +4595,17 @@
       ],
       "title": "Nb Sources"
      },
+     "marques": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Marques"
+     },
      "sources": {
       "items": {
        "type": "string"
@@ -7448,7 +7459,7 @@
      },
      "kind": {
       "type": "string",
-      "pattern": "^(full|daily|digest|discover)$",
+      "pattern": "^(full|daily|digest|discover|historique)$",
       "title": "Kind",
       "default": "full"
      },

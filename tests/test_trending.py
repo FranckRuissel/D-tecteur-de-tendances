@@ -545,6 +545,7 @@ def test_rg63_decouvertes_avec_cle_api(session, session_factory, discovery, monk
         data = client.get("/api/v1/decouvertes", headers=H).json()["data"]
         assert [(d["terme"].lower(), d["statut"]) for d in data] == [("ube", "suivi"), ("sudachi", "candidat")]
         assert data[0]["tendance_id"] and data[0]["nb_sources"] == 3 and data[1]["tendance_id"] is None
+        assert data[1]["marques"] is None                                   # RG67 : source sans marque
         only = client.get("/api/v1/decouvertes?statut=suivi", headers=H).json()
         assert only["total"] == 1
         # La regle d'affichage existante reste : sous la classe emergente, inclure=signal_faible est necessaire

@@ -6,6 +6,7 @@ __pycache__
 **/.env*
 .git
 te
+front/config.local.js
 data/exports
 data/trendpulse.db
 data/cache

@@ -121,6 +121,7 @@ Liste paginée, triée par score de buzz décroissant, scores absents en dernier
   "nature": "buzz",
   "score_buzz": 61.2,
   "nb_sources": 2,
+  "marques": null,
   "sources": ["google_daily", "pinterest"],
   "premiere_observation": "2026-11-24",
   "derniere_observation": "2026-12-02",
@@ -132,6 +133,7 @@ Liste paginée, triée par score de buzz décroissant, scores absents en dernier
 - `score_buzz` : de 0 à 100, `null` si les données sont insuffisantes. Le front affiche un tiret, jamais 0.
 - `sources` : `google_daily`, `google_rising`, `wikipedia_top`, `facts_food`, `facts_beauty`, `pinterest`.
 - `tendance_id` : `null` tant que le terme n'est pas promu.
+- `marques` : nombre de marques différentes parmi les produits récents (Open Facts), `null` pour les autres sources.
 
 Champs à afficher côté front : `terme`, `secteur`, `statut`, `nature`, `score_buzz`, `nb_sources`, `premiere_observation`. Sur les tendances : un repère « découverte » quand `origine_suivi` vaut `decouverte`, avec `detectee_le` et `nature`.
 

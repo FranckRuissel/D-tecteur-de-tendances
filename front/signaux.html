@@ -387,7 +387,10 @@
     <div class="kpis" id="kpis"><div class="empty" style="grid-column:1/-1">Aucune donnée chargée.</div></div>
 
     <div class="mon-sec">3 · Nouvelles tendances détectées</div>
-    <div class="card"><h2>Ce qui monte maintenant</h2><p class="hint" id="mon-dec-note">Termes trouvés par les sources, avec leur score de buzz (lu dans <code>/api/v1/decouvertes</code>).</p><div id="mon-dec"><div class="empty">Aucune donnée chargée.</div></div></div>
+    <div class="card"><h2>Ce qui monte maintenant</h2><p class="hint" id="mon-dec-note">Termes trouvés par les sources, avec leur score de buzz (lu dans <code>/api/v1/decouvertes</code>).</p>
+      <div class="filters"><button id="mon-dec-run">Lancer une découverte</button><span class="hint" id="mon-dec-etat"></span></div>
+      <p class="hint">Un terme n'est promu que si son score dépasse 60 et s'il apparaît dans au moins deux familles de sources, dont un signal produit ou recherche.</p>
+      <div id="mon-dec-ko"></div><div id="mon-dec"><div class="empty">Aucune donnée chargée.</div></div></div>
 
     <div class="mon-sec">4 · Collecte des données</div>
     <div class="grid2">
@@ -475,6 +478,8 @@
 </div>
 </div>
 
+<!-- Facultatif, jamais versionne : adresse et cle de la pile locale, ecrit par lancer_local.sh -->
+<script src="config.local.js" onerror="this.remove()"></script>
 <script>
 // --- vocabulaire en clair ------------------------------------------------------
 const VERDICTS = {
@@ -518,6 +523,8 @@ function store(k, v) { try { if (v === undefined) return localStorage.getItem(k)
 $("#url").value = store("tp_url") || $("#url").value;
 $("#key").value = store("tp_key") || "";
 $("#jeton").value = store("tp_jeton") || $("#jeton").value;
+// La configuration locale, quand elle existe, prend le pas sur les valeurs memorisees
+if (window.TP_CONFIG) { $("#url").value = window.TP_CONFIG.url; $("#key").value = window.TP_CONFIG.key; }
 $("#f-market").innerHTML = '<option value="">Tous les pays</option>' +
   ["FR", "US", "GB", "DE", "JP", "KR"].map(m => `<option value="${m}">${MARKETS[m]}</option>`).join("");
 $("#scale").innerHTML = Object.entries(VERDICTS).reverse()
@@ -1473,17 +1480,37 @@ async function loadDecouvertes(lastRunId) {
       if (run.source_status?._trending) break;
     }
     const journal = run?.source_status?._trending;
-    const ko = Object.keys(journal?.indisponibles || {}).map(n => DEC_SOURCES[n] || n);
+    const ko = Object.entries(journal?.indisponibles || {});
+    $("#mon-dec-ko").innerHTML = ko.length ? `<h3>Sources indisponibles</h3><table>${ko.map(([n, r]) =>
+      `<tr><td>${esc(DEC_SOURCES[n] || n)}</td><td class="hint">${esc(r)}</td></tr>`).join("")}</table>` : "";
     $("#mon-dec-note").textContent = !journal ? "La découverte du dernier calcul n'est pas encore terminée."
-      : `${journal.candidats} termes retenus, ${journal.promus.length} promus au calcul n° ${run.id}.` + (ko.length ? " Sources indisponibles : " + ko.join(", ") + "." : "");
-    $("#mon-dec").innerHTML = dec.data.length ? `<table><tr><th>Terme</th><th>Domaine</th><th class="num">Score de buzz</th><th>Sources</th><th>Statut</th><th>Nature</th></tr>${dec.data.map(c => {
+      : `${journal.candidats} termes retenus, ${journal.promus.length} promus au calcul n° ${run.id}.` + ` ${dec.total} termes au total, les 20 premiers ci-dessous.`;
+    $("#mon-dec").innerHTML = dec.data.length ? `<table><tr><th>Terme</th><th>Domaine</th><th class="num">Score de buzz</th><th>Sources</th><th class="num">Marques</th><th>Statut</th><th>Nature</th></tr>${dec.data.map(c => {
       const [txt, cls] = DEC_STATUT[c.statut] || [c.statut, ""];
       return `<tr><td><b>${esc(c.terme)}</b></td><td>${esc({ food: "Food & Beverage", fragrance: "Fragrance", beauty: "Beauty" }[c.secteur] || c.secteur)}</td>
-        <td class="num">${score(c.score_buzz)}</td><td>${esc(c.sources.map(n => DEC_SOURCES[n] || n).join(", "))}</td>
+        <td class="num">${score(c.score_buzz)}</td><td>${esc(c.sources.map(n => DEC_SOURCES[n] || n).join(", "))}</td><td class="num">${c.marques ?? "-"}</td>
         <td><span class="badge ${cls}">${esc(txt)}</span></td><td>${esc(c.nature || "-")}</td></tr>`;
     }).join("")}</table>` : '<div class="empty">Aucun terme détecté pour le moment.</div>';
   } catch (e) { $("#mon-dec").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
+
+// RG62 : met un calcul "discover" en file (cle administrateur) et suit son etat
+$("#mon-dec-run").onclick = async () => {
+  const bouton = $("#mon-dec-run"), etat = $("#mon-dec-etat");
+  bouton.disabled = true;
+  try {
+    let run = await api("/api/runs", { kind: "discover", requested_by: "front" });
+    const fin = Date.now() + 30 * 60000;
+    while (!["SUCCESS", "FAILED"].includes(run.status) && Date.now() < fin) {
+      etat.textContent = `Calcul n° ${run.id} : ${(RUN_ETAT[run.status] || [run.status])[0]}. Quelques minutes.`;
+      await new Promise(r => setTimeout(r, 5000));
+      run = await api("/api/runs/" + run.id);
+    }
+    etat.textContent = `Calcul n° ${run.id} : ${(RUN_ETAT[run.status] || [run.status])[0]}.` + (run.error ? " " + run.error : "");
+    await loadMonitoring();
+  } catch (e) { etat.textContent = e.message; }
+  finally { bouton.disabled = false; }
+};
 
 async function loadMonitoring() {
   const base = $("#url").value.replace(/\/+$/, "");

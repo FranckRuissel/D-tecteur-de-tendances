@@ -7,6 +7,7 @@
   "nature": "tendance",
   "score_buzz": 78.5,
   "nb_sources": 3,
+  "marques": 7,
   "sources": [
    "facts_food",
    "google_daily",
@@ -24,6 +25,7 @@
   "nature": "tendance",
   "score_buzz": 66.0,
   "nb_sources": 2,
+  "marques": 7,
   "sources": [
    "facts_beauty",
    "wikipedia_top"
@@ -40,6 +42,7 @@
   "nature": "buzz",
   "score_buzz": 61.2,
   "nb_sources": 2,
+  "marques": null,
   "sources": [
    "google_daily",
    "pinterest"
@@ -56,6 +59,7 @@
   "nature": null,
   "score_buzz": null,
   "nb_sources": 1,
+  "marques": null,
   "sources": [
    "google_daily"
   ],

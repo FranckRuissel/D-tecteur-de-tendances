@@ -51,7 +51,7 @@ from models import (
     TrendDetailOut, TrendListItem, TrendOut, TrendScoreOut, WeeklyPoint, ExplainOut, Recommendation,
     RecommendationRecord, RecommendationRecordOut, RecommendationsOut, AgentChatIn, AgentChatOut, ChatMessage,
     SynthesisIn, SynthesisOut, BacktestResult, Feedback, FeedbackIn, FeedbackOut, ImportOut,
-    TrendCandidate, TrendCandidateOut, WhatIfIn, CandidatePatch, SubscriptionIn, SubscriptionOut, SubscriptionPrefs,
+    TrendCandidate, TrendMention, TrendCandidateOut, WhatIfIn, CandidatePatch, SubscriptionIn, SubscriptionOut, SubscriptionPrefs,
     AccessLog, find_api_key,
     Alert, Client, ClientMatch, ComparableCase, EtsScore, Forecast, Narrative, NewsletterIssue, Run, Subscription,
     TimingEstimate, Trend, TrendScore, TrendStatusRow, WeeklySignal,
@@ -324,6 +324,9 @@ def _decouvertes(session):
         return json.loads((Path(config.SEED_DIR) / "maquette" / "decouvertes.json").read_text(encoding="utf-8"))
     limite = _aujourdhui() - timedelta(weeks=config.DISCOVERY_EXPIRE_WEEKS)
     tendances = {t.id: t for t in session.scalars(select(Trend).where(Trend.origine == "decouverte"))}
+    # RG67 : plus grand nombre de marques releve pour un meme ingredient, absent hors Open Facts
+    marques = dict(session.execute(select(TrendMention.candidate_id, func.max(TrendMention.brand_count))
+                                   .where(TrendMention.observed_on >= limite).group_by(TrendMention.candidate_id)).all())
     sortie = []
     for c in session.scalars(select(TrendCandidate).where(TrendCandidate.grouping == "decouverte",
                                                           TrendCandidate.last_observed >= limite)):
@@ -331,7 +334,7 @@ def _decouvertes(session):
         sortie.append({"id": "dec-" + str(c.id), "terme": c.display_term or c.ngram,
                        "secteur": config.SECTEUR_BASE_VERS_FRONT.get(c.sector, c.sector), "statut": c.status,
                        "nature": tendance.nature if tendance else None, "score_buzz": c.buzz_score,
-                       "nb_sources": c.n_sources, "sources": c.sources or [], "premiere_observation": c.first_observed,
+                       "nb_sources": c.n_sources, "marques": marques.get(c.id), "sources": c.sources or [], "premiere_observation": c.first_observed,
                        "derniere_observation": c.last_observed, "tendance_id": tendance.id if tendance else None})
     sortie.sort(key=lambda d: (d["score_buzz"] is None, -(d["score_buzz"] or 0), d["terme"]))
     return sortie

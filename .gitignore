@@ -7,6 +7,8 @@ __pycache__/
 !.env.example
 !.env.local.example
 te
+# Adresse et cle de la pile locale, ecrites par lancer_local.sh
+front/config.local.js
 data/trendpulse.db
 data/cache/
 data/backtest_report.json

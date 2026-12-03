@@ -6,6 +6,8 @@
 #   docker compose --env-file /dev/null -f docker-compose.local.yml up -d --build
 #   docker compose --env-file /dev/null -f docker-compose.local.yml down      (les donnees restent)
 #
+# Tout lancer : ./lancer_local.sh
+# Front : http://localhost:5173/signaux.html
 # API : http://localhost:8000  (Swagger sur /docs)   Cle : v3-local-key
 name: trendpulse-local
 
@@ -17,7 +19,13 @@ x-app: &app
     - "host.docker.internal:host-gateway"
 
 x-env: &env
-  LLM_ENABLED: "false"
+  LLM_ENABLED: "true"
+  LLM_MODEL: "qwen2.5:1.5b"
+  AGENT_LLM_MODEL: "qwen2.5:1.5b"
+  # Facultatif : jetons pris dans l'environnement du terminal, vides sinon (source "indisponible")
+  PINTEREST_ACCESS_TOKEN: "${PINTEREST_ACCESS_TOKEN:-}"
+  YOUTUBE_API_KEY: "${YOUTUBE_API_KEY:-}"
+  OPENALEX_API_KEY: "${OPENALEX_API_KEY:-}"
   OLLAMA_HOST: "http://host.docker.internal:11434"
   API_KEY: "v3-local-key"
   APP_DB_USER: "trendpulse_app"
@@ -84,6 +92,19 @@ services:
       - outbox:/app/data/outbox
       # RG66 : liste d'exclusion modifiable sans reconstruire l'image
       - ./data/seed/ingredients_exclus.json:/app/data/seed/ingredients_exclus.json:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Front de test servi sur http://localhost:5173/signaux.html (cette machine seulement)
+  front:
+    <<: *app
+    command: ["python", "-m", "http.server", "5173", "--directory", "/app/front"]
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./front:/app/front:ro
     depends_on:
       migrate:
         condition: service_completed_successfully

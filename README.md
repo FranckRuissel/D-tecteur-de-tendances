@@ -456,6 +456,10 @@ Mêmes poids et même renormalisation que la fiche. La v1 reste calculée et sto
 - `trend_candidates` : `candidat`, `suivi`, `publie`, `rejete`. Au plus 20 candidats suivis (A VALIDER), chacun comme une tendance `cand_<id>` aux termes de recherche génériques, à partir du run suivant. Passage automatique à `suivi` avec au moins 8 fenêtres d'historique et 2 familles confirmantes. `PATCH /api/candidates/{id}` (admin) approuve ou rejette.
 - Un candidat est scoré par exactement les mêmes calculs que les tendances. Il n'apparaît dans une newsletter qu'au statut `suivi` ou plus, avec la mention « nouveau sujet ». Il n'est proposé à aucun client tant qu'il n'est pas publié.
 
+### Essai local en une commande
+
+`./lancer_local.sh` démarre la base, l'API, le worker et le front (http://localhost:5173/signaux.html) sans lire `.env`. Ollama doit tourner sur la machine. Jetons facultatifs : les exporter dans le terminal avant de lancer (`PINTEREST_ACCESS_TOKEN`, `YOUTUBE_API_KEY`, `OPENALEX_API_KEY`).
+
 ### Découverte de ce qui monte (RG57 à RG69)
 
 Les sources sont le point de départ : le code leur demande ce qui monte maintenant. **RG64** : la liste fixe de `data/seed/trends.json` est coupée par défaut (`WATCHLIST_ENABLED=false`). Elle n'est ni chargée, ni collectée, ni affichée, et rien n'est supprimé en base. Avec `true`, elle redevient la liste de surveillance (`origine_suivi = surveillance`). `fragrance_seed` est une donnée **simulée** de cette liste et ne participe pas à la découverte. Le radar RG44 reste hebdomadaire.
