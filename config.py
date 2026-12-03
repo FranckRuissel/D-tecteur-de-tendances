@@ -75,6 +75,7 @@ DEFAULT_ENABLED_SOURCES = [
     "gdelt",
     "open_food_facts",
     "open_beauty_facts",
+    # RG57 : donnees SIMULEES, gardees pour la liste de surveillance seulement
     "fragrance_seed",
     "openalex",
     "rss_trade_press",
@@ -719,9 +720,11 @@ SCHEDULE = {
     "send": {"day_of_week": "mon", "hour": 7},
 }
 # Etapes sautees par la collecte quotidienne : le scoring complet est hebdomadaire
-DAILY_SKIP_STEPS = ["discover", "score_ets", "score_durability", "status", "forecast", "score_timing",
+# RG62 : "discover" retire de la liste, la decouverte tourne chaque jour
+# DAILY_SKIP_STEPS = ["discover", "score_ets", ...]
+DAILY_SKIP_STEPS = ["score_ets", "score_durability", "status", "forecast", "score_timing",
                     "match_clients", "alert", "recommend", "ideate", "narrate", "digest"]
-RUN_KINDS = ["full", "daily", "digest"]
+RUN_KINDS = ["full", "daily", "digest", "discover"]
 WORKER_POLL_SECONDS = 10
 RUN_STALE_MINUTES = 180
 # Rattrapage au demarrage du worker (A VALIDER)
@@ -840,3 +843,127 @@ CONTINENTS_V1 = {
 }
 PAYS_NOMS = {code: nom for c in CONTINENTS_V1.values() for code, nom in c["pays"].items()}
 SECTEUR_FRONT_VERS_BASE = {"food": "food_beverage", "fragrance": "fragrance", "beauty": "beauty"}
+
+# ---------------------------------------------------------------------------
+# RG57 a RG63 : decouverte de ce qui monte maintenant (V3). Seuils A VALIDER.
+#   RG57 collecte (trending.py)           RG58 normalisation, regroupement, secteur
+#   RG59 score de buzz                    RG60 enregistrement et promotion
+#   RG61 nature buzz ou tendance          RG62 pipeline et run quotidien
+#   RG63 API /api/v1/decouvertes
+# ---------------------------------------------------------------------------
+
+DISCOVERY_ENABLED = _env_bool("DISCOVERY_ENABLED", True)
+# RG57 graines precises (ingredients, notes, saveurs). Les graines larges amenaient du bruit.
+DISCOVERY_SEEDS = {
+    "food_beverage": _env_list("DISCOVERY_SEEDS_FOOD", ["pistachio", "matcha", "ube", "black sesame"]),
+    "fragrance": _env_list("DISCOVERY_SEEDS_FRAGRANCE", ["oud", "tonka", "vetiver", "neroli"]),
+    "beauty": _env_list("DISCOVERY_SEEDS_BEAUTY", ["niacinamide", "centella", "peptide", "ceramide"]),
+}
+DISCOVERY_SEEDS_PER_SECTOR = int(os.getenv("DISCOVERY_SEEDS_PER_SECTOR", "4"))
+DISCOVERY_PAUSE_SECONDS = 2
+DISCOVERY_CACHE_DIR = str(DATA_DIR / "cache" / "decouverte")
+DISCOVERY_MAX_ITEMS = 50
+# Flux "RSS feed" de la page Trending now : releve sur le flux reel, non specifie par Google
+DISCOVERY_GOOGLE_RSS_URL = "https://trends.google.com/trending/rss"
+DISCOVERY_GOOGLE_RSS_NAMESPACE = "https://trends.google.com/trending/rss"
+# 429 pytrends : delai croissant (base x 1, 2, 4), puis source indisponible
+DISCOVERY_GOOGLE_RETRIES = 2
+DISCOVERY_GOOGLE_BACKOFF_SECONDS = 30
+DISCOVERY_WIKI_TOP_URL = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top"
+# Projet vers marche. L'anglais couvre plusieurs pays : ZZ. ja et ko attendent un traitement du texte non latin.
+DISCOVERY_WIKI_PROJECTS = {"en.wikipedia": "ZZ", "fr.wikipedia": "FR", "de.wikipedia": "DE"}
+DISCOVERY_WIKI_SKIP = ["Main_Page", "Wikipedia:Accueil_principal", "-"]
+DISCOVERY_WIKI_MAX_CHECK = 25
+DISCOVERY_WIKI_BASE_DAYS = 30
+DISCOVERY_WIKI_MIN_BASE_DAYS = 20
+DISCOVERY_WIKI_MIN_RATIO = 3.0
+# Open Facts : produits recents contre ajouts plus anciens (pages plus profondes du meme tri)
+DISCOVERY_FACTS_PAGES = 3
+# RG57 d) profondeur limitee : Open Beauty Facts refuse (401) les pages lointaines aux visiteurs anonymes
+# DISCOVERY_FACTS_BASE_PAGE = 31
+DISCOVERY_FACTS_BASE_PAGE = 6
+# Recherche v2 documentee (states_tags, sort_by=created_t). Valeur du filtre verifiee dans la taxonomie
+# states.json. 100 pour cent des produits retournes ont alors leurs ingredients.
+DISCOVERY_FACTS_SEARCH_URLS = {"facts_food": "https://world.openfoodfacts.org/api/v2/search",
+                               "facts_beauty": "https://world.openbeautyfacts.org/api/v2/search"}
+DISCOVERY_FACTS_STATE = "en:ingredients-completed"
+DISCOVERY_FACTS_PAGE_SIZE = 100
+DISCOVERY_FACTS_PAUSE_SECONDS = 6.5
+DISCOVERY_FACTS_MIN_SAMPLE = 40
+DISCOVERY_FACTS_MIN_PRODUCTS = int(os.getenv("DISCOVERY_MIN_MENTIONS", "5"))
+DISCOVERY_FACTS_MIN_RATIO = 1.5
+# RG58 embeddings (seuils mesures sur nomic-embed-text : variantes a 0,80 et plus, termes sans rapport a 0,62 au plus)
+EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
+DISCOVERY_EMBEDDINGS = _env_bool("DISCOVERY_EMBEDDINGS", True)
+DISCOVERY_EMBED_BATCH = 64
+DISCOVERY_MERGE_THRESHOLD = float(os.getenv("DISCOVERY_MERGE_THRESHOLD", "0.78"))
+DISCOVERY_TEXT_MERGE_RATIO = 0.88
+DISCOVERY_MAX_WORDS = 4
+DISCOVERY_DOMAIN_FILTER = _env_bool("DISCOVERY_DOMAIN_FILTER", True)
+DISCOVERY_DOMAIN_MIN = float(os.getenv("DISCOVERY_DOMAIN_MIN", "0.68"))
+DISCOVERY_PREFILTER_MIN = 0.65
+DISCOVERY_SECTOR_PROTOTYPES = {
+    "food_beverage": ["food flavor ingredient", "beverage drink recipe", "fruit spice dessert"],
+    "fragrance": ["perfume fragrance note", "scent aroma essential oil"],
+    "beauty": ["cosmetic skincare ingredient", "beauty makeup hair care product"],
+}
+DISCOVERY_EXCLUDED_PROTOTYPES = ["football sport match team", "politician election government",
+                                 "actor singer celebrity person biography", "film television series video game"]
+DISCOVERY_DOMAIN_WORDS = {
+    "food_beverage": ["flavor", "flavour", "saveur", "tea", "coffee", "chocolate", "yogurt", "snack", "sauce", "syrup"],
+    "fragrance": ["perfume", "parfum", "fragrance", "eau de parfum", "eau de toilette", "cologne"],
+    "beauty": ["serum", "skincare", "cream", "shampoo", "sunscreen", "lipstick", "mascara", "moisturizer"],
+}
+DISCOVERY_EXCLUDE_TERMS = _env_list("DISCOVERY_EXCLUDE_TERMS", [
+    "football", "soccer", "basketball", "tennis", "rugby", "match", "league", "cup", "election", "president",
+    "minister", "senator", "war", "police", "movie", "film", "series", "episode", "lyrics"])
+# Requetes de lieu, de service et d'alerte (appliquees au terme normalise)
+DISCOVERY_EXCLUDE_PATTERNS = [
+    r"\bnear me\b", r"\bnearby\b", r"\bshops?\b", r"\bstores?\b", r"\bhow to\b", r"\balert\b", r"\brecall\b",
+    r"\bcoupons?\b", r"\bprice\b", r"\bdeals?\b", r"\bopen now\b", r"\bday 20\d\d\b", r"\bcom\b"]
+# RG58 description de page qui designe une personne, une oeuvre, une organisation ou un lieu (anglais et
+# francais, appliquees a la description normalisee). Une annee dans la description suit la meme regle.
+DISCOVERY_CONTEXT_EXCLUDE_PATTERNS = [
+    r"\b(born|actor|actress|singer|songwriter|musician|rapper|filmmaker|director|comedian|writer|author|journalist|model)\b",
+    r"\b(politician|footballer|player|athlete|entrepreneur|businessman|businesswoman)\b",
+    r"\b(acteur|actrice|chanteur|chanteuse|musicien|realisateur|realisatrice|romancier|romanciere|ecrivain|journaliste)\b",
+    r"\b(mannequin|politique|footballeur|joueur|joueuse|juriste|homme d affaire|femme d affaire|personnalite)\b",
+    r"\b(film|movie|serie|album|song|company|conglomerate|entreprise|commune|city|town|village|ville)\b",
+    r"\b(19|20)\d\d\b"]
+# RG58 sources sans filtre editorial ni description : le secteur exige un mot du lexique, les embeddings
+# seuls classaient des villes et des personnes
+DISCOVERY_LEXICON_ONLY_SOURCES = ["google_daily"]
+# RG65 roles des sources : les produits Open Facts et les recherches en hausse (pinterest compris) creent
+# les candidats. Toute autre source (Wikipedia, recherches du jour Google) ne fait que confirmer un candidat.
+DISCOVERY_CREATOR_SOURCES = ["facts_food", "facts_beauty", "google_rising", "pinterest"]
+# RG65 promotion : au moins une source creatrice et ce nombre de familles de sources differentes
+DISCOVERY_PROMOTE_MIN_FAMILIES = 2
+# RG65 secondes entre deux graines des requetes Google en hausse (429 frequents)
+DISCOVERY_GOOGLE_PAUSE_SECONDS = float(os.getenv("DISCOVERY_GOOGLE_PAUSE_SECONDS", "60"))
+# RG59 score de buzz
+DISCOVERY_WEIGHTS = {"sources": 0.50, "rang": 0.20, "vitesse": 0.20, "nouveaute": 0.10}
+DISCOVERY_SOURCES_FULL = 3
+DISCOVERY_RANK_MAX = 50
+DISCOVERY_RATIO_FULL = 5.0
+DISCOVERY_SOURCE_FAMILY = {"google_daily": "google", "google_rising": "google", "wikipedia_top": "wikipedia",
+                           "facts_food": "open_facts", "facts_beauty": "open_facts", "pinterest": "pinterest"}
+DISCOVERY_WINDOW_DAYS = 14
+DISCOVERY_NOVELTY_DAYS = 90
+DISCOVERY_NOVELTY_RECENT_DAYS = 7
+# Nouveaute non mesurable tant que le journal des mentions est plus court
+DISCOVERY_NOVELTY_MIN_DAYS = 14
+# RG64 liste fixe de data/seed/trends.json (liste de surveillance). false (defaut) : elle n'est ni chargee,
+# ni collectee, ni affichee, seules les tendances trouvees par la decouverte sont suivies. Rien n'est supprime.
+WATCHLIST_ENABLED = _env_bool("WATCHLIST_ENABLED", False)
+# RG60 promotion
+DISCOVERY_PROMOTE_MIN = float(os.getenv("DISCOVERY_PROMOTE_MIN", "60"))
+DISCOVERY_MAX_NEW_PER_RUN = int(os.getenv("DISCOVERY_MAX_NEW_PER_RUN", "5"))
+DISCOVERY_EXPIRE_WEEKS = 8
+DISCOVERY_WIKI_HISTORY_START = "2015-07-01"
+# RG61 une tendance decouverte reste au maximum emergente avant ce nombre de semaines d'observation
+DISCOVERY_MIN_WEEKS_FOR_VALIDATED = int(os.getenv("DISCOVERY_MIN_WEEKS_FOR_VALIDATED", "8"))
+# RG62 etapes executees chaque jour pour les seuls termes promus
+DISCOVERY_SCORING_STEPS = ["score_ets", "score_durability", "status"]
+DISCOVERY_SOURCE_LABELS = {"google_daily": "recherches du jour Google", "google_rising": "requêtes Google en hausse",
+                           "wikipedia_top": "Wikipedia", "facts_food": "produits alimentaires récents",
+                           "facts_beauty": "produits beauté récents", "pinterest": "Pinterest"}
