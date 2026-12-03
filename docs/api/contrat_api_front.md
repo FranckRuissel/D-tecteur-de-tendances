@@ -49,6 +49,7 @@ Les fichiers CSS et les photos ne changent pas le contrat.
 | POST | /rendez-vous | Déclare un rendez-vous (201, 409 si déjà déclaré, 422 si trop tard) | TP.ecrireRendezVous |
 | GET | /parcours | Avancement : configuré, newsletter lue, rendez-vous pris | TP.avancement |
 | GET | /sante | État du service | nouveau |
+| GET | /decouvertes | Candidats et promotions récents de la découverte, lecture seule. Filtre `statut` | nouveau |
 
 Pagination des listes : `limit` (50 par défaut) et `offset`.
 
@@ -83,7 +84,10 @@ Elle dépend de l'utilisateur : `rubrique`, `temps`, `dans_newsletter` et `trop_
   "sparkline": [10.9, 11.5, null, 14.4],
   "vignette_url": "https://.../yuzu-120.jpg",
   "trop_tard": { "depuis": null, "retrait_le": null },
-  "dans_newsletter": true
+  "dans_newsletter": true,
+  "origine_suivi": "surveillance",
+  "nature": "tendance",
+  "detectee_le": null
 }
 ```
 
@@ -95,7 +99,41 @@ Valeurs possibles :
 - `fenetre` vaut `null` si la fenêtre n'est pas estimable. Dans ce cas `temps`, `cycle_mois` et `marge_*` valent aussi `null`.
 - `sparkline` : au plus 60 points, `null` quand la donnée est absente.
 
+- `origine_suivi` (facultatif) : `surveillance` (liste suivie par l'équipe) ou `decouverte` (trouvée par les sources, RG60). Le champ `origine` de la fiche reste le pays d'origine.
+- `nature` (facultatif) : `buzz` ou `tendance`, `null` tant que la durabilité n'est pas calculée (RG61).
+- `detectee_le` (facultatif) : date de détection d'une tendance découverte.
+- Une tendance découverte observée depuis moins de 8 semaines est servie au maximum en classe `emergente` (RG61). Le score ne change pas.
+
+Le paramètre `origine=decouverte` ou `origine=surveillance` filtre la liste. Une tendance découverte récente a souvent un score sous la classe `emergente` : ajouter `inclure=signal_faible` pour la voir.
+
 Par défaut la liste ne contient que les classes `emergente` et au-dessus. Le paramètre `inclure=signal_faible` ajoute les autres.
+
+### 4.1 bis Découvertes (GET /decouvertes, RG63)
+
+Liste paginée, triée par score de buzz décroissant, scores absents en dernier.
+
+```json
+{
+  "id": "dec-3",
+  "terme": "Cloud perfume",
+  "secteur": "fragrance",
+  "statut": "suivi",
+  "nature": "buzz",
+  "score_buzz": 61.2,
+  "nb_sources": 2,
+  "sources": ["google_daily", "pinterest"],
+  "premiere_observation": "2026-11-24",
+  "derniere_observation": "2026-12-02",
+  "tendance_id": "cand_3"
+}
+```
+
+- `statut` : `candidat` (observé), `suivi` (promu, historique et scores calculés), `publie` (validé par un administrateur), `rejete`.
+- `score_buzz` : de 0 à 100, `null` si les données sont insuffisantes. Le front affiche un tiret, jamais 0.
+- `sources` : `google_daily`, `google_rising`, `wikipedia_top`, `facts_food`, `facts_beauty`, `pinterest`.
+- `tendance_id` : `null` tant que le terme n'est pas promu.
+
+Champs à afficher côté front : `terme`, `secteur`, `statut`, `nature`, `score_buzz`, `nb_sources`, `premiere_observation`. Sur les tendances : un repère « découverte » quand `origine_suivi` vaut `decouverte`, avec `detectee_le` et `nature`.
 
 ### 4.2 Fiche tendance
 

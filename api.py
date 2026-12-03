@@ -56,7 +56,7 @@ from models import (
     Alert, Client, ClientMatch, ComparableCase, EtsScore, Forecast, Narrative, NewsletterIssue, Run, Subscription,
     TimingEstimate, Trend, TrendScore, TrendStatusRow, WeeklySignal,
     # API v1 (RG55)
-    AvisInspirationIn, Compatibilite, CycleIn, CycleOut, EditionNewsletter, Enveloppe, EnveloppeListe, ImportResultat, Inspiration,
+    AvisInspirationIn, Compatibilite, Decouverte, CycleIn, CycleOut, EditionNewsletter, Enveloppe, EnveloppeListe, ImportResultat, Inspiration,
     InspirationAvis, InspirationJournal, LuIn, Parcours, Piste, Profil, Referentiels, RendezVous, RdvIn, SanteV1, Serie, SecteurFront, Tableau,
     TendanceAllegee, TendanceFiche, UserCycle, UserNewsletterLu, UserProfile, UserRendezVous, UserTropTard, ClientImporte, utcnow,
 )
@@ -209,7 +209,12 @@ def _depot_base(session):
     poids = config.DURABILITY_WEIGHTS
     tendances, series = {}, {}
     for trend in session.scalars(select(Trend).order_by(Trend.id)):
+        if not pipeline.is_followed(trend):      # RG64
+            continue
         tendances[trend.id] = _base_reelle(trend, scores.get(trend.id), timings.get(trend.id), matchs.get(trend.id, []), recits.get(trend.id), poids)
+        # RG63 : champs de decouverte et plafond RG61
+        tendances[trend.id].update(origine_suivi=trend.origine, nature=trend.nature, detectee_le=trend.detectee_le,
+                                   plafond_emergente=pipeline.is_capped(trend, _aujourdhui()))
         lignes = [(w.source_name, w.week, w.signal_volume) for w in session.scalars(
             select(WeeklySignal).where(WeeklySignal.trend_id == trend.id)) if w.signal_volume is not None]
         debut, valeurs = _serie_composite(lignes)
@@ -306,6 +311,32 @@ def _rubrique(base, contexte, score):
     return scoring.rubrique_proposee(base["secteur"], contexte["ctx"]["domaines"], score, base["confiance"]["score"], concernes)
 
 
+def _plafonner(allegee, base):
+    """RG61 : une tendance decouverte recente reste au maximum emergente."""
+    if base.get("plafond_emergente") and allegee["classe"] in ("confirmee", "forte_acceleration"):
+        allegee["classe"], allegee["lecture"] = "emergente", "Tendance émergente"
+    return allegee
+
+
+def _decouvertes(session):
+    """RG63 : candidats et promotions recents, lecture seule. Mode maquette : exemples simules."""
+    if config.DONNEES_SIMULEES:
+        return json.loads((Path(config.SEED_DIR) / "maquette" / "decouvertes.json").read_text(encoding="utf-8"))
+    limite = _aujourdhui() - timedelta(weeks=config.DISCOVERY_EXPIRE_WEEKS)
+    tendances = {t.id: t for t in session.scalars(select(Trend).where(Trend.origine == "decouverte"))}
+    sortie = []
+    for c in session.scalars(select(TrendCandidate).where(TrendCandidate.grouping == "decouverte",
+                                                          TrendCandidate.last_observed >= limite)):
+        tendance = tendances.get(pipeline.candidate_trend_id(c.id))
+        sortie.append({"id": "dec-" + str(c.id), "terme": c.display_term or c.ngram,
+                       "secteur": config.SECTEUR_BASE_VERS_FRONT.get(c.sector, c.sector), "statut": c.status,
+                       "nature": tendance.nature if tendance else None, "score_buzz": c.buzz_score,
+                       "nb_sources": c.n_sources, "sources": c.sources or [], "premiere_observation": c.first_observed,
+                       "derniere_observation": c.last_observed, "tendance_id": tendance.id if tendance else None})
+    sortie.sort(key=lambda d: (d["score_buzz"] is None, -(d["score_buzz"] or 0), d["terme"]))
+    return sortie
+
+
 def _allegee(base, depot, contexte, principal_id):
     """Tendance allegee du contrat 4.1 pour un lecteur : rubrique, temps et dans_newsletter dependent de son profil et de ses cycles."""
     score = _score_de(base)
@@ -320,7 +351,8 @@ def _allegee(base, depot, contexte, principal_id):
     serie = depot["series"]["series"].get(base["id"]) or {}
     valeurs = serie.get("valeurs") or []
     photo = base.get("photo") or {}
-    return {
+    return _plafonner({
+        "origine_suivi": base.get("origine_suivi"), "nature": base.get("nature"), "detectee_le": base.get("detectee_le"),
         "id": base["id"], "nom": base["nom"], "secteur": base["secteur"], "rubrique": rubrique, "classe": scoring.classe_v1(score),
         "lecture": scoring.lecture(score), "score_durabilite": score, "confiance_score": conf,
         "preuves_suffisantes": scoring.preuves_suffisantes(conf), "cible": base.get("cible"), "fenetre": fenetre,
@@ -330,7 +362,7 @@ def _allegee(base, depot, contexte, principal_id):
         "croissance_annuelle_pct": scoring.croissance_annuelle_pct(valeurs), "sparkline": _sparkline(valeurs),
         "vignette_url": photo.get("vignette_url"), "trop_tard": {"depuis": None, "retrait_le": None, "retiree": None},
         "dans_newsletter": base["id"] == principal_id,
-    }
+    }, base)
 
 
 def _vue(session, user, today):
@@ -856,6 +888,7 @@ def creer_routeur_v1(state, current_principal):
 
     @routeur.get("/tendances", response_model=EnveloppeListe[list[TendanceAllegee]])
     def liste_tendances(inclure: Optional[str] = None, secteur: Optional[str] = None, rubrique: Optional[str] = None, q: Optional[str] = None,
+                        origine: Optional[str] = Query(None, pattern="^(surveillance|decouverte)$"),
                         limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), session=Depends(get_session), user=auth):
         """Radar : emergentes et au dessus par defaut, inclure=signal_faible ajoute les autres. Les trop_tard retirees sont masquees."""
         vue = vue_de(session, user)
@@ -866,6 +899,8 @@ def creer_routeur_v1(state, current_principal):
             items = [a for a in items if a["secteur"] == secteur]
         if rubrique:
             items = [a for a in items if a["rubrique"] == rubrique]
+        if origine:
+            items = [a for a in items if (a.get("origine_suivi") or "surveillance") == origine]
         if q:
             items = [a for a in items if _normaliser(q) in _normaliser(a["nom"])]
         ordre = {"proposer": 0, "surveiller": 1, "ailleurs": 2}
@@ -942,6 +977,14 @@ def creer_routeur_v1(state, current_principal):
         if not inclure_non_proposables:
             lignes = scoring.pistes(lignes)
         morceau, meta = page(lignes, limit, offset)
+        return env(morceau, **meta)
+
+    @routeur.get("/decouvertes", response_model=EnveloppeListe[list[Decouverte]])
+    def decouvertes(statut: Optional[str] = None, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
+                    session=Depends(get_session), user=auth):
+        """RG63 : candidats et promotions recents avec score de buzz, sources, nature et statut. Lecture seule."""
+        items = [d for d in _decouvertes(session) if not statut or d["statut"] == statut]
+        morceau, meta = page(items, limit, offset)
         return env(morceau, **meta)
 
     @routeur.get("/tableau", response_model=Enveloppe[Tableau])
@@ -1026,6 +1069,98 @@ def creer_routeur_v1(state, current_principal):
     return routeur
 
 
+# --- Swagger (/docs) : groupes par fonctionnalite, bouton Authorize et valeurs de test pre-remplies ------------
+
+SWAGGER_UI = {"persistAuthorization": True, "tryItOutEnabled": True, "filter": True, "displayRequestDuration": True,
+              "docExpansion": "list", "defaultModelsExpandDepth": -1}
+SWAGGER_INTRO = """
+**Tester en 3 etapes**
+
+1. Cliquer sur **Authorize** et saisir la cle d'API (`X-API-Key`). En mode maquette, les routes `/api/v1` acceptent aussi un jeton `Bearer`.
+2. Ouvrir une route : les valeurs de test sont deja remplies.
+3. Cliquer sur **Execute** et lire la reponse.
+
+Les identifiants numeriques (match, run, candidat, abonnement) dependent de la base : les lire d'abord dans la route de liste correspondante.
+Les routes POST, PUT, PATCH et DELETE ecrivent dans la base, sauf `/api/whatif`.
+"""
+SWAGGER_GROUPES = [
+    ("1. Monitoring", "Etat de l'API, de la base, du worker, de l'IA et des calculs.", ("/api/health", "/api/dashboard", "/api/runs", "/api/v1/sante")),
+    ("2. Tendances et scores", "Scores de durabilite, explication, projection et retro-test.", ("/api/trends", "/api/trend/", "/api/predict", "/api/trackrecord")),
+    ("3. Clients et opportunites", "Matches, alertes, recommandations, pitch, brief, simulation, retours et import.",
+     ("/api/clients", "/api/matches", "/api/alerts", "/api/recommendations", "/api/pitch", "/api/brief", "/api/whatif", "/api/feedback")),
+    ("4. Agent IA", "Question en francais et syntheses, avec outils consultes et preuves.", ("/api/agent",)),
+    ("5. Radar de nouveaux sujets", "Candidats reperes dans les sources et validation.", ("/api/candidates",)),
+    ("6. Newsletters et abonnements", "Abonnement, apercu et envoi (dry run par defaut).", ("/api/subscriptions", "/api/newsletters")),
+    ("7. Espace commercial (v1)", "Routes /api/v1 du front : tableau, newsletter, inspiration, rendez-vous, portefeuille.", ("/api/v1/",)),
+]
+SWAGGER_PARAMETRES = {"trend_id": "food_yuzu", "tendance_id": "food_yuzu", "client_id": "CLI-FB-01", "match_id": 1, "run_id": 1,
+                      "kind": "clients", "sector": "general"}
+# Parametre facultatif pre-rempli seulement pour ces routes (ailleurs il filtrerait la liste sans le vouloir)
+SWAGGER_FACULTATIFS = {
+    "/api/predict/{trend_id}": {"market": "FR"}, "/api/pitch/{trend_id}/{client_id}": {"market": "FR"},
+    "/api/recommendations/{client_id}": {"market": "FR"},
+}
+SWAGGER_CORPS = {
+    ("post", "/api/clients/import"): [{"id": "CLI-TEST-01", "label": "Client de test", "sector": "food_beverage",
+                                       "active_markets": ["FR"], "innovation_cycle_months": 12}],
+    ("post", "/api/runs"): {"requested_by": "swagger", "kind": "digest"},
+    ("post", "/api/agent/chat"): {"session_id": "demo-swagger", "message": "Pourquoi le yuzu a ce score ?",
+                                  "context": {"trend_id": "food_yuzu", "market": "FR"}},
+    ("post", "/api/agent/synthesis"): {"kind": "trend_brief", "trend_id": "food_yuzu", "market": "FR"},
+    ("post", "/api/whatif"): {"trend_id": "food_yuzu", "client_id": "CLI-FB-01", "market": "US", "innovation_cycle_months": 6},
+    ("post", "/api/feedback"): {"match_id": 1, "status": "contacted", "note": "Appel prevu jeudi"},
+    ("patch", "/api/candidates/{candidate_id}"): {"action": "reject"},
+    ("post", "/api/subscriptions"): {"email": "prenom.nom@exemple.org", "first_name": "Camille", "sectors": ["food_beverage"],
+                                     "markets": ["europe"], "consent": True},
+    ("put", "/api/subscriptions/me"): {"first_name": "Camille", "sectors": ["beauty"], "markets": ["europe"]},
+    ("put", "/api/v1/me"): {"prenom": "Camille", "domaines": ["food"], "rythme": "hebdo", "clients": ["CLI-FB-01"]},
+    ("put", "/api/v1/me/cycles/{tendance_id}"): {"cycle_mois": 9},
+    ("post", "/api/v1/newsletter/lu"): {"domaine": "food"},
+    ("post", "/api/v1/inspirations/{inspiration_id}/avis"): {"avis": "utile"},
+    ("post", "/api/v1/rendez-vous"): {"tendance_id": "food_yuzu", "client_id": "CLI-FB-01"},
+}
+
+
+def documenter_openapi(app):
+    """Complete le schema OpenAPI pour les tests dans Swagger. Presentation seulement : aucune route ni regle d'acces ne change."""
+    generer = app.openapi
+
+    def openapi():
+        if app.openapi_schema:
+            return app.openapi_schema
+        schema = generer()
+        schema["info"]["description"] = SWAGGER_INTRO
+        schema["tags"] = [{"name": nom, "description": desc} for nom, desc, _ in SWAGGER_GROUPES]
+        schema.setdefault("components", {})["securitySchemes"] = {
+            "CleApi": {"type": "apiKey", "in": "header", "name": "X-API-Key"},
+            "JetonMaquette": {"type": "http", "scheme": "bearer"},
+        }
+        for chemin, operations in schema["paths"].items():
+            # Le groupe v1 passe en premier : "/api/v1/clients" ne doit pas tomber dans un autre groupe
+            groupes = sorted(SWAGGER_GROUPES, key=lambda g: "/api/v1/" not in g[2])
+            groupe = next((nom for nom, _, prefixes in groupes if chemin.startswith(prefixes)), None)
+            for methode, op in operations.items():
+                if groupe:
+                    op["tags"] = [groupe]
+                parametres = op.get("parameters", [])
+                entetes = {p["name"].lower() for p in parametres if p["in"] == "header"}
+                if entetes & {"x-api-key", "authorization"}:
+                    op["security"] = [{"CleApi": []}] + ([{"JetonMaquette": []}] if "authorization" in entetes else [])
+                    op["parameters"] = [p for p in parametres if p["name"].lower() not in ("x-api-key", "authorization")]
+                for p in op.get("parameters", []):
+                    valeurs = {**(SWAGGER_PARAMETRES if p.get("required") else {}), **SWAGGER_FACULTATIFS.get(chemin, {})}
+                    if p["name"] in valeurs:
+                        p["example"] = valeurs[p["name"]]
+                corps = SWAGGER_CORPS.get((methode, chemin))
+                if corps:
+                    # setdefault : /api/clients/import lit le corps brut, FastAPI ne le declare pas de lui-meme
+                    contenu = op.setdefault("requestBody", {"required": True, "content": {}})["content"]
+                    contenu.setdefault("application/json", {})["example"] = corps
+        return schema
+
+    app.openapi = openapi
+
+
 def create_app(session_factory=None):
     state = {"factory": session_factory}
 
@@ -1041,7 +1176,8 @@ def create_app(session_factory=None):
                 seed(s)
         yield
 
-    app = FastAPI(title="TrendPulse API", version=config.SCORING_VERSION, docs_url="/docs", lifespan=lifespan)
+    app = FastAPI(title="TrendPulse API", version=config.SCORING_VERSION, docs_url="/docs", lifespan=lifespan,
+                  swagger_ui_parameters=SWAGGER_UI)
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
     def get_session():
@@ -1170,7 +1306,8 @@ def create_app(session_factory=None):
     def dashboard(session=Depends(get_session), principal: Principal = Depends(current_principal)):
         hidden = hidden_candidates(session)
         scores = {k: v for k, v in latest_scores(session).items() if k not in hidden}
-        trends = {t.id: t for t in session.scalars(select(Trend)) if t.id not in hidden}
+        trends = {t.id: t for t in session.scalars(select(Trend)) if t.id not in hidden and pipeline.is_followed(t)}
+        scores = {k: v for k, v in scores.items() if k in trends}      # RG64
         values = [s.durability for s in scores.values() if s.durability is not None]
         alerts = [a for a in run_alerts(session) if principal.sees(a.client_id)]   # RG36
         last_run = session.scalar(select(Run).order_by(Run.id.desc()).limit(1))
@@ -1202,7 +1339,7 @@ def create_app(session_factory=None):
         items = []
         hidden = hidden_candidates(session)
         for t in session.scalars(q):
-            if t.id in hidden:
+            if t.id in hidden or not pipeline.is_followed(t):      # RG64
                 continue
             s = scores.get(t.id)
             if classification and (s is None or s.classification != classification):
@@ -1721,6 +1858,7 @@ def create_app(session_factory=None):
         return await http_exception_handler(request, exc)
 
     app.include_router(creer_routeur_v1(state, current_principal))
+    documenter_openapi(app)
     return app
 
 

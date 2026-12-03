@@ -1,0 +1,66 @@
+[
+ {
+  "id": "dec-1",
+  "terme": "Hojicha",
+  "secteur": "food",
+  "statut": "publie",
+  "nature": "tendance",
+  "score_buzz": 78.5,
+  "nb_sources": 3,
+  "sources": [
+   "facts_food",
+   "google_daily",
+   "wikipedia_top"
+  ],
+  "premiere_observation": "2026-09-14",
+  "derniere_observation": "2026-12-01",
+  "tendance_id": "hojicha"
+ },
+ {
+  "id": "dec-2",
+  "terme": "Tremella",
+  "secteur": "beauty",
+  "statut": "publie",
+  "nature": "tendance",
+  "score_buzz": 66.0,
+  "nb_sources": 2,
+  "sources": [
+   "facts_beauty",
+   "wikipedia_top"
+  ],
+  "premiere_observation": "2026-09-28",
+  "derniere_observation": "2026-11-30",
+  "tendance_id": "tremella"
+ },
+ {
+  "id": "dec-3",
+  "terme": "Cloud perfume",
+  "secteur": "fragrance",
+  "statut": "suivi",
+  "nature": "buzz",
+  "score_buzz": 61.2,
+  "nb_sources": 2,
+  "sources": [
+   "google_daily",
+   "pinterest"
+  ],
+  "premiere_observation": "2026-11-24",
+  "derniere_observation": "2026-12-02",
+  "tendance_id": "cand_3"
+ },
+ {
+  "id": "dec-4",
+  "terme": "Sudachi",
+  "secteur": "food",
+  "statut": "candidat",
+  "nature": null,
+  "score_buzz": null,
+  "nb_sources": 1,
+  "sources": [
+   "google_daily"
+  ],
+  "premiere_observation": "2026-12-01",
+  "derniere_observation": "2026-12-01",
+  "tendance_id": null
+ }
+]

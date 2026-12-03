@@ -2,7 +2,8 @@
  "openapi": "3.1.0",
  "info": {
   "title": "TrendPulse API",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "description": "\n**Tester en 3 etapes**\n\n1. Cliquer sur **Authorize** et saisir la cle d'API (`X-API-Key`). En mode maquette, les routes `/api/v1` acceptent aussi un jeton `Bearer`.\n2. Ouvrir une route : les valeurs de test sont deja remplies.\n3. Cliquer sur **Execute** et lire la reponse.\n\nLes identifiants numeriques (match, run, candidat, abonnement) dependent de la base : les lire d'abord dans la route de liste correspondante.\nLes routes POST, PUT, PATCH et DELETE ecrivent dans la base, sauf `/api/whatif`.\n"
  },
  "paths": {
   "/api/health": {
@@ -20,31 +21,17 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "1. Monitoring"
+    ]
    }
   },
   "/api/dashboard": {
    "get": {
     "summary": "Dashboard",
     "operationId": "dashboard_api_dashboard_get",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -66,7 +53,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "1. Monitoring"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/trends": {
@@ -121,22 +116,6 @@
        ],
        "title": "Classification"
       }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
      }
     ],
     "responses": {
@@ -164,7 +143,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "2. Tendances et scores"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/trends/{trend_id}": {
@@ -179,7 +166,8 @@
       "schema": {
        "type": "string",
        "title": "Trend Id"
-      }
+      },
+      "example": "food_yuzu"
      },
      {
       "name": "market",
@@ -195,22 +183,6 @@
         }
        ],
        "title": "Market"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -235,7 +207,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "2. Tendances et scores"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/matches": {
@@ -317,22 +297,6 @@
        "default": 100,
        "title": "Limit"
       }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
      }
     ],
     "responses": {
@@ -360,7 +324,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/alerts": {
@@ -382,22 +354,6 @@
         }
        ],
        "title": "Status"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -426,31 +382,22 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/clients": {
    "get": {
     "summary": "Clients",
     "operationId": "clients_api_clients_get",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -476,7 +423,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/pitch/{trend_id}/{client_id}": {
@@ -491,7 +446,8 @@
       "schema": {
        "type": "string",
        "title": "Trend Id"
-      }
+      },
+      "example": "food_yuzu"
      },
      {
       "name": "client_id",
@@ -500,7 +456,8 @@
       "schema": {
        "type": "string",
        "title": "Client Id"
-      }
+      },
+      "example": "CLI-FB-01"
      },
      {
       "name": "market",
@@ -516,7 +473,8 @@
         }
        ],
        "title": "Market"
-      }
+      },
+      "example": "FR"
      },
      {
       "name": "refresh",
@@ -526,22 +484,6 @@
        "type": "boolean",
        "default": false,
        "title": "Refresh"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -566,37 +508,32 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/runs": {
    "post": {
     "summary": "Create Run",
     "operationId": "create_run_api_runs_post",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/RunCreate"
+       },
+       "example": {
+        "requested_by": "swagger",
+        "kind": "digest"
        }
       }
      }
@@ -622,7 +559,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "1. Monitoring"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/runs/{run_id}": {
@@ -637,23 +582,8 @@
       "schema": {
        "type": "integer",
        "title": "Run Id"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
+      },
+      "example": 1
      }
     ],
     "responses": {
@@ -677,7 +607,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "1. Monitoring"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/trend/{trend_id}/explain": {
@@ -693,7 +631,8 @@
       "schema": {
        "type": "string",
        "title": "Trend Id"
-      }
+      },
+      "example": "food_yuzu"
      },
      {
       "name": "market",
@@ -709,22 +648,6 @@
         }
        ],
        "title": "Market"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -749,7 +672,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "2. Tendances et scores"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/recommendations/{client_id}": {
@@ -764,7 +695,8 @@
       "schema": {
        "type": "string",
        "title": "Client Id"
-      }
+      },
+      "example": "CLI-FB-01"
      },
      {
       "name": "market",
@@ -780,7 +712,8 @@
         }
        ],
        "title": "Market"
-      }
+      },
+      "example": "FR"
      },
      {
       "name": "limit",
@@ -792,22 +725,6 @@
        "minimum": 1,
        "default": 5,
        "title": "Limit"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -832,7 +749,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/recommendations/{client_id}/history": {
@@ -847,23 +772,8 @@
       "schema": {
        "type": "string",
        "title": "Client Id"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
+      },
+      "example": "CLI-FB-01"
      }
     ],
     "responses": {
@@ -891,37 +801,36 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/agent/chat": {
    "post": {
     "summary": "Agent Chat",
     "operationId": "agent_chat_api_agent_chat_post",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/AgentChatIn"
+       },
+       "example": {
+        "session_id": "demo-swagger",
+        "message": "Pourquoi le yuzu a ce score ?",
+        "context": {
+         "trend_id": "food_yuzu",
+         "market": "FR"
+        }
        }
       }
      }
@@ -947,37 +856,33 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "4. Agent IA"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/agent/synthesis": {
    "post": {
     "summary": "Agent Synthesis",
     "operationId": "agent_synthesis_api_agent_synthesis_post",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/SynthesisIn"
+       },
+       "example": {
+        "kind": "trend_brief",
+        "trend_id": "food_yuzu",
+        "market": "FR"
        }
       }
      }
@@ -1003,7 +908,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "4. Agent IA"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/predict/{trend_id}": {
@@ -1019,7 +932,8 @@
       "schema": {
        "type": "string",
        "title": "Trend Id"
-      }
+      },
+      "example": "food_yuzu"
      },
      {
       "name": "market",
@@ -1035,23 +949,8 @@
         }
        ],
        "title": "Market"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
+      },
+      "example": "FR"
      }
     ],
     "responses": {
@@ -1073,7 +972,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "2. Tendances et scores"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/clients/import": {
@@ -1090,7 +997,8 @@
        "type": "string",
        "pattern": "^(clients|sales)$",
        "title": "Kind"
-      }
+      },
+      "example": "clients"
      },
      {
       "name": "client_id",
@@ -1106,22 +1014,6 @@
         }
        ],
        "title": "Client Id"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -1146,6 +1038,32 @@
        }
       }
      }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "example": [
+        {
+         "id": "CLI-TEST-01",
+         "label": "Client de test",
+         "sector": "food_beverage",
+         "active_markets": [
+          "FR"
+         ],
+         "innovation_cycle_months": 12
+        }
+       ]
+      }
+     }
     }
    }
   },
@@ -1154,24 +1072,7 @@
     "summary": "Trackrecord",
     "description": "Resultats du backtest stockes, libelles \"retro-test sur N cas\". Aucun taux de precision.",
     "operationId": "trackrecord_api_trackrecord_get",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -1191,7 +1092,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "2. Tendances et scores"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/feedback": {
@@ -1199,30 +1108,18 @@
     "summary": "Feedback",
     "description": "RG20 : stocke le retour commercial. Les poids ne sont jamais modifies.",
     "operationId": "feedback_api_feedback_post",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/FeedbackIn"
+       },
+       "example": {
+        "match_id": 1,
+        "status": "contacted",
+        "note": "Appel prevu jeudi"
        }
       }
      }
@@ -1248,7 +1145,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/whatif": {
@@ -1256,30 +1161,19 @@
     "summary": "Whatif",
     "description": "Rien n'est enregistre : autorise au role lecture. RG36 : client dans le perimetre.",
     "operationId": "whatif_api_whatif_post",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/WhatIfIn"
+       },
+       "example": {
+        "trend_id": "food_yuzu",
+        "client_id": "CLI-FB-01",
+        "market": "US",
+        "innovation_cycle_months": 6
        }
       }
      }
@@ -1303,7 +1197,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/brief/{match_id}": {
@@ -1318,7 +1220,8 @@
       "schema": {
        "type": "integer",
        "title": "Match Id"
-      }
+      },
+      "example": 1
      },
      {
       "name": "format",
@@ -1329,22 +1232,6 @@
        "pattern": "^(json|markdown)$",
        "default": "json",
        "title": "Format"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -1367,7 +1254,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "3. Clients et opportunites"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/candidates": {
@@ -1403,22 +1298,6 @@
        "default": 50,
        "title": "Limit"
       }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
      }
     ],
     "responses": {
@@ -1446,7 +1325,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "5. Radar de nouveaux sujets"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/candidates/{candidate_id}": {
@@ -1463,22 +1350,6 @@
        "type": "integer",
        "title": "Candidate Id"
       }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
      }
     ],
     "requestBody": {
@@ -1487,6 +1358,9 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/CandidatePatch"
+       },
+       "example": {
+        "action": "reject"
        }
       }
      }
@@ -1512,7 +1386,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "5. Radar de nouveaux sujets"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/subscriptions": {
@@ -1520,30 +1402,24 @@
     "summary": "Subscribe",
     "description": "Double opt-in : un email de confirmation est envoye (ecrit dans data/outbox en dry run).",
     "operationId": "subscribe_api_subscriptions_post",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/SubscriptionIn"
+       },
+       "example": {
+        "email": "prenom.nom@exemple.org",
+        "first_name": "Camille",
+        "sectors": [
+         "food_beverage"
+        ],
+        "markets": [
+         "europe"
+        ],
+        "consent": true
        }
       }
      }
@@ -1567,29 +1443,20 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    },
    "get": {
     "summary": "Subscriptions List",
     "operationId": "subscriptions_list_api_subscriptions_get",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -1615,7 +1482,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/subscriptions/confirm/{token}": {
@@ -1655,7 +1530,10 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ]
    }
   },
   "/api/subscriptions/unsubscribe/{token}": {
@@ -1695,7 +1573,10 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ]
    },
    "post": {
     "summary": "Subscription Unsubscribe Post",
@@ -1733,31 +1614,17 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ]
    }
   },
   "/api/subscriptions/me": {
    "get": {
     "summary": "Subscription Me",
     "operationId": "subscription_me_api_subscriptions_me_get",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -1779,35 +1646,35 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    },
    "put": {
     "summary": "Subscription Me Update",
     "operationId": "subscription_me_update_api_subscriptions_me_put",
-    "parameters": [
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/SubscriptionPrefs"
+       },
+       "example": {
+        "first_name": "Camille",
+        "sectors": [
+         "beauty"
+        ],
+        "markets": [
+         "europe"
+        ]
        }
       }
      }
@@ -1833,7 +1700,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/subscriptions/{subscription_id}": {
@@ -1848,22 +1723,6 @@
       "schema": {
        "type": "integer",
        "title": "Subscription Id"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -1881,7 +1740,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/newsletters/send": {
@@ -1898,22 +1765,6 @@
        "type": "boolean",
        "default": true,
        "title": "Dry Run"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -1936,7 +1787,15 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/newsletters/preview": {
@@ -1953,7 +1812,8 @@
        "type": "string",
        "pattern": "^(food_beverage|fragrance|beauty|general)$",
        "title": "Sector"
-      }
+      },
+      "example": "general"
      },
      {
       "name": "subscription_id",
@@ -1969,22 +1829,6 @@
         }
        ],
        "title": "Subscription Id"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -2009,13 +1853,21 @@
        }
       }
      }
-    }
+    },
+    "tags": [
+     "6. Newsletters et abonnements"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
    }
   },
   "/api/v1/sante": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Sante",
     "description": "Etat du service, public.",
@@ -2037,44 +1889,11 @@
   "/api/v1/referentiels": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Referentiels",
     "operationId": "referentiels_api_v1_referentiels_get",
-    "parameters": [
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -2096,50 +1915,25 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/me": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Lire Profil",
     "operationId": "lire_profil_api_v1_me_get",
-    "parameters": [
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -2161,55 +1955,40 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    },
    "put": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Ecrire Profil",
     "description": "Enregistre le profil. Les clients importes ne se changent que par l'import. Un client inconnu de l'utilisateur est refuse.",
     "operationId": "ecrire_profil_api_v1_me_put",
-    "parameters": [
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/Profil"
+       },
+       "example": {
+        "prenom": "Camille",
+        "domaines": [
+         "food"
+        ],
+        "rythme": "hebdo",
+        "clients": [
+         "CLI-FB-01"
+        ]
        }
       }
      }
@@ -2235,13 +2014,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/clients": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Liste Clients",
     "operationId": "liste_clients_api_v1_clients_get",
@@ -2316,38 +2103,6 @@
        "default": 0,
        "title": "Offset"
       }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
      }
     ],
     "responses": {
@@ -2371,51 +2126,26 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/me/portefeuille/import": {
    "post": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Importer",
     "description": "Import .xlsx, .csv ou .md (500 Ko et 200 lignes au plus). Aucune donnee client n'est journalisee.",
     "operationId": "importer_api_v1_me_portefeuille_import_post",
-    "parameters": [
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
@@ -2447,13 +2177,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/tendances": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Liste Tendances",
     "description": "Radar : emergentes et au dessus par defaut, inclure=signal_faible ajoute les autres. Les trop_tard retirees sont masquees.",
@@ -2524,6 +2262,23 @@
       }
      },
      {
+      "name": "origine",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(surveillance|decouverte)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Origine"
+      }
+     },
+     {
       "name": "limit",
       "in": "query",
       "required": false,
@@ -2544,38 +2299,6 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -2600,13 +2323,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/tendances/{tendance_id}": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Fiche",
     "operationId": "fiche_api_v1_tendances__tendance_id__get",
@@ -2618,39 +2349,8 @@
       "schema": {
        "type": "string",
        "title": "Tendance Id"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
+      },
+      "example": "food_yuzu"
      }
     ],
     "responses": {
@@ -2674,13 +2374,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/tendances/{tendance_id}/serie": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Serie",
     "operationId": "serie_api_v1_tendances__tendance_id__serie_get",
@@ -2692,39 +2400,8 @@
       "schema": {
        "type": "string",
        "title": "Tendance Id"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
+      },
+      "example": "food_yuzu"
      }
     ],
     "responses": {
@@ -2748,13 +2425,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/me/cycles/{tendance_id}": {
    "put": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Regler Cycle",
     "description": "Cycle de 3 a 24 mois pour cette tendance. Renvoie le temps recalcule (None si la fenetre n'est pas estimable).",
@@ -2767,39 +2452,8 @@
       "schema": {
        "type": "string",
        "title": "Tendance Id"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
+      },
+      "example": "food_yuzu"
      }
     ],
     "requestBody": {
@@ -2808,6 +2462,9 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/CycleIn"
+       },
+       "example": {
+        "cycle_mois": 9
        }
       }
      }
@@ -2833,13 +2490,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/tendances/{tendance_id}/clients": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Clients De Tendance",
     "description": "Clients du portefeuille classes par compatibilite. Rubrique ailleurs : liste vide (le classement ne s'applique pas).",
@@ -2852,7 +2517,8 @@
       "schema": {
        "type": "string",
        "title": "Tendance Id"
-      }
+      },
+      "example": "food_yuzu"
      },
      {
       "name": "limit",
@@ -2875,38 +2541,6 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -2931,13 +2565,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/tendances/{tendance_id}/clients/{client_id}": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Compat Client",
     "operationId": "compat_client_api_v1_tendances__tendance_id__clients__client_id__get",
@@ -2949,7 +2591,8 @@
       "schema": {
        "type": "string",
        "title": "Tendance Id"
-      }
+      },
+      "example": "food_yuzu"
      },
      {
       "name": "client_id",
@@ -2958,39 +2601,8 @@
       "schema": {
        "type": "string",
        "title": "Client Id"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
+      },
+      "example": "CLI-FB-01"
      }
     ],
     "responses": {
@@ -3014,13 +2626,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/clients/{client_id}/pistes": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Pistes Client",
     "description": "Tendances rapprochees d'un client : les proposables seulement, ou tous les rapprochements si demande.",
@@ -3033,7 +2653,8 @@
       "schema": {
        "type": "string",
        "title": "Client Id"
-      }
+      },
+      "example": "CLI-FB-01"
      },
      {
       "name": "inclure_non_proposables",
@@ -3067,38 +2688,6 @@
        "default": 0,
        "title": "Offset"
       }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
      }
     ],
     "responses": {
@@ -3122,50 +2711,106 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
+   }
+  },
+  "/api/v1/decouvertes": {
+   "get": {
+    "tags": [
+     "7. Espace commercial (v1)"
+    ],
+    "summary": "Decouvertes",
+    "description": "RG63 : candidats et promotions recents avec score de buzz, sources, nature et statut. Lecture seule.",
+    "operationId": "decouvertes_api_v1_decouvertes_get",
+    "parameters": [
+     {
+      "name": "statut",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Statut"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnveloppeListe_list_Decouverte__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/tableau": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Tableau",
     "operationId": "tableau_api_v1_tableau_get",
-    "parameters": [
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -3187,13 +2832,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/newsletter/edition": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Edition",
     "operationId": "edition_api_v1_newsletter_edition_get",
@@ -3212,38 +2865,6 @@
         }
        ],
        "title": "Domaine"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -3268,50 +2889,25 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/newsletter/lu": {
    "post": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Newsletter Lue",
     "operationId": "newsletter_lue_api_v1_newsletter_lu_post",
-    "parameters": [
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "content": {
       "application/json": {
@@ -3325,6 +2921,9 @@
          }
         ],
         "title": "Corps"
+       },
+       "example": {
+        "domaine": "food"
        }
       }
      }
@@ -3350,13 +2949,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/inspirations": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Inspirations",
     "operationId": "inspirations_api_v1_inspirations_get",
@@ -3375,38 +2982,6 @@
         }
        ],
        "title": "Domaine"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -3431,13 +3006,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/inspirations/{inspiration_id}": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Inspiration",
     "operationId": "inspiration_api_v1_inspirations__inspiration_id__get",
@@ -3449,38 +3032,6 @@
       "schema": {
        "type": "string",
        "title": "Inspiration Id"
-      }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
       }
      }
     ],
@@ -3505,13 +3056,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/inspirations/{inspiration_id}/avis": {
    "post": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Avis Inspiration",
     "description": "RG20 : l'avis est stocke seulement. Aucun score, poids ni seuil n'est lu ni modifie ici.",
@@ -3525,38 +3084,6 @@
        "type": "string",
        "title": "Inspiration Id"
       }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
      }
     ],
     "requestBody": {
@@ -3565,6 +3092,9 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/AvisInspirationIn"
+       },
+       "example": {
+        "avis": "utile"
        }
       }
      }
@@ -3590,13 +3120,21 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/rendez-vous": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Liste Rdv",
     "operationId": "liste_rdv_api_v1_rendez_vous_get",
@@ -3623,38 +3161,6 @@
        "default": 0,
        "title": "Offset"
       }
-     },
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
      }
     ],
     "responses": {
@@ -3678,55 +3184,34 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    },
    "post": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Declarer Rdv",
     "description": "201. 409 si deja declare, 422 si trop tard. La marge, le verdict et le cycle sont figes a la declaration.",
     "operationId": "declarer_rdv_api_v1_rendez_vous_post",
-    "parameters": [
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "requestBody": {
      "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/RdvIn"
+       },
+       "example": {
+        "tendance_id": "food_yuzu",
+        "client_id": "CLI-FB-01"
        }
       }
      }
@@ -3752,50 +3237,25 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   },
   "/api/v1/parcours": {
    "get": {
     "tags": [
-     "v1"
+     "7. Espace commercial (v1)"
     ],
     "summary": "Parcours",
     "operationId": "parcours_api_v1_parcours_get",
-    "parameters": [
-     {
-      "name": "authorization",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Authorization"
-      }
-     },
-     {
-      "name": "x-api-key",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Api-Key"
-      }
-     }
-    ],
+    "parameters": [],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -3817,7 +3277,15 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "CleApi": []
+     },
+     {
+      "JetonMaquette": []
+     }
+    ]
    }
   }
  },
@@ -4073,6 +3541,7 @@
     "properties": {
      "fichier": {
       "type": "string",
+      "format": "binary",
       "contentMediaType": "application/octet-stream",
       "title": "Fichier"
      }
@@ -5068,6 +4537,116 @@
     ],
     "title": "DashboardOut"
    },
+   "Decouverte": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "terme": {
+      "type": "string",
+      "title": "Terme"
+     },
+     "secteur": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Secteur"
+     },
+     "statut": {
+      "type": "string",
+      "title": "Statut"
+     },
+     "nature": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nature"
+     },
+     "score_buzz": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Buzz"
+     },
+     "nb_sources": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nb Sources"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "premiere_observation": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Premiere Observation"
+     },
+     "derniere_observation": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Derniere Observation"
+     },
+     "tendance_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tendance Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "terme",
+     "statut"
+    ],
+    "title": "Decouverte",
+    "description": "RG63 : candidat ou promotion recente. score_buzz null = donnees insuffisantes."
+   },
    "EditionNewsletter": {
     "properties": {
      "domaine": {
@@ -5237,6 +4816,53 @@
      "offset"
     ],
     "title": "EnveloppeListe[list[Compatibilite]]"
+   },
+   "EnveloppeListe_list_Decouverte__": {
+    "properties": {
+     "donnees_simulees": {
+      "type": "boolean",
+      "title": "Donnees Simulees"
+     },
+     "maj_le": {
+      "type": "string",
+      "format": "date",
+      "title": "Maj Le"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "default": "v1"
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Decouverte"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "donnees_simulees",
+     "maj_le",
+     "data",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "EnveloppeListe[list[Decouverte]]"
    },
    "EnveloppeListe_list_Inspiration__": {
     "properties": {
@@ -7822,7 +7448,7 @@
      },
      "kind": {
       "type": "string",
-      "pattern": "^(full|daily|digest)$",
+      "pattern": "^(full|daily|digest|discover)$",
       "title": "Kind",
       "default": "full"
      },
@@ -8885,6 +8511,40 @@
       "type": "boolean",
       "title": "Dans Newsletter",
       "default": false
+     },
+     "origine_suivi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origine Suivi"
+     },
+     "nature": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nature"
+     },
+     "detectee_le": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detectee Le"
      }
     },
     "type": "object",
@@ -9066,6 +8726,40 @@
       "type": "boolean",
       "title": "Dans Newsletter",
       "default": false
+     },
+     "origine_suivi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origine Suivi"
+     },
+     "nature": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nature"
+     },
+     "detectee_le": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detectee Le"
      },
      "quoi": {
       "anyOf": [
@@ -9711,6 +9405,40 @@
        }
       ],
       "title": "First Seen Market"
+     },
+     "origine": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origine"
+     },
+     "detectee_le": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detectee Le"
+     },
+     "nature": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nature"
      }
     },
     "type": "object",
@@ -10096,6 +9824,47 @@
     "title": "WhyItem",
     "description": "Un critere du Client Fit et ses points (valeur x poids)."
    }
+  },
+  "securitySchemes": {
+   "CleApi": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-API-Key"
+   },
+   "JetonMaquette": {
+    "type": "http",
+    "scheme": "bearer"
+   }
   }
- }
+ },
+ "tags": [
+  {
+   "name": "1. Monitoring",
+   "description": "Etat de l'API, de la base, du worker, de l'IA et des calculs."
+  },
+  {
+   "name": "2. Tendances et scores",
+   "description": "Scores de durabilite, explication, projection et retro-test."
+  },
+  {
+   "name": "3. Clients et opportunites",
+   "description": "Matches, alertes, recommandations, pitch, brief, simulation, retours et import."
+  },
+  {
+   "name": "4. Agent IA",
+   "description": "Question en francais et syntheses, avec outils consultes et preuves."
+  },
+  {
+   "name": "5. Radar de nouveaux sujets",
+   "description": "Candidats reperes dans les sources et validation."
+  },
+  {
+   "name": "6. Newsletters et abonnements",
+   "description": "Abonnement, apercu et envoi (dry run par defaut)."
+  },
+  {
+   "name": "7. Espace commercial (v1)",
+   "description": "Routes /api/v1 du front : tableau, newsletter, inspiration, rendez-vous, portefeuille."
+  }
+ ]
 }
