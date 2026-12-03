@@ -14,7 +14,7 @@ import config
 import conftest
 import pipeline
 from api import create_app
-from models import Base, init_db, make_engine, make_session_factory, Run, RunStatus
+from models import Base, clients_actifs, init_db, make_engine, make_session_factory, Run, RunStatus
 from run import seed
 
 
@@ -1332,3 +1332,15 @@ def test_v1_mode_base_sans_donnees_repond_sans_erreur(session_factory, monkeypat
 def test_v1_openapi_exporte_dans_docs():
     exporte = _json.loads((_Path(__file__).resolve().parent.parent / "docs" / "api" / "openapi.json").read_text(encoding="utf-8"))
     assert "/api/v1/tendances/{tendance_id}" in exporte["paths"] and "/api/v1/rendez-vous" in exporte["paths"]
+
+
+def test_clients_simules_ignores_sans_option(client, session, monkeypatch):
+    """En production les clients de demonstration du seed disparaissent : seuls ceux du front comptent."""
+    monkeypatch.setattr(config, "CLIENTS_SIMULES_ACTIFS", False)
+    assert client.get("/api/clients", headers=H).json() == []
+    rows = [{"id": "FRONT-1", "label": "Client du front", "sector": "food_beverage", "active_markets": ["FR"]}]
+    assert client.post("/api/clients/import?kind=clients", headers=H, json=rows).json()["accepted"] == 1
+    assert [c["id"] for c in client.get("/api/clients", headers=H).json()] == ["FRONT-1"]
+    assert [c.id for c in clients_actifs(session)] == ["FRONT-1"]
+    monkeypatch.setattr(config, "CLIENTS_SIMULES_ACTIFS", True)
+    assert len(client.get("/api/clients", headers=H).json()) > 1

@@ -32,6 +32,8 @@ def pytest_configure(config):
 def offline_settings(monkeypatch, tmp_path):
     """Aucun test ne doit toucher le reseau ni Ollama."""
     monkeypatch.setattr(config, "LLM_ENABLED", False)
+    # Les tests s'appuient sur les clients du seed (simules) : en production ils sont ignores
+    monkeypatch.setattr(config, "CLIENTS_SIMULES_ACTIFS", True)
     agent.llm_cache.clear()
     monkeypatch.setattr(config, "API_KEY", "test-key")
     monkeypatch.setitem(config.HTTP, "backoff_seconds", 0)

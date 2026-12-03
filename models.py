@@ -1006,6 +1006,16 @@ class Client(Base):
     owner_key_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
 
 
+def clients_actifs(session, sector=None):
+    """Clients pris en compte : ceux du front (reel). Les clients de demonstration du seed sont ignores sauf CLIENTS_SIMULES=1."""
+    q = select(Client).order_by(Client.id)
+    if sector is not None:
+        q = q.where(Client.sector == sector)
+    if not config.CLIENTS_SIMULES_ACTIFS:
+        q = q.where(Client.client_data_source == ClientDataSource.reel)
+    return list(session.scalars(q))
+
+
 class ComparableCase(Base):
     __tablename__ = "comparable_cases"
     case_id: Mapped[str] = mapped_column(String(40), primary_key=True)

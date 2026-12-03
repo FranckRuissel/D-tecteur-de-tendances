@@ -52,7 +52,7 @@ from models import (
     RecommendationRecord, RecommendationRecordOut, RecommendationsOut, AgentChatIn, AgentChatOut, ChatMessage,
     SynthesisIn, SynthesisOut, BacktestResult, Feedback, FeedbackIn, FeedbackOut, ImportOut,
     TrendCandidate, TrendCandidateOut, WhatIfIn, CandidatePatch, SubscriptionIn, SubscriptionOut, SubscriptionPrefs,
-    AccessLog, find_api_key,
+    AccessLog, find_api_key, clients_actifs,
     Alert, Client, ClientMatch, ComparableCase, EtsScore, Forecast, Narrative, NewsletterIssue, Run, Subscription,
     TimingEstimate, Trend, TrendScore, TrendStatusRow, WeeklySignal,
     # API v1 (RG55)
@@ -201,8 +201,10 @@ def _depot_base(session):
         timings[t.trend_id] = t
     run_id = session.scalar(select(func.max(ClientMatch.run_id)))
     matchs = defaultdict(list)
+    actifs = {c.id for c in clients_actifs(session)}
     for m in session.scalars(select(ClientMatch).where(ClientMatch.run_id == run_id)) if run_id else []:
-        matchs[m.trend_id].append(m)
+        if m.client_id in actifs:
+            matchs[m.trend_id].append(m)
     recits = {}
     for r in session.scalars(select(Narrative).where(Narrative.entity_type == "trend").order_by(Narrative.id)):
         recits[r.entity_id] = r
@@ -216,7 +218,7 @@ def _depot_base(session):
         series[trend.id] = {"debut": None if debut is None else debut.isoformat(), "valeurs": valeurs}
     clients = [{"id": c.id, "nom": c.label, "type": c.brand_positioning, "importe": c.owner_key_id is not None,
                 "secteur": config.SECTEUR_BASE_VERS_FRONT.get(c.sector.value, c.sector.value), "marches": list(c.active_markets or [])}
-               for c in session.scalars(select(Client).order_by(Client.id))]
+               for c in clients_actifs(session)]
     ref = {"secteurs": [{"id": k, "nom": v} for k, v in config.SECTEURS_FRONT.items()], "continents": [],
            "rythmes": [{"id": k, "libelle": v} for k, v in config.RYTHMES_LIBELLES.items()],
            "verdicts": VERDICTS_V1, "types_sources": TYPES_SOURCES,
@@ -1276,7 +1278,8 @@ def create_app(session_factory=None):
             q = q.where(ClientMatch.market == market.upper())
         if level:
             q = q.where(ClientMatch.level == level)
-        rows = sorted((m for m in session.scalars(q) if principal.sees(m.client_id)),   # RG36
+        actifs = {c.id for c in clients_actifs(session)}
+        rows = sorted((m for m in session.scalars(q) if m.client_id in actifs and principal.sees(m.client_id)),   # RG36
                       key=lambda m: m.opportunity_score or 0, reverse=True)[:limit]
         sources = client_sources(session)
         return [match_out(m, sources) for m in rows]
@@ -1288,8 +1291,7 @@ def create_app(session_factory=None):
 
     @app.get("/api/clients", response_model=list[ClientOut])
     def clients(session=Depends(get_session), principal: Principal = Depends(current_principal)):
-        return [ClientOut.model_validate(c) for c in session.scalars(select(Client).order_by(Client.id))
-                if principal.sees(c.id)]   # RG36
+        return [ClientOut.model_validate(c) for c in clients_actifs(session) if principal.sees(c.id)]   # RG36
 
     @app.get("/api/pitch/{trend_id}/{client_id}", response_model=PitchOut)
     def pitch(trend_id: str, client_id: str, market: Optional[str] = None, refresh: bool = False,
