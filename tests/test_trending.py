@@ -1,0 +1,530 @@
+"""
+Decouverte de ce qui monte (RG57 a RG65). Sans reseau ni Ollama : reponses enregistrees
+et faux embeddings deterministes.
+"""
+
+import json
+import logging
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+import requests
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select, text
+
+import analytics
+import collect
+import config
+import conftest
+import models
+import pipeline
+import trending
+from api import create_app
+from models import EtsScore, RunStatus, Trend, TrendCandidate, TrendMention, TrendScore, upgrade_db
+from test_api import URL, _integration, pg  # noqa: F401  (pg : fixture PostgreSQL)
+
+TODAY = conftest.TODAY
+H = {"X-API-Key": "test-key"}
+
+# --- faux embeddings : un axe par secteur, un axe pour les themes exclus, un axe par terme inconnu -------
+
+_AXES = {"food_beverage": 0, "fragrance": 1, "beauty": 2, "exclu": 3}
+
+
+def _vector(index, weight=1.0, own=None):
+    v = [0.0] * 24
+    v[index] = weight
+    if own is not None:
+        v[own[0]] = own[1]
+    norm = sum(x * x for x in v) ** 0.5
+    return [x / norm for x in v]
+
+
+def fake_embed(table):
+    """table : {texte: vecteur}. Les prototypes pointent sur l'axe de leur theme."""
+    unknown = {}
+
+    def embed(texts):
+        out = []
+        for t in texts:
+            key = t.removeprefix("classification: ")
+            proto = next((s for s, ps in config.DISCOVERY_SECTOR_PROTOTYPES.items() if key in ps), None)
+            if proto:
+                out.append(_vector(_AXES[proto]))
+            elif key in config.DISCOVERY_EXCLUDED_PROTOTYPES:
+                out.append(_vector(_AXES["exclu"]))
+            elif key in table:
+                out.append(table[key])
+            else:
+                out.append(_vector(4 + unknown.setdefault(key, len(unknown))))
+        return out
+
+    return embed
+
+
+def item(term, source, rank=1, ratio=None, value=None, sector=None, ref=None, market="ZZ", context="", day=TODAY):
+    return trending._item(term, source, market, day, rank=rank, value=value, ratio=ratio,
+                          ref=ref or term, sector_hint=sector, context=context)
+
+
+def results(*items, unavailable=()):
+    by_source = {}
+    for i in items:
+        by_source.setdefault(i["source"], []).append(i)
+    return ([trending._result(s, found) for s, found in by_source.items()]
+            + [trending._result(s, reason="HTTP 429") for s in unavailable])
+
+
+@pytest.fixture
+def discovery(monkeypatch):
+    """Decouverte activee. found["r"] = resultats que les sources retourneraient."""
+    found = {"r": []}
+    monkeypatch.setattr(config, "DISCOVERY_ENABLED", True)
+    monkeypatch.setattr(trending, "collect_all", lambda today: found["r"])
+    monkeypatch.setattr(collect, "_transport", conftest.make_transport())
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    monkeypatch.setattr(collect.GoogleTrendsCollector, "_fetch", conftest.fake_google_fetch)
+    return found
+
+
+def discover(session, day=TODAY):
+    params = pipeline.run_params_for_kind("discover")
+    run = pipeline.run_now(session, requested_by="test", as_of_date=day.isoformat(), **params)
+    assert run.status == RunStatus.SUCCESS, run.error
+    return run
+
+
+def candidate(session, term):
+    return session.scalar(select(TrendCandidate).where(TrendCandidate.ngram == term))
+
+
+def strong(term, sector):
+    """Trois sources distinctes, rang 1, forte vitesse : au dessus du seuil de promotion."""
+    return [item(term, "google_daily", ratio=None, sector=sector), item(term, "facts_food", ratio=6.0, sector=sector),
+            item(term, "wikipedia_top", ratio=6.0, sector=sector, ref="en.wikipedia/" + term.title())]
+
+
+# --- RG57 sources : reponses enregistrees ------------------------------------------------------------
+
+def products(n, tags, prefix):
+    return [{"code": prefix + str(i), "ingredients_tags": tags(i)} for i in range(n)]
+
+
+def test_rg57_ingredients_en_hausse_gardes_stables_ecartes():
+    recent = products(100, lambda i: ["en:water"] + (["en:ube"] if i < 20 else []) + (["en:rare"] if i < 4 else []), "r")
+    base = products(100, lambda i: ["en:water"] + (["en:ube"] if i < 2 else []), "b")
+    out = trending.ingredient_rises(recent, base, TODAY, "facts_food", "food_beverage")
+    assert [i["term"] for i in out["items"]] == ["ube"]          # water stable, rare sous le minimum de produits
+    assert out["items"][0]["ratio"] == pytest.approx(10.0) and out["items"][0]["value"] == 20
+    assert out["items"][0]["sector_hint"] == "food_beverage"
+
+
+def test_rg57_recherche_filtree_sur_les_ingredients_renseignes(monkeypatch):
+    calls = []
+
+    def get(url, params=None, **kw):
+        calls.append((url, params["states_tags"], params["sort_by"], params["page"]))
+        tags = ["en:ube"] if params["page"] < config.DISCOVERY_FACTS_BASE_PAGE else ["en:water"]
+        return {"products": [{"code": str(i), "ingredients_tags": tags} for i in range(20)]}, 1
+
+    monkeypatch.setattr(collect, "http_get_json", get)
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    out = trending.open_beauty_facts(TODAY)
+    assert [i["term"] for i in out["items"]] == ["ube"]
+    assert {c[:3] for c in calls} == {(config.DISCOVERY_FACTS_SEARCH_URLS["facts_beauty"], "en:ingredients-completed", "created_t")}
+    assert max(c[3] for c in calls) <= 10
+
+
+def test_rg57_echantillon_insuffisant_indisponible_jamais_zero():
+    out = trending.ingredient_rises(products(3, lambda i: ["en:ube"], "r"), [], TODAY, "facts_beauty", "beauty")
+    assert out["state"] == "indisponible" and out["items"] == [] and "insuffisant" in out["reason"]
+
+
+RSS_GOOGLE = """<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:ht="https://trends.google.com/trending/rss"><channel>
+<item><title>ube latte</title><ht:approx_traffic>2,000+</ht:approx_traffic></item>
+<item><title>match de football</title></item></channel></rss>"""
+
+
+def test_rg57_flux_google_du_jour(monkeypatch):
+    monkeypatch.setattr(config, "MARKETS", ["FR"])
+    monkeypatch.setattr(collect, "http_get_text", lambda url, params=None, **kw: (RSS_GOOGLE, 1))
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    out = trending.google_daily(TODAY)
+    assert [(i["term"], i["rank"], i["value"], i["market"]) for i in out["items"]] == [
+        ("ube latte", 1, 2000, "FR"), ("match de football", 2, None, "FR")]
+
+
+def test_rg57_wikipedia_hausse_contre_30_jours(monkeypatch):
+    day = TODAY - timedelta(days=1)
+
+    def get(url, params=None, **kw):
+        if "/top/" in url:
+            if "en.wikipedia" not in url:
+                return {"items": [{"articles": []}]}, 1
+            return {"items": [{"articles": [{"article": "Ube_cream", "views": 900, "rank": 3},
+                                            {"article": "Coffee", "views": 100, "rank": 4},
+                                            {"article": "Special:Search", "views": 999, "rank": 1}]}]}, 1
+        if "page/summary" in url:
+            return {"description": "purple yam dessert"}, 1
+        today_views = 900 if "Ube_cream" in url else 110
+        rows = [{"timestamp": (day - timedelta(days=k)).strftime("%Y%m%d") + "00", "views": 100} for k in range(1, 31)]
+        return {"items": rows + [{"timestamp": day.strftime("%Y%m%d") + "00", "views": today_views}]}, 1
+
+    monkeypatch.setattr(config, "DISCOVERY_DOMAIN_FILTER", False)
+    monkeypatch.setattr(collect, "http_get_json", get)
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    out = trending.wikipedia(TODAY)
+    assert [i["term"] for i in out["items"]] == ["Ube cream"]     # Coffee stable, page technique ignoree
+    assert out["items"][0]["ratio"] == pytest.approx(9.0) and out["items"][0]["context"] == "purple yam dessert"
+
+
+def test_rg57_google_429_delai_croissant_puis_source_arretee(monkeypatch):
+    waits, calls = [], []
+
+    def refuse(self, anchor, geo, cat, timeframe=None):
+        calls.append(anchor)
+        raise RuntimeError("429")
+
+    monkeypatch.setattr(collect.PytrendsBackend, "rising_queries", refuse)
+    monkeypatch.setattr(collect, "_sleep", waits.append)
+    monkeypatch.setattr(config, "DISCOVERY_GOOGLE_RETRIES", 2)
+    out = trending.google_rising(TODAY)
+    assert out["state"] == "indisponible" and out["items"] == []
+    assert len(calls) == 3                                        # une seule graine essayee, puis arret
+    backoff = [w for w in waits if w >= config.DISCOVERY_GOOGLE_BACKOFF_SECONDS]
+    assert backoff == [30, 60]
+
+
+def test_rg57_source_en_panne_ou_sans_cle_indisponible_sans_arreter(monkeypatch):
+    def crash(today):
+        raise requests.ConnectionError("coupure")
+
+    monkeypatch.setattr(trending, "SOURCES", {"google_daily": ("google_trends", crash),
+                                              "pinterest": ("pinterest_trends", trending.pinterest)})
+    monkeypatch.setattr(config, "ENABLED_SOURCES", ["google_trends", "pinterest_trends"])
+    monkeypatch.setattr(config, "DISCOVERY_CACHE_DIR", "/nonexistent")
+    out = trending.collect_all(TODAY)
+    assert [(r["source"], r["state"], r["items"]) for r in out] == [
+        ("google_daily", "indisponible", []), ("pinterest", "indisponible", [])]
+    assert "PINTEREST_ACCESS_TOKEN" in out[1]["reason"]
+
+
+def test_rg57_cache_journalier(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(config, "DISCOVERY_CACHE_DIR", str(tmp_path))
+
+    def build(today):
+        calls.append(today)
+        return trending._result("google_daily", [item("ube", "google_daily")])
+
+    assert trending._cached("google_daily", TODAY, build) == trending._cached("google_daily", TODAY, build)
+    assert len(calls) == 1
+
+
+# --- RG58 regroupement, domaine, exclusions ----------------------------------------------------------
+
+def test_rg58_variantes_regroupees_par_embeddings(monkeypatch):
+    table = {"yuzu": _vector(10, 1.0), "yuzu citru": _vector(10, 1.0, own=(11, 0.4)), "oud": _vector(12)}
+    monkeypatch.setattr(trending, "embed", fake_embed(table))
+    heads, method = trending.group(["yuzu", "yuzu citru", "oud"])
+    assert method == "embeddings" and heads == {"yuzu": "yuzu", "yuzu citru": "yuzu", "oud": "oud"}
+
+
+def test_rg58_repli_textuel_sans_ollama(monkeypatch, caplog):
+    def down(*a, **kw):
+        raise requests.ConnectionError("Ollama absent")
+
+    monkeypatch.setattr(config, "DISCOVERY_EMBEDDINGS", True)
+    monkeypatch.setattr(trending.requests, "post", down)
+    with caplog.at_level(logging.WARNING, logger="trendpulse.trending"):
+        heads, method = trending.group(["niacinamide", "niacinamid", "vetiver"])
+    assert method == "textuel" and heads["niacinamid"] == "niacinamide" and heads["vetiver"] == "vetiver"
+    assert "repli textuel" in caplog.text
+
+
+def test_rg58_filtre_de_domaine_et_exclusions(monkeypatch):
+    found = results(item("Vanilla Perfume", "pinterest"), item("Jean Dupont", "pinterest", rank=2),
+                    item("football match", "pinterest", rank=3), item("sephora near me", "pinterest", rank=4),
+                    item("toxin alert", "pinterest", rank=5), item("ambroxan", "pinterest", rank=6))
+    table = {"ambroxan": _vector(1, 1.0, own=(20, 0.5)), "Jean Dupont": _vector(3, 1.0, own=(21, 0.3))}
+    monkeypatch.setattr(trending, "embed", fake_embed(table))
+    clusters, journal = trending.build_candidates(found, [], analytics.load_stoplist())
+    assert {c["term"]: c["sector"] for c in clusters} == {"vanilla perfume": "fragrance", "ambroxan": "fragrance"}
+    assert journal["termes_exclus"] == 3 and journal["termes_sans_secteur"] == 1
+
+    monkeypatch.setattr(config, "DISCOVERY_DOMAIN_FILTER", False)
+    clusters, _journal = trending.build_candidates(found, [], analytics.load_stoplist())
+    assert {c["term"]: c["sector"] for c in clusters}["jean dupont"] == config.RADAR_UNCLASSIFIED
+
+
+def test_rg58_faux_positifs_releves_sur_donnees_reelles(monkeypatch):
+    near_fragrance = _vector(1, 1.0, own=(20, 0.3))
+    found = results(
+        item("Ester Exposito", "pinterest", context="actrice et mannequin espagnole"),
+        item("Ramdane Touhami", "pinterest", context="French entrepreneur (born 1974)"),
+        item("aire-sur-la-lys", "google_daily"),
+        item("L'Amant double perfume", "pinterest", context="film franco-belge de 2017"),
+        item("Ambrette", "pinterest", context="species of plant used in perfumery"))
+    table = {t: near_fragrance for t in ("Ester Exposito actrice et mannequin espagnole", "Aire-sur-la-lys",
+                                         "aire-sur-la-lys", "Ambrette species of plant used in perfumery")}
+    monkeypatch.setattr(trending, "embed", fake_embed(table))
+    clusters, journal = trending.build_candidates(found, [], set())
+    assert [c["term"] for c in clusters] == ["ambrette"] and journal["termes_sans_secteur"] == 3
+    assert journal["confirmations_sans_candidat"] == 1
+
+
+def test_rg58_termes_deja_surveilles_ignores():
+    clusters, _journal = trending.build_candidates(results(item("yuzu", "pinterest", sector="food_beverage")), ["Yuzu"], set())
+    assert clusters == []
+
+
+# --- RG59 score de buzz ------------------------------------------------------------------------------
+
+def test_rg59_bornes_null_et_nombre_de_sources():
+    assert trending.buzz_score(0, 1, 10.0, True) is None
+    assert trending.buzz_score(2) is None                         # ni rang ni vitesse : jamais zero par defaut
+    assert trending.buzz_score(2, new=True) is None
+    assert trending.buzz_score(3, 1, 50.0, True) == 100.0
+    assert 0.0 <= trending.buzz_score(1, 500, 0.1, False) <= 100.0
+    one, two, three = (trending.buzz_score(n, 5, 3.0, True) for n in (1, 2, 3))
+    assert one < two < three and trending.buzz_score(7, 5, 3.0, True) == three
+
+
+def test_rg59_source_indisponible_aucune_mention(session, discovery):
+    discovery["r"] = results(item("ube", "pinterest", rank=40, sector="food_beverage"), unavailable=["facts_food"])
+    run = discover(session)
+    assert session.scalar(select(func.count()).select_from(TrendMention)) == 1
+    assert session.scalar(select(TrendMention.source)) == "pinterest"
+    assert run.source_status["_trending"]["indisponibles"] == {"facts_food": "HTTP 429"}
+    cand = candidate(session, "ube")
+    assert cand.n_sources == 1 and cand.buzz_score is not None and cand.status == "candidat"
+
+
+# --- RG60 enregistrement, promotion, idempotence ------------------------------------------------------
+
+def test_rg60_seuil_limite_par_run_et_idempotence(session, discovery, monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_MAX_NEW_PER_RUN", 2)
+    discovery["r"] = results(*strong("ube", "food_beverage"), *strong("tonka", "fragrance"),
+                             *strong("tremella", "beauty"), item("sudachi", "pinterest", rank=45, sector="food_beverage"))
+    run = discover(session)
+    first = run.source_status["_trending"]["promus"]
+    assert len(first) == 2 and run.source_status["_trending"]["candidats"] == 4
+    assert candidate(session, "sudachi").status == "candidat"
+    assert candidate(session, "sudachi").buzz_score <= config.DISCOVERY_PROMOTE_MIN
+    for tid in first:
+        trend = session.get(Trend, tid)
+        assert trend.origine == "decouverte" and trend.detectee_le == TODAY and trend.to_confirm is True
+    mentions = session.scalar(select(func.count()).select_from(TrendMention))
+
+    second = discover(session).source_status["_trending"]["promus"]
+    assert len(second) == 1 and not set(second) & set(first)      # le troisieme attendait la limite par run
+    assert session.scalar(select(func.count()).select_from(TrendMention)) == mentions
+    assert discover(session).source_status["_trending"]["promus"] == []
+    assert session.scalar(select(func.count()).select_from(Trend).where(Trend.origine == "decouverte")) == 3
+    assert session.scalar(select(func.count()).select_from(TrendCandidate)) == 4
+
+
+def test_rg62_les_promus_sont_scores_sans_attendre_le_dimanche(session, discovery):
+    discovery["r"] = results(*strong("ube", "food_beverage"))
+    run = discover(session)
+    promoted = run.source_status["_trending"]["promus"]
+    assert len(promoted) == 1
+    for model in (TrendScore, EtsScore):
+        assert set(session.scalars(select(model.trend_id).where(model.run_id == run.id))) == set(promoted)
+    steps = run.source_status["_steps"]
+    assert steps["collect"] == "skipped" and isinstance(steps["score_durability"], float)
+    assert run.source_status["_trending"]["erreurs_historique"] == []
+
+
+def test_rg60_candidat_jamais_confirme_rejete_sans_suppression(session, discovery):
+    discovery["r"] = results(item("sudachi", "pinterest", rank=45, sector="food_beverage"))
+    discover(session)
+    discovery["r"] = []
+    run = discover(session, TODAY + timedelta(weeks=config.DISCOVERY_EXPIRE_WEEKS, days=1))
+    assert candidate(session, "sudachi").status == "rejete"
+    assert run.source_status["_trending"]["rejetes_expires"] == 1
+    assert session.scalar(select(func.count()).select_from(TrendMention)) == 1
+
+
+def test_rg60_migration_idempotente_et_liste_existante_en_surveillance(session, engine):
+    session.execute(text("UPDATE trends SET origine = NULL"))
+    session.commit()
+    upgrade_db(engine)
+    upgrade_db(engine)
+    session.expire_all()
+    assert set(session.scalars(select(Trend.origine))) == {"surveillance"}
+
+
+# --- RG64 liste fixe coupee ---------------------------------------------------------------------------
+
+def test_rg64_liste_fixe_coupee_base_neuve_puis_decouverte(session_factory, discovery, monkeypatch):
+    import api
+    from run import seed
+
+    monkeypatch.setattr(config, "WATCHLIST_ENABLED", False)
+    monkeypatch.setattr(config, "DONNEES_SIMULEES", False)
+    monkeypatch.setattr(api, "_aujourdhui", lambda: TODAY)
+    with session_factory() as session:
+        seed(session)
+        assert session.scalar(select(func.count()).select_from(Trend)) == 0
+        run = pipeline.run_now(session, requested_by="test", as_of_date=TODAY.isoformat())
+        assert run.status == RunStatus.SUCCESS, run.error                       # run complet sans aucune tendance
+        discovery["r"] = results(*strong("yuzu", "food_beverage"))
+        assert len(discover(session).source_status["_trending"]["promus"]) == 1  # un terme de l'ancienne liste est trouvable
+    with TestClient(create_app(session_factory)) as client:
+        assert client.get("/api/dashboard", headers=H).json()["kpis"]["trends_tracked"] == 1
+
+
+def test_rg64_base_existante_rien_supprime(session, session_factory, monkeypatch):
+    monkeypatch.setattr(config, "WATCHLIST_ENABLED", False)
+    before = session.scalar(select(func.count()).select_from(Trend))
+    with TestClient(create_app(session_factory)) as client:
+        assert client.get("/api/trends", headers=H).json() == []
+        assert client.get("/api/dashboard", headers=H).json()["kpis"]["trends_tracked"] == 0
+    assert pipeline._selected_trends(session, models.Run(params={}, source_status={})) == []
+    assert session.scalar(select(func.count()).select_from(Trend)) == before > 0
+
+
+# --- RG65 sources creatrices et confirmations ---------------------------------------------------------
+
+def test_rg65_une_confirmation_seule_ne_cree_aucun_candidat(session, discovery):
+    discovery["r"] = results(item("ube", "google_daily", sector="food_beverage"),
+                             item("tonka", "wikipedia_top", ratio=9.0, sector="fragrance"))
+    run = discover(session)
+    assert session.scalar(select(func.count()).select_from(TrendCandidate)) == 0
+    assert run.source_status["_trending"]["confirmations_sans_candidat"] == 2
+
+
+@pytest.mark.parametrize("sources", [("facts_food",), ("google_rising",), ("facts_food", "facts_beauty"),
+                                     ("google_rising", "google_daily")])
+def test_rg65_pas_de_promotion_sans_seconde_famille(session, discovery, monkeypatch, sources):
+    monkeypatch.setattr(config, "DISCOVERY_PROMOTE_MIN", 0)          # seule la regle RG65 bloque
+    discovery["r"] = results(*[item("ube", s, ratio=9.0, sector="food_beverage") for s in sources])
+    run = discover(session)
+    assert run.source_status["_trending"]["promus"] == [] and candidate(session, "ube").status == "candidat"
+
+
+@pytest.mark.parametrize("creator", ["facts_food", "google_rising"])
+def test_rg65_confirmation_au_run_suivant_puis_promotion(session, discovery, creator):
+    discovery["r"] = results(item("ube", creator, ratio=9.0, sector="food_beverage"))
+    assert discover(session).source_status["_trending"]["promus"] == []
+    # Le lendemain seule la page Wikipedia monte, sans secteur propre : elle complete le candidat connu
+    tomorrow = TODAY + timedelta(days=1)
+    discovery["r"] = results(item("ube", "wikipedia_top", ratio=9.0, ref="en.wikipedia/Ube", day=tomorrow))
+    run = discover(session, tomorrow)
+    assert len(run.source_status["_trending"]["promus"]) == 1
+    cand = candidate(session, "ube")
+    assert cand.n_sources == 2 and cand.sector == "food_beverage" and set(cand.sources) == {creator, "wikipedia_top"}
+
+
+def test_rg65_requetes_google_espacees(monkeypatch):
+    waits = []
+    monkeypatch.setattr(collect.PytrendsBackend, "rising_queries", lambda self, *a, **kw: [])
+    monkeypatch.setattr(collect, "_sleep", waits.append)
+    monkeypatch.setattr(config, "DISCOVERY_GOOGLE_PAUSE_SECONDS", 60.0)
+    trending.google_rising(TODAY)
+    seeds = sum(len(v[:config.DISCOVERY_SEEDS_PER_SECTOR]) for v in config.DISCOVERY_SEEDS.values())
+    assert waits == [60.0] * seeds
+
+
+# --- RG61 nature et plafond --------------------------------------------------------------------------
+
+def test_rg61_buzz_ou_tendance():
+    low, high = config.SCORE_EMERGENTE - 1, config.SCORE_EMERGENTE
+    assert trending.nature(None, 5, ["peak_recent"]) is None
+    assert trending.nature(low, 5, []) == "buzz" and trending.nature(low, None, ["peak_recent"]) == "buzz"
+    assert trending.nature(high, 5, ["peak_recent"]) == "tendance"
+    assert trending.nature(low, None, []) == "tendance"
+
+
+def test_rg61_decouverte_recente_au_maximum_emergente(session, discovery):
+    discovery["r"] = results(*strong("ube", "food_beverage"))
+    run = discover(session)
+    trend = session.get(Trend, run.source_status["_trending"]["promus"][0])
+    rows = list(session.scalars(select(TrendScore).where(TrendScore.run_id == run.id, TrendScore.trend_id == trend.id)))
+    assert rows
+    old = TODAY + timedelta(weeks=config.DISCOVERY_MIN_WEEKS_FOR_VALIDATED)
+    rows[0].classification = "Validated Trend"
+    pipeline._apply_nature(session, run, trend, old)
+    assert rows[0].classification == "Validated Trend"
+    pipeline._apply_nature(session, run, trend, TODAY)
+    assert rows[0].classification == "Emerging Trend"
+    watched = session.get(Trend, "food_yuzu")
+    assert pipeline.is_capped(watched, TODAY) is False
+
+
+# --- RG62 digest, RG63 API ---------------------------------------------------------------------------
+
+def test_rg62_digest_sans_chiffre_invente(session, discovery):
+    import newsletter
+
+    discovery["r"] = results(*strong("ube", "food_beverage"))
+    discover(session)
+    since = datetime.combine(TODAY - timedelta(days=7), datetime.min.time(), tzinfo=timezone.utc)
+    found = newsletter._discoveries(session, since)
+    assert [d["label"].lower() for d in found] == ["ube"]
+    assert not any(isinstance(v, (int, float)) for d in found for v in d.values())
+
+
+def test_rg63_decouvertes_avec_cle_api(session, session_factory, discovery, monkeypatch):
+    import api
+
+    monkeypatch.setattr(config, "DONNEES_SIMULEES", False)
+    monkeypatch.setattr(api, "_aujourdhui", lambda: TODAY)
+    discovery["r"] = results(*strong("ube", "food_beverage"), item("sudachi", "pinterest", rank=45, sector="food_beverage"))
+    discover(session)
+    with TestClient(create_app(session_factory)) as client:
+        assert client.get("/api/v1/decouvertes").status_code == 401
+        assert client.post("/api/v1/decouvertes", headers=H).status_code == 405
+        data = client.get("/api/v1/decouvertes", headers=H).json()["data"]
+        assert [(d["terme"].lower(), d["statut"]) for d in data] == [("ube", "suivi"), ("sudachi", "candidat")]
+        assert data[0]["tendance_id"] and data[0]["nb_sources"] == 3 and data[1]["tendance_id"] is None
+        only = client.get("/api/v1/decouvertes?statut=suivi", headers=H).json()
+        assert only["total"] == 1
+        # La regle d'affichage existante reste : sous la classe emergente, inclure=signal_faible est necessaire
+        found = client.get("/api/v1/tendances?origine=decouverte&inclure=signal_faible", headers=H).json()["data"]
+        assert [t["origine_suivi"] for t in found] == ["decouverte"] and found[0]["detectee_le"] == TODAY.isoformat()
+        watched = client.get("/api/v1/tendances?origine=surveillance&inclure=signal_faible&limit=200", headers=H).json()["data"]
+        assert watched and all(t["origine_suivi"] == "surveillance" for t in watched)
+
+
+def test_rg63_mode_maquette(session_factory, monkeypatch):
+    monkeypatch.setattr(config, "DONNEES_SIMULEES", True)
+    with TestClient(create_app(session_factory)) as client:
+        r = client.get("/api/v1/decouvertes", headers={"Authorization": "Bearer " + config.MAQUETTE_TOKEN})
+    assert r.status_code == 200 and r.json()["donnees_simulees"] is True
+    data = r.json()["data"]
+    assert 3 <= len(data) <= 4
+    for d in data:
+        models.Decouverte.model_validate(d)
+    examples = json.loads((Path(config.SEED_DIR) / "maquette" / "decouvertes.json").read_text(encoding="utf-8"))
+    assert {d["nature"] for d in examples} >= {"buzz", "tendance", None}
+
+
+@_integration
+def test_rg36_decouverte_compte_applicatif_dml_seulement(pg, monkeypatch):  # noqa: F811
+    from sqlalchemy.engine import make_url
+    from sqlalchemy.exc import ProgrammingError
+    from models import create_app_role, make_engine
+
+    engine, _factory = pg
+    monkeypatch.setattr(config, "APP_DB_USER", "tp_app_test")
+    monkeypatch.setattr(config, "APP_DB_PASSWORD", "test-app-pw")
+    upgrade_db(engine)
+    create_app_role(engine)
+    app_engine = make_engine(make_url(URL).set(username="tp_app_test", password="test-app-pw")
+                             .render_as_string(hide_password=False))
+    try:
+        with app_engine.connect() as c:
+            c.execute(text("INSERT INTO trend_candidates (ngram, sector, recent_count, baseline_count, sources, status, "
+                           "grouping, created_at) VALUES ('ube', 'food_beverage', 1, 0, '[]', 'candidat', 'decouverte', now())"))
+            c.execute(text("SELECT count(*) FROM trend_mentions")).scalar()
+            c.rollback()
+        for stmt in ("DROP TABLE trend_mentions", "ALTER TABLE trends ADD COLUMN x int",
+                     "ALTER TABLE trend_candidates DROP COLUMN buzz_score"):
+            with app_engine.connect() as c, pytest.raises(ProgrammingError):
+                c.execute(text(stmt))
+    finally:
+        app_engine.dispose()

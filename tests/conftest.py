@@ -32,6 +32,11 @@ def pytest_configure(config):
 def offline_settings(monkeypatch, tmp_path):
     """Aucun test ne doit toucher le reseau ni Ollama."""
     monkeypatch.setattr(config, "LLM_ENABLED", False)
+    # RG57, RG58 : la decouverte est activee par les seuls tests qui la verifient (test_trending.py)
+    monkeypatch.setattr(config, "DISCOVERY_ENABLED", False)
+    monkeypatch.setattr(config, "DISCOVERY_EMBEDDINGS", False)
+    # RG64 : les tests historiques s'appuient sur la liste fixe, coupee par defaut en exploitation
+    monkeypatch.setattr(config, "WATCHLIST_ENABLED", True)
     agent.llm_cache.clear()
     monkeypatch.setattr(config, "API_KEY", "test-key")
     monkeypatch.setitem(config.HTTP, "backoff_seconds", 0)
