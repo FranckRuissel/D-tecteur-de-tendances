@@ -959,6 +959,9 @@ DISCOVERY_NOVELTY_MIN_DAYS = 14
 # RG64 liste fixe de data/seed/trends.json (liste de surveillance). false (defaut) : elle n'est ni chargee,
 # ni collectee, ni affichee, seules les tendances trouvees par la decouverte sont suivies. Rien n'est supprime.
 WATCHLIST_ENABLED = _env_bool("WATCHLIST_ENABLED", False)
+# RG70 : la liste de suivi n'est mesuree sur Google Trends que sur ce marche (A VALIDER). YouTube est reserve a la decouverte.
+WATCHLIST_GOOGLE_MARKET = os.getenv("WATCHLIST_GOOGLE_MARKET", "FR")
+WATCHLIST_EXCLUDED_SOURCES = ["youtube"]
 # RG60 promotion
 DISCOVERY_PROMOTE_MIN = float(os.getenv("DISCOVERY_PROMOTE_MIN", "60"))
 DISCOVERY_MAX_NEW_PER_RUN = int(os.getenv("DISCOVERY_MAX_NEW_PER_RUN", "5"))

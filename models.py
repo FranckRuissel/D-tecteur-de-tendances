@@ -6,7 +6,7 @@ import re
 from datetime import date, datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import (
@@ -134,6 +134,9 @@ class TrendIn(BaseModel):
     profile: TrendProfile = Field(default_factory=TrendProfile)
     to_confirm: bool = False
     notes: Optional[str] = None
+    # RG70 : "surveillance" = liste de suivi (les 8 de depart), "validation" = tendances deja connues,
+    # servent seulement au test de reussite (run.py backtest), jamais collectees chaque jour ni comptees comme decouvertes
+    origine: Literal["surveillance", "validation"] = "surveillance"
 
 
 class LaunchWindow(BaseModel):
@@ -1290,7 +1293,10 @@ class AccessLog(Base):
 
 
 def is_followed(trend):
-    """RG64 : liste fixe coupee, seules les tendances d'origine decouverte sont suivies et affichees."""
+    """RG64 : liste fixe coupee, seules les tendances d'origine decouverte sont suivies et affichees.
+    RG70 : une tendance de la liste de validation n'est jamais suivie."""
+    if trend.origine == "validation":
+        return False
     return config.WATCHLIST_ENABLED or trend.origine == "decouverte"
 
 

@@ -107,6 +107,16 @@ def _selected_trends(session, run):
     return [t for t in session.scalars(q) if is_followed(t) and cands.get(t.id) != "rejete" and t.id not in created]
 
 
+def _collect_markets(collector, trend):
+    """RG70 : liste de suivi sans YouTube (reserve a la decouverte) et sur un seul marche Google Trends."""
+    if trend.origine != "decouverte":
+        if collector.name in config.WATCHLIST_EXCLUDED_SOURCES:
+            return []
+        if collector.name == "google_trends":
+            return [config.WATCHLIST_GOOGLE_MARKET]
+    return config.MARKETS if collector.geo_capable else [None]
+
+
 def _load_signals(session, trend_id, as_of):
     start = as_of - timedelta(weeks=config.DURABILITY["window_weeks"] - 1)
     rows = session.scalars(select(WeeklySignal).where(
@@ -266,7 +276,9 @@ def step_collect(session, run, today):
             td = _trend_dict(trend)
             if td["sector"] not in collector.sectors:
                 continue
-            markets = config.MARKETS if collector.geo_capable else [None]
+            markets = _collect_markets(collector, trend)
+            if not markets:
+                continue
             for market in markets:
                 if stopped:
                     # RG52, RG53 : source bloquee ou quota atteint, aucun nouvel essai pendant ce run
@@ -482,11 +494,14 @@ def step_discover(session, run, today):
 
 
 def _watchlist_terms(session):
-    """Termes de la liste de surveillance : deja suivis, jamais redecouverts."""
-    if not config.WATCHLIST_ENABLED:      # RG64 : la decouverte peut alors retrouver ces termes elle-meme
-        return []
+    """Termes de la liste de surveillance : deja suivis, jamais redecouverts.
+    RG70 : les termes de la liste de validation sont toujours exclus, ils ne comptent jamais comme decouvertes."""
+    if config.WATCHLIST_ENABLED:
+        q = select(Trend).where(or_(Trend.origine.is_(None), Trend.origine != "decouverte"))
+    else:      # RG64 : la decouverte peut alors retrouver les termes de la liste de suivi elle-meme
+        q = select(Trend).where(Trend.origine == "validation")
     terms = []
-    for t in session.scalars(select(Trend).where(or_(Trend.origine.is_(None), Trend.origine != "decouverte"))):
+    for t in session.scalars(q):
         terms.append(t.label)
         for values in (t.query_terms or {}).values():
             terms += [v if isinstance(v, str) else v.get("article", "") for v in values or []]
@@ -1531,6 +1546,8 @@ def step_ideate(session, run, today):
     cands = {candidate_trend_id(c.id): c for c in session.scalars(select(TrendCandidate))}
     followed = defaultdict(list)
     for t in session.scalars(select(Trend)):
+        if t.origine == "validation":      # RG70 : jamais source d'idees
+            continue
         c = cands.get(t.id)
         if c is None or c.status in ("suivi", "publie"):
             followed[t.sector.value].append(t.label.lower())

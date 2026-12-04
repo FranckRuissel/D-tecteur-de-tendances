@@ -135,7 +135,9 @@ def test_429_et_timeout_ne_bloquent_pas_les_autres_sources(session, offline):
         assert run.source_status[ok]["state"] == "done", ok
     # Retry borne : 1 essai + 3 nouveaux essais par page Wikipedia en echec
     from models import Trend
-    pages = sum(len((t.query_terms or {}).get("wikipedia_pageviews") or []) for t in session.scalars(select(Trend)))
+    # RG70 : les tendances de la liste de validation ne sont pas collectees
+    pages = sum(len((t.query_terms or {}).get("wikipedia_pageviews") or []) for t in session.scalars(select(Trend))
+                if t.origine != "validation")
     wiki_calls = [u for u in transport.calls if "wikimedia" in u]
     assert len(wiki_calls) == pages * (config.HTTP["retries"] + 1)
     # Le scoring tourne quand meme sur les sources disponibles
@@ -796,6 +798,8 @@ def test_quota_youtube_respecte(session, offline, monkeypatch):
     monkeypatch.setattr(config, "ENABLED_SOURCES", ["youtube"])
     monkeypatch.setitem(config.YOUTUBE, "api_key", "cle-de-test")
     monkeypatch.setitem(config.YOUTUBE, "daily_units", 1000)      # arret a 90 pour cent : 9 recherches
+    # RG70 : YouTube ne mesure plus la liste de suivi, reactive ici pour verifier le budget du collecteur
+    monkeypatch.setattr(config, "WATCHLIST_EXCLUDED_SOURCES", [])
     run = _run(session, sources=["youtube"])
     calls = [u for u in transport.calls if "youtube" in u]
     assert len(calls) == 9
@@ -861,3 +865,39 @@ def test_confirmation_family_distincte_des_types_rg03():
     assert fam["youtube"] == fam["tiktok_creative_center"] == "social_video"
     assert fam["pinterest_trends"] == "social_visuel" and fam["csv_import"] == "ventes"
     assert "social_video" not in config.DIVERSITY_SOURCE_TYPES
+
+
+# ---------------------------------------------------------------------------
+# RG70 : liste de suivi et liste de validation
+# ---------------------------------------------------------------------------
+
+
+def test_rg70_liste_de_validation_jamais_suivie(session, monkeypatch):
+    from models import Trend as _Trend, is_followed as _is_followed
+    trends = list(session.scalars(select(_Trend)))
+    validation = [t for t in trends if t.origine == "validation"]
+    assert len(trends) == 18 and len(validation) == 10
+    monkeypatch.setattr(config, "WATCHLIST_ENABLED", True)
+    assert not any(_is_followed(t) for t in validation)
+    assert all(_is_followed(t) for t in trends if t.origine == "surveillance")
+
+
+def test_rg70_suivi_sans_youtube_et_google_sur_un_marche(session, monkeypatch):
+    import pipeline as _pipeline
+    from models import Trend as _Trend
+    monkeypatch.setattr(config, "WATCHLIST_GOOGLE_MARKET", "FR")
+    suivi = session.get(_Trend, "food_yuzu")
+    decouverte = _Trend(id="cand_1", label="x", sector=suivi.sector, category="radar", origine="decouverte")
+    yt, gt = collect.YouTubeCollector(), collect.GoogleTrendsCollector()
+    assert _pipeline._collect_markets(yt, suivi) == []
+    assert _pipeline._collect_markets(gt, suivi) == ["FR"]
+    assert _pipeline._collect_markets(gt, decouverte) == config.MARKETS
+    assert _pipeline._collect_markets(yt, decouverte) == config.MARKETS
+
+
+def test_rg70_validation_jamais_comptee_comme_decouverte(session, monkeypatch):
+    import pipeline as _pipeline
+    monkeypatch.setattr(config, "WATCHLIST_ENABLED", False)
+    termes = _pipeline._watchlist_terms(session)
+    assert "Ube" in termes or "ube" in [t.lower() for t in termes]
+    assert "Yuzu" not in termes

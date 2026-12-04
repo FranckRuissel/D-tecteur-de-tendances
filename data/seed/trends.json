@@ -419,5 +419,527 @@
     },
     "to_confirm": true,
     "notes": "Tendance fragrance a confirmer par l'equipe. Sources fragrance faibles."
+  },
+  {
+    "id": "food_ube",
+    "label": "Ube",
+    "sector": "food_beverage",
+    "category": "tubercule",
+    "query_terms": {
+      "google_trends": [
+        "ube"
+      ],
+      "wikipedia_pageviews": [
+        {
+          "project": "en.wikipedia",
+          "article": "Dioscorea alata"
+        }
+      ],
+      "reddit": [
+        "ube",
+        "purple yam"
+      ],
+      "open_food_facts": [
+        "ube"
+      ],
+      "gdelt": [
+        "ube",
+        "purple yam"
+      ],
+      "openalex": [
+        "ube",
+        "purple yam"
+      ],
+      "rss_trade_press": [
+        "ube",
+        "purple yam"
+      ]
+    },
+    "profile": {
+      "price_tier": "masstige",
+      "target_segments": [
+        "gen_z",
+        "foodies"
+      ],
+      "target_age_range": [
+        18,
+        40
+      ],
+      "claim_types": [
+        "exotique",
+        "origine",
+        "naturel"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe.",
+    "origine": "validation"
+  },
+  {
+    "id": "food_pistachio",
+    "label": "Pistache",
+    "sector": "food_beverage",
+    "category": "fruit_a_coque",
+    "query_terms": {
+      "google_trends": [
+        "pistachio"
+      ],
+      "wikipedia_pageviews": [
+        {
+          "project": "en.wikipedia",
+          "article": "Pistachio"
+        },
+        {
+          "project": "fr.wikipedia",
+          "article": "Pistache"
+        }
+      ],
+      "reddit": [
+        "pistachio",
+        "pistachio cream"
+      ],
+      "open_food_facts": [
+        "pistachio"
+      ],
+      "gdelt": [
+        "pistachio",
+        "pistachio cream"
+      ],
+      "openalex": [
+        "pistachio",
+        "pistachio cream"
+      ],
+      "rss_trade_press": [
+        "pistachio",
+        "pistachio cream"
+      ]
+    },
+    "profile": {
+      "price_tier": "masstige",
+      "target_segments": [
+        "millennials",
+        "foodies"
+      ],
+      "target_age_range": [
+        20,
+        45
+      ],
+      "claim_types": [
+        "gourmandise",
+        "naturel",
+        "origine"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe.",
+    "origine": "validation"
+  },
+  {
+    "id": "food_black_sesame",
+    "label": "Sésame noir",
+    "sector": "food_beverage",
+    "category": "graine",
+    "query_terms": {
+      "google_trends": [
+        "black sesame"
+      ],
+      "wikipedia_pageviews": [],
+      "reddit": [
+        "black sesame",
+        "black sesame latte"
+      ],
+      "open_food_facts": [
+        "black sesame"
+      ],
+      "gdelt": [
+        "black sesame",
+        "black sesame latte"
+      ],
+      "openalex": [
+        "black sesame",
+        "black sesame latte"
+      ],
+      "rss_trade_press": [
+        "black sesame",
+        "black sesame latte"
+      ]
+    },
+    "profile": {
+      "price_tier": "premium",
+      "target_segments": [
+        "foodies",
+        "millennials"
+      ],
+      "target_age_range": [
+        22,
+        45
+      ],
+      "claim_types": [
+        "naturel",
+        "origine",
+        "bien_etre"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe. Pas de page Wikipedia retenue.",
+    "origine": "validation"
+  },
+  {
+    "id": "food_gochujang",
+    "label": "Gochujang",
+    "sector": "food_beverage",
+    "category": "condiment",
+    "query_terms": {
+      "google_trends": [
+        "gochujang"
+      ],
+      "wikipedia_pageviews": [
+        {
+          "project": "en.wikipedia",
+          "article": "Gochujang"
+        },
+        {
+          "project": "ja.wikipedia",
+          "article": "コチュジャン"
+        }
+      ],
+      "reddit": [
+        "gochujang"
+      ],
+      "open_food_facts": [
+        "gochujang"
+      ],
+      "gdelt": [
+        "gochujang"
+      ],
+      "openalex": [
+        "gochujang"
+      ],
+      "rss_trade_press": [
+        "gochujang"
+      ]
+    },
+    "profile": {
+      "price_tier": "masstige",
+      "target_segments": [
+        "gen_z",
+        "foodies"
+      ],
+      "target_age_range": [
+        18,
+        40
+      ],
+      "claim_types": [
+        "exotique",
+        "origine",
+        "epice"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe.",
+    "origine": "validation"
+  },
+  {
+    "id": "beauty_tremella",
+    "label": "Tremella",
+    "sector": "beauty",
+    "category": "soin_visage",
+    "query_terms": {
+      "google_trends": [
+        "tremella skincare"
+      ],
+      "wikipedia_pageviews": [
+        {
+          "project": "en.wikipedia",
+          "article": "Tremella fuciformis"
+        }
+      ],
+      "reddit": [
+        "tremella",
+        "tremella mushroom skincare"
+      ],
+      "open_beauty_facts": [
+        "tremella"
+      ],
+      "gdelt": [
+        "tremella",
+        "tremella mushroom skincare"
+      ],
+      "openalex": [
+        "tremella",
+        "tremella mushroom skincare"
+      ],
+      "rss_trade_press": [
+        "tremella",
+        "tremella mushroom skincare"
+      ]
+    },
+    "profile": {
+      "price_tier": "masstige",
+      "target_segments": [
+        "eclat",
+        "k_beauty"
+      ],
+      "target_age_range": [
+        20,
+        45
+      ],
+      "claim_types": [
+        "hydratation",
+        "naturel"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe.",
+    "origine": "validation"
+  },
+  {
+    "id": "beauty_pdrn",
+    "label": "PDRN",
+    "sector": "beauty",
+    "category": "soin_visage",
+    "query_terms": {
+      "google_trends": [
+        "pdrn skincare"
+      ],
+      "wikipedia_pageviews": [
+        {
+          "project": "en.wikipedia",
+          "article": "Polydeoxyribonucleotide"
+        }
+      ],
+      "reddit": [
+        "pdrn skincare",
+        "salmon dna skincare"
+      ],
+      "open_beauty_facts": [
+        "pdrn"
+      ],
+      "gdelt": [
+        "pdrn skincare",
+        "salmon dna skincare"
+      ],
+      "openalex": [
+        "pdrn skincare",
+        "salmon dna skincare"
+      ],
+      "rss_trade_press": [
+        "pdrn skincare",
+        "salmon dna skincare"
+      ]
+    },
+    "profile": {
+      "price_tier": "premium",
+      "target_segments": [
+        "k_beauty",
+        "gen_z"
+      ],
+      "target_age_range": [
+        20,
+        45
+      ],
+      "claim_types": [
+        "reparation",
+        "eclat",
+        "viral"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe.",
+    "origine": "validation"
+  },
+  {
+    "id": "beauty_ectoin",
+    "label": "Ectoïne",
+    "sector": "beauty",
+    "category": "soin_visage",
+    "query_terms": {
+      "google_trends": [
+        "ectoin"
+      ],
+      "wikipedia_pageviews": [],
+      "reddit": [
+        "ectoin",
+        "ectoin skincare"
+      ],
+      "open_beauty_facts": [
+        "ectoin"
+      ],
+      "gdelt": [
+        "ectoin",
+        "ectoin skincare"
+      ],
+      "openalex": [
+        "ectoin",
+        "ectoin skincare"
+      ],
+      "rss_trade_press": [
+        "ectoin",
+        "ectoin skincare"
+      ]
+    },
+    "profile": {
+      "price_tier": "masstige",
+      "target_segments": [
+        "peau_sensible",
+        "millennials"
+      ],
+      "target_age_range": [
+        22,
+        50
+      ],
+      "claim_types": [
+        "apaisant",
+        "hydratation"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe. Pas de page Wikipedia retenue.",
+    "origine": "validation"
+  },
+  {
+    "id": "fragrance_osmanthus_note",
+    "label": "Note olfactive osmanthus",
+    "sector": "fragrance",
+    "category": "floral",
+    "query_terms": {
+      "google_trends": [
+        "osmanthus perfume"
+      ],
+      "wikipedia_pageviews": [],
+      "reddit": [
+        "osmanthus perfume",
+        "osmanthus fragrance"
+      ],
+      "open_beauty_facts": [
+        "osmanthus"
+      ],
+      "gdelt": [
+        "osmanthus perfume",
+        "osmanthus fragrance"
+      ],
+      "rss_trade_press": [
+        "osmanthus perfume",
+        "osmanthus fragrance"
+      ]
+    },
+    "profile": {
+      "price_tier": "premium",
+      "target_segments": [
+        "niche",
+        "unisexe"
+      ],
+      "target_age_range": [
+        25,
+        50
+      ],
+      "claim_types": [
+        "origine",
+        "naturel"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe. Pas de page Wikipedia retenue.",
+    "origine": "validation"
+  },
+  {
+    "id": "fragrance_pistachio_note",
+    "label": "Note olfactive pistache",
+    "sector": "fragrance",
+    "category": "gourmand",
+    "query_terms": {
+      "google_trends": [
+        "pistachio perfume"
+      ],
+      "wikipedia_pageviews": [],
+      "reddit": [
+        "pistachio perfume",
+        "pistachio fragrance"
+      ],
+      "open_beauty_facts": [
+        "pistachio"
+      ],
+      "gdelt": [
+        "pistachio perfume",
+        "pistachio fragrance"
+      ],
+      "rss_trade_press": [
+        "pistachio perfume",
+        "pistachio fragrance"
+      ]
+    },
+    "profile": {
+      "price_tier": "masstige",
+      "target_segments": [
+        "gen_z",
+        "millennials"
+      ],
+      "target_age_range": [
+        16,
+        35
+      ],
+      "claim_types": [
+        "gourmandise",
+        "viral"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe. Pas de page Wikipedia retenue.",
+    "origine": "validation"
+  },
+  {
+    "id": "fragrance_matcha_note",
+    "label": "Note olfactive matcha",
+    "sector": "fragrance",
+    "category": "vert",
+    "query_terms": {
+      "google_trends": [
+        "matcha perfume"
+      ],
+      "wikipedia_pageviews": [],
+      "reddit": [
+        "matcha perfume",
+        "matcha fragrance"
+      ],
+      "open_beauty_facts": [
+        "matcha"
+      ],
+      "gdelt": [
+        "matcha perfume",
+        "matcha fragrance"
+      ],
+      "rss_trade_press": [
+        "matcha perfume",
+        "matcha fragrance"
+      ]
+    },
+    "profile": {
+      "price_tier": "premium",
+      "target_segments": [
+        "niche",
+        "unisexe"
+      ],
+      "target_age_range": [
+        22,
+        45
+      ],
+      "claim_types": [
+        "fraicheur",
+        "naturel"
+      ],
+      "estimated": true
+    },
+    "to_confirm": true,
+    "notes": "Ajoutee au seed le 2026-12-03, profil estime, a confirmer par l'equipe. Pas de page Wikipedia retenue.",
+    "origine": "validation"
   }
 ]

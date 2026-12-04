@@ -112,10 +112,10 @@ def products(n, tags, prefix):
 
 
 def test_rg57_ingredients_en_hausse_gardes_stables_ecartes():
-    recent = products(100, lambda i: ["en:water"] + (["en:ube"] if i < 20 else []) + (["en:rare"] if i < 4 else []), "r")
-    base = products(100, lambda i: ["en:water"] + (["en:ube"] if i < 2 else []), "b")
+    recent = products(100, lambda i: ["en:water"] + (["en:kalamansi"] if i < 20 else []) + (["en:rare"] if i < 4 else []), "r")
+    base = products(100, lambda i: ["en:water"] + (["en:kalamansi"] if i < 2 else []), "b")
     out = trending.ingredient_rises(recent, base, TODAY, "facts_food", "food_beverage")
-    assert [i["term"] for i in out["items"]] == ["ube"]          # water stable, rare sous le minimum de produits
+    assert [i["term"] for i in out["items"]] == ["kalamansi"]          # water stable, rare sous le minimum de produits
     assert out["items"][0]["ratio"] == pytest.approx(10.0) and out["items"][0]["value"] == 20
     assert out["items"][0]["sector_hint"] == "food_beverage"
 
@@ -125,7 +125,7 @@ def test_rg57_recherche_filtree_sur_les_ingredients_renseignes(monkeypatch):
 
     def get(url, params=None, **kw):
         calls.append((url, params["states_tags"], params["sort_by"], params["page"]))
-        tags = ["en:ube"] if params["page"] < config.DISCOVERY_FACTS_BASE_PAGE else ["en:water"]
+        tags = ["en:kalamansi"] if params["page"] < config.DISCOVERY_FACTS_BASE_PAGE else ["en:water"]
         assert "brands_tags" in params["fields"]                       # RG67
         return {"products": [{"code": str(i), "ingredients_tags": tags, "brands_tags": ["m%d" % (i % 4)]}
                              for i in range(20)]}, 1
@@ -133,19 +133,19 @@ def test_rg57_recherche_filtree_sur_les_ingredients_renseignes(monkeypatch):
     monkeypatch.setattr(collect, "http_get_json", get)
     monkeypatch.setattr(collect, "_sleep", lambda s: None)
     out = trending.open_beauty_facts(TODAY)
-    assert [i["term"] for i in out["items"]] == ["ube"]
+    assert [i["term"] for i in out["items"]] == ["kalamansi"]
     assert {c[:3] for c in calls} == {(config.DISCOVERY_FACTS_SEARCH_URLS["facts_beauty"], "en:ingredients-completed", "created_t")}
     assert max(c[3] for c in calls) <= 10
 
 
 def test_rg57_echantillon_insuffisant_indisponible_jamais_zero():
-    out = trending.ingredient_rises(products(3, lambda i: ["en:ube"], "r"), [], TODAY, "facts_beauty", "beauty")
+    out = trending.ingredient_rises(products(3, lambda i: ["en:kalamansi"], "r"), [], TODAY, "facts_beauty", "beauty")
     assert out["state"] == "indisponible" and out["items"] == [] and "insuffisant" in out["reason"]
 
 
 RSS_GOOGLE = """<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:ht="https://trends.google.com/trending/rss"><channel>
-<item><title>ube latte</title><ht:approx_traffic>2,000+</ht:approx_traffic></item>
+<item><title>kalamansi latte</title><ht:approx_traffic>2,000+</ht:approx_traffic></item>
 <item><title>match de football</title></item></channel></rss>"""
 
 
@@ -155,7 +155,7 @@ def test_rg57_flux_google_du_jour(monkeypatch):
     monkeypatch.setattr(collect, "_sleep", lambda s: None)
     out = trending.google_daily(TODAY)
     assert [(i["term"], i["rank"], i["value"], i["market"]) for i in out["items"]] == [
-        ("ube latte", 1, 2000, "FR"), ("match de football", 2, None, "FR")]
+        ("kalamansi latte", 1, 2000, "FR"), ("match de football", 2, None, "FR")]
 
 
 def test_rg57_wikipedia_hausse_contre_30_jours(monkeypatch):
@@ -219,7 +219,7 @@ def test_rg57_cache_journalier(monkeypatch, tmp_path):
 
     def build(today):
         calls.append(today)
-        return trending._result("google_daily", [item("ube", "google_daily")])
+        return trending._result("google_daily", [item("kalamansi", "google_daily")])
 
     assert trending._cached("google_daily", TODAY, build) == trending._cached("google_daily", TODAY, build)
     assert len(calls) == 1
@@ -295,12 +295,12 @@ def test_rg59_bornes_null_et_nombre_de_sources():
 
 
 def test_rg59_source_indisponible_aucune_mention(session, discovery):
-    discovery["r"] = results(item("ube", "pinterest", rank=40, sector="food_beverage"), unavailable=["facts_food"])
+    discovery["r"] = results(item("kalamansi", "pinterest", rank=40, sector="food_beverage"), unavailable=["facts_food"])
     run = discover(session)
     assert session.scalar(select(func.count()).select_from(TrendMention)) == 1
     assert session.scalar(select(TrendMention.source)) == "pinterest"
     assert run.source_status["_trending"]["indisponibles"] == {"facts_food": "HTTP 429"}
-    cand = candidate(session, "ube")
+    cand = candidate(session, "kalamansi")
     assert cand.n_sources == 1 and cand.buzz_score is not None and cand.status == "candidat"
 
 
@@ -308,8 +308,8 @@ def test_rg59_source_indisponible_aucune_mention(session, discovery):
 
 def test_rg60_seuil_limite_par_run_et_idempotence(session, discovery, monkeypatch):
     monkeypatch.setattr(config, "DISCOVERY_MAX_NEW_PER_RUN", 2)
-    discovery["r"] = results(*strong("ube", "food_beverage"), *strong("tonka", "fragrance"),
-                             *strong("tremella", "beauty"), item("sudachi", "pinterest", rank=45, sector="food_beverage"))
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"), *strong("tonka", "fragrance"),
+                             *strong("bakuchiol", "beauty"), item("sudachi", "pinterest", rank=45, sector="food_beverage"))
     run = discover(session)
     first = run.source_status["_trending"]["promus"]
     assert len(first) == 2 and run.source_status["_trending"]["candidats"] == 4
@@ -329,7 +329,7 @@ def test_rg60_seuil_limite_par_run_et_idempotence(session, discovery, monkeypatc
 
 
 def test_rg62_les_promus_sont_scores_sans_attendre_le_dimanche(session, discovery):
-    discovery["r"] = results(*strong("ube", "food_beverage"))
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"))
     run = discover(session)
     promoted = run.source_status["_trending"]["promus"]
     assert len(promoted) == 1
@@ -394,7 +394,7 @@ def test_rg64_base_existante_rien_supprime(session, session_factory, monkeypatch
 # --- RG65 sources creatrices et confirmations ---------------------------------------------------------
 
 def test_rg65_une_confirmation_seule_ne_cree_aucun_candidat(session, discovery):
-    discovery["r"] = results(item("ube", "google_daily", sector="food_beverage"),
+    discovery["r"] = results(item("kalamansi", "google_daily", sector="food_beverage"),
                              item("tonka", "wikipedia_top", ratio=9.0, sector="fragrance"))
     run = discover(session)
     assert session.scalar(select(func.count()).select_from(TrendCandidate)) == 0
@@ -405,21 +405,21 @@ def test_rg65_une_confirmation_seule_ne_cree_aucun_candidat(session, discovery):
                                      ("google_rising", "google_daily")])
 def test_rg65_pas_de_promotion_sans_seconde_famille(session, discovery, monkeypatch, sources):
     monkeypatch.setattr(config, "DISCOVERY_PROMOTE_MIN", 0)          # seule la regle RG65 bloque
-    discovery["r"] = results(*[item("ube", s, ratio=9.0, sector="food_beverage") for s in sources])
+    discovery["r"] = results(*[item("kalamansi", s, ratio=9.0, sector="food_beverage") for s in sources])
     run = discover(session)
-    assert run.source_status["_trending"]["promus"] == [] and candidate(session, "ube").status == "candidat"
+    assert run.source_status["_trending"]["promus"] == [] and candidate(session, "kalamansi").status == "candidat"
 
 
 @pytest.mark.parametrize("creator", ["facts_food", "google_rising"])
 def test_rg65_confirmation_au_run_suivant_puis_promotion(session, discovery, creator):
-    discovery["r"] = results(item("ube", creator, ratio=9.0, sector="food_beverage"))
+    discovery["r"] = results(item("kalamansi", creator, ratio=9.0, sector="food_beverage"))
     assert discover(session).source_status["_trending"]["promus"] == []
     # Le lendemain seule la page Wikipedia monte, sans secteur propre : elle complete le candidat connu
     tomorrow = TODAY + timedelta(days=1)
-    discovery["r"] = results(item("ube", "wikipedia_top", ratio=9.0, ref="en.wikipedia/Ube", day=tomorrow))
+    discovery["r"] = results(item("kalamansi", "wikipedia_top", ratio=9.0, ref="en.wikipedia/Ube", day=tomorrow))
     run = discover(session, tomorrow)
     assert len(run.source_status["_trending"]["promus"]) == 1
-    cand = candidate(session, "ube")
+    cand = candidate(session, "kalamansi")
     assert cand.n_sources == 2 and cand.sector == "food_beverage" and set(cand.sources) == {creator, "wikipedia_top"}
 
 
@@ -439,7 +439,7 @@ def test_rg66_ingredients_de_base_ecartes_sur_le_terme_entier():
     rules = analytics.load_excluded_ingredients()
     for term in ("EAU", "Deionized Water", "zinc", "May Contain", "e160b", "E 296", "e503ii", "e450vii", "ci 15850", "Iron Oxides"):
         assert analytics.is_excluded_ingredient(analytics.normalize_term(term), rules), term
-    for term in ("black sesame", "tremella", "coconut water", "ube", "bisabolol"):
+    for term in ("black sesame", "bakuchiol", "coconut water", "kalamansi", "bisabolol"):
         assert not analytics.is_excluded_ingredient(analytics.normalize_term(term), rules), term
     clusters, journal = trending.build_candidates(results(item("water", "pinterest", sector="food_beverage")), [], set())
     assert clusters == [] and journal["termes_exclus"] == 1
@@ -447,26 +447,26 @@ def test_rg66_ingredients_de_base_ecartes_sur_le_terme_entier():
 
 def test_rg66_liste_modifiable(monkeypatch, tmp_path):
     path = tmp_path / "exclus.json"
-    path.write_text(json.dumps({"termes": {"a": ["ube"]}}), encoding="utf-8")
+    path.write_text(json.dumps({"termes": {"a": ["kalamansi"]}}), encoding="utf-8")
     monkeypatch.setattr(config, "DISCOVERY_EXCLUDED_INGREDIENTS_PATH", str(path))
     rules = analytics.load_excluded_ingredients()
-    assert analytics.is_excluded_ingredient("ube", rules) and not analytics.is_excluded_ingredient("water", rules)
+    assert analytics.is_excluded_ingredient("kalamansi", rules) and not analytics.is_excluded_ingredient("water", rules)
 
 
 @pytest.mark.parametrize("brands,kept", [(1, False), (2, False), (3, True)])
 def test_rg67_hausse_portee_par_trop_peu_de_marques_ecartee(brands, kept):
-    recent = [{"code": "r%d" % i, "ingredients_tags": ["en:ube"] if i < 20 else ["en:oat"],
+    recent = [{"code": "r%d" % i, "ingredients_tags": ["en:kalamansi"] if i < 20 else ["en:oat"],
                "brands_tags": ["marque%d" % (i % brands)]} for i in range(50)]
-    recent.append({"code": "sans", "ingredients_tags": ["en:ube"]})          # sans marque : ne compte pas
+    recent.append({"code": "sans", "ingredients_tags": ["en:kalamansi"]})          # sans marque : ne compte pas
     base = [{"code": "b%d" % i, "ingredients_tags": ["en:oat"]} for i in range(50)]
     found = trending.ingredient_rises(recent, base, TODAY, "facts_food", "food_beverage")["items"]
-    assert [(i["term"], i["brands"]) for i in found] == ([("ube", 3)] if kept else [])
+    assert [(i["term"], i["brands"]) for i in found] == ([("kalamansi", 3)] if kept else [])
 
 
 # --- RG68 historique separe, RG69 calcul interrompu ----------------------------------------------------
 
 def test_rg68_calcul_historique_charge_et_score(session, discovery):
-    discovery["r"] = results(*strong("ube", "food_beverage"))
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"))
     first = discover(session)
     queued = session.get(models.Run, first.source_status["_trending"]["calcul_historique"])
     queued.status, queued.started_at = RunStatus.RUNNING, models.utcnow()
@@ -504,7 +504,7 @@ def test_rg61_buzz_ou_tendance():
 
 
 def test_rg61_decouverte_recente_au_maximum_emergente(session, discovery):
-    discovery["r"] = results(*strong("ube", "food_beverage"))
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"))
     run = discover(session)
     trend = session.get(Trend, run.source_status["_trending"]["promus"][0])
     rows = list(session.scalars(select(TrendScore).where(TrendScore.run_id == run.id, TrendScore.trend_id == trend.id)))
@@ -524,11 +524,11 @@ def test_rg61_decouverte_recente_au_maximum_emergente(session, discovery):
 def test_rg62_digest_sans_chiffre_invente(session, discovery):
     import newsletter
 
-    discovery["r"] = results(*strong("ube", "food_beverage"))
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"))
     discover(session)
     since = datetime.combine(TODAY - timedelta(days=7), datetime.min.time(), tzinfo=timezone.utc)
     found = newsletter._discoveries(session, since)
-    assert [d["label"].lower() for d in found] == ["ube"]
+    assert [d["label"].lower() for d in found] == ["kalamansi"]
     assert not any(isinstance(v, (int, float)) for d in found for v in d.values())
 
 
@@ -537,13 +537,13 @@ def test_rg63_decouvertes_avec_cle_api(session, session_factory, discovery, monk
 
     monkeypatch.setattr(config, "DONNEES_SIMULEES", False)
     monkeypatch.setattr(api, "_aujourdhui", lambda: TODAY)
-    discovery["r"] = results(*strong("ube", "food_beverage"), item("sudachi", "pinterest", rank=45, sector="food_beverage"))
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"), item("sudachi", "pinterest", rank=45, sector="food_beverage"))
     discover(session)
     with TestClient(create_app(session_factory)) as client:
         assert client.get("/api/v1/decouvertes").status_code == 401
         assert client.post("/api/v1/decouvertes", headers=H).status_code == 405
         data = client.get("/api/v1/decouvertes", headers=H).json()["data"]
-        assert [(d["terme"].lower(), d["statut"]) for d in data] == [("ube", "suivi"), ("sudachi", "candidat")]
+        assert [(d["terme"].lower(), d["statut"]) for d in data] == [("kalamansi", "suivi"), ("sudachi", "candidat")]
         assert data[0]["tendance_id"] and data[0]["nb_sources"] == 3 and data[1]["tendance_id"] is None
         assert data[1]["marques"] is None                                   # RG67 : source sans marque
         only = client.get("/api/v1/decouvertes?statut=suivi", headers=H).json()
@@ -584,7 +584,7 @@ def test_rg36_decouverte_compte_applicatif_dml_seulement(pg, monkeypatch):  # no
     try:
         with app_engine.connect() as c:
             c.execute(text("INSERT INTO trend_candidates (ngram, sector, recent_count, baseline_count, sources, status, "
-                           "grouping, created_at) VALUES ('ube', 'food_beverage', 1, 0, '[]', 'candidat', 'decouverte', now())"))
+                           "grouping, created_at) VALUES ('kalamansi', 'food_beverage', 1, 0, '[]', 'candidat', 'decouverte', now())"))
             c.execute(text("SELECT count(*) FROM trend_mentions")).scalar()
             c.rollback()
         for stmt in ("DROP TABLE trend_mentions", "ALTER TABLE trends ADD COLUMN x int",
