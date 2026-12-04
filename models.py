@@ -591,6 +591,8 @@ class DashboardOut(BaseModel):
     top_trends: list[TrendListItem]
     alerts: list[AlertOut]
     source_status: dict[str, Any]
+    # RG83 : vrai quand l'API sert le jeu de demonstration fige
+    jeu_demo: bool = False
 
 
 class PitchOut(BaseModel):
@@ -612,6 +614,8 @@ class HealthOut(BaseModel):
     worker_last_seen: Optional[datetime] = None
     last_success_run_age_hours: Optional[float] = None
     last_issue_at: Optional[datetime] = None
+    # RG83 : vrai quand l'API sert le jeu de demonstration fige
+    jeu_demo: bool = False
 
 
 

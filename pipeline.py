@@ -855,6 +855,7 @@ def step_trending(session, run, today):
         **journal, "termes_par_source": {r["source"]: len(r["items"]) for r in results},
         "indisponibles": {r["source"]: r["reason"] for r in results if r["state"] == "indisponible"},
         "partielles": {r["source"]: r["reason"] for r in results if r["state"] == "ok" and r["reason"]},
+        "hors_calendrier": {r["source"]: r["reason"] for r in results if r["state"] == "hors_calendrier"},
         "candidats": len(touched), "nouveaux": created, "rejetes_expires": expired, "promus": promoted,
         "retires_sans_signal": retired,
         "erreurs_historique": errors, "calcul_historique": history}
@@ -2364,6 +2365,8 @@ def run_report(session, run_id=None, top=20):
             fam = config.DISCOVERY_SOURCE_FAMILY.get(name, name)
             if name in down:
                 lines.append("  - " + name + " (" + fam + ") : indisponible, " + str(down[name]))
+            elif name in (tr.get("hors_calendrier") or {}):
+                lines.append("  - " + name + " (" + fam + ") : hors calendrier, " + str(tr["hors_calendrier"][name]))
             else:
                 lines.append("  - " + name + " (" + fam + ") : " + str(counts.get(name, 0)) + " termes"
                              + (", " + str(partial[name]) if partial.get(name) else ""))

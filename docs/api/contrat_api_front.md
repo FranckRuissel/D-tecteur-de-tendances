@@ -165,6 +165,8 @@ Ajouts sans changement des routes existantes.
 | GET | /api/exports/{etape}.csv | Export CSV, séparateur point-virgule. `etape` : `collecte`, `normalisation`, `candidats`, `scores` |
 | GET | /api/runs/{id}/rapport | Rapport du calcul en français simple (texte) : état des sources, termes extraits, candidats, refus, anomalies |
 
+Champ `jeu_demo` (booléen, RG83) ajouté à `GET /api/dashboard` et `GET /api/health` : `true` quand l'API sert le jeu de démonstration figé. Le front affiche alors « Données de démonstration ».
+
 Corps de `PATCH /api/candidates/{id}` :
 
 ```json

@@ -212,6 +212,9 @@ python run.py worker                     # worker et scheduler
 | `python run.py revoke-key --id` | RG36 : révoque une clé (401 ensuite) |
 | `python run.py purge [--dry-run]` | RG37, RG38, RG48 et RG51 : purge immédiate, ou simulation par table (`make purge-dry-run`) |
 | `python run.py doctor` | RG50 : base, worker, âge du dernier run, taille des données, Ollama (`make doctor`) |
+| `python run.py regles` | RG81 : vérifie et explique `data/regles.toml`, indique d'où vient chaque valeur (code, fichier, variable), écrit les changements dans `data/suivi/journal_regles.jsonl` (`make regles`) |
+| `python run.py rapport` | RG82 : rapport en français du dernier calcul. Il est aussi écrit après chaque calcul dans `data/suivi/rapports/` (`make rapport`) |
+| `python run.py export` | RG80 : export CSV des 4 étapes (`collecte`, `normalisation`, `candidats`, `scores`) dans `data/suivi/exports/<date>/`, aussi par `GET /api/exports/{etape}.csv` |
 
 ### Ingestion et données brutes (EDA)
 

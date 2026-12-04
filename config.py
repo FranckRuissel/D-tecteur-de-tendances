@@ -764,6 +764,9 @@ DONNEES_SIMULEES = os.environ.get("DONNEES_SIMULEES", "0") == "1"
 # Seuls comptent les clients que le front envoie (POST /api/clients/import, client_data_source = reel).
 # 1 : tests et laboratoire, qui s'appuient sur les clients du seed.
 CLIENTS_SIMULES_ACTIFS = os.environ.get("CLIENTS_SIMULES", "0") == "1"
+# RG83 : jeu de demonstration fige (docker-compose.demo.yml). Signale dans /api/dashboard et /api/health
+# pour que le front affiche "donnees de demonstration". Jamais actif en production.
+JEU_DEMO = os.environ.get("JEU_DEMO", "0") == "1"
 MAQUETTE_DIR = str(SEED_DIR / "maquette")
 # Jeton de test du mode maquette, a remplacer par le SSO (decision 8 du contrat). Un jeton "test-<nom>" donne l'utilisateur <nom>.
 MAQUETTE_TOKEN = os.environ.get("MAQUETTE_TOKEN", "maquette-test")

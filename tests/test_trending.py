@@ -909,3 +909,11 @@ def test_rg82_rapport_apres_chaque_calcul(session, discovery):
     assert "kalamansi" in text_out.lower() and "familles :" in text_out and "Anomalies" in text_out
     assert ";" not in text_out and "\u2014" not in text_out
     assert pipeline.run_report(session, 999999) == "Aucun calcul termine."
+
+
+def test_rg83_jeu_de_demonstration_signale(session_factory, monkeypatch):
+    with TestClient(create_app(session_factory)) as client:
+        assert client.get("/api/dashboard", headers=H).json()["jeu_demo"] is False
+        monkeypatch.setattr(config, "JEU_DEMO", True)
+        assert client.get("/api/dashboard", headers=H).json()["jeu_demo"] is True
+        assert client.get("/api/health", headers=H).json()["jeu_demo"] is True

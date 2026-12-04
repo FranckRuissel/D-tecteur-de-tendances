@@ -1310,7 +1310,7 @@ def create_app(session_factory=None):
             db_ok = False
         llm = {**agent.check_ollama(), "cache": agent.llm_cache.stats()}
         snap = pipeline.health_snapshot(session) if db_ok else {}
-        return HealthOut(status="ok" if db_ok else "degraded", database=db_ok, llm=llm,
+        return HealthOut(status="ok" if db_ok else "degraded", database=db_ok, llm=llm, jeu_demo=config.JEU_DEMO,
                          enabled_sources=config.ENABLED_SOURCES, scoring_version=config.SCORING_VERSION, **snap)
 
     @app.get("/api/dashboard", response_model=DashboardOut)
@@ -1338,6 +1338,7 @@ def create_app(session_factory=None):
                                       latest_score=TrendScoreOut.model_validate(s)) for s in top],
             alerts=alerts[:5],
             source_status=(last_run.source_status if last_run else {}),
+            jeu_demo=config.JEU_DEMO,
         )
 
     @app.get("/api/trends", response_model=list[TrendListItem], dependencies=auth)
