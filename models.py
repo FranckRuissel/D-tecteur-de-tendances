@@ -427,6 +427,11 @@ class TrendScoreOut(ORMModel):
 class TrendListItem(BaseModel):
     trend: TrendOut
     latest_score: Optional[TrendScoreOut] = None
+    # RG85 : champs ajoutes, facultatifs. origine : officielle ou decouverte. score_type : ets (score calcule par la
+    # chaine officielle, ETS puis durabilite) ou buzz (score de buzz de la decouverte, tant qu'aucun score ETS n'existe)
+    origine: Optional[str] = None
+    score_type: Optional[str] = None
+    score: Optional[float] = None
 
 
 class WeeklyPoint(BaseModel):
@@ -584,6 +589,9 @@ class DashboardKpis(BaseModel):
     last_run_id: Optional[int] = None
     last_run_status: Optional[RunStatus] = None
     last_run_finished_at: Optional[datetime] = None
+    # RG85 : champs ajoutes, facultatifs. trends_tracked = trends_official + trends_discovered
+    trends_official: Optional[int] = None
+    trends_discovered: Optional[int] = None
 
 
 class DashboardOut(BaseModel):

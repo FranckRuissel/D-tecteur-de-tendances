@@ -108,8 +108,10 @@ def _selected_trends(session, run):
     cands = {candidate_trend_id(c.id): c for c in session.scalars(select(TrendCandidate))}
     created = set(((run.source_status or {}).get("_discover") or {}).get("created_ids") or [])
     # RG64 : liste fixe ecartee quand elle est coupee. RG76 : un candidat retire n'est plus collecte
+    # RG85 : une decouverte n'est collectee que si elle est suivie (surveille, suivi, publie). Le radar RG43 ne change pas
     out = [t for t in session.scalars(q) if is_followed(t) and t.id not in created
-           and getattr(cands.get(t.id), "status", None) not in ("rejete", "retire")]
+           and getattr(cands.get(t.id), "status", None) not in ("rejete", "retire")
+           and (t.id not in cands or cands[t.id].grouping != "decouverte" or cands[t.id].status in TRACKED_STATUSES)]
     if ids:
         return out
     # RG76 : au plus DISCOVERY_MAX_TRACKED_PER_NIGHT tendances decouvertes, les plus recemment vues d'abord
@@ -550,7 +552,7 @@ def discovered_trends_in():
     return out
 
 
-def record_discovered(session, cand, trend_id, today):
+def record_discovered(session, cand, trend_id, today, status="suivi"):
     """
     RG74 : une tendance promue absente des 18 de data/seed/trends.json et du fichier est ajoutee au fichier,
     statut a_valider. Retourne True si une entree a ete ajoutee.
@@ -567,7 +569,10 @@ def record_discovered(session, cand, trend_id, today):
     entries.append({"id": trend_id, "nom": cand.display_term or cand.ngram, "secteur": cand.sector,
                     "origine": "decouverte", "date_decouverte": today.isoformat(), "sources": sources,
                     "familles": sorted({config.DISCOVERY_SOURCE_FAMILY.get(s, s) for s in sources}),
-                    "statut": "a_valider"})
+                    "statut": "a_valider",
+                    # RG85 : suivie sur son score de buzz (surveille) ou confirmee (suivi)
+                    "suivi_par": "score_buzz" if status == "surveille" else "confirmation",
+                    "score_buzz": cand.buzz_score})
     _save_discovered(entries)
     return True
 
@@ -698,6 +703,10 @@ def candidate_reason(cand, families):
                 + " semaines. Historique conserve.")
     if cand.status == "fusionne":
         return "Fusionne avec " + str(cand.group_label) + " en relecture."
+    if cand.status == "surveille":
+        return ("Suivie : score de buzz " + str(cand.buzz_score) + " au-dessus de " + str(config.DISCOVERY_TRACK_MIN)
+                + ", calculee comme les tendances officielles. Pas encore confirmee (il faut plus de "
+                + str(config.DISCOVERY_PROMOTE_MIN) + " et " + str(config.DISCOVERY_PROMOTE_MIN_FAMILIES) + " familles de sources).")
     if cand.status in ("suivi", "publie"):
         return ("Promu : signal de recherche ou de contenu (" + ", ".join(sorted(creators)) + ") confirme par "
                 + str(len(families)) + " familles de sources (" + ", ".join(sorted(families)) + ")"
@@ -746,7 +755,7 @@ def retire_silent(session, today):
     limit = today - timedelta(weeks=config.DISCOVERY_NO_SIGNAL_WEEKS)
     retired = []
     for cand in session.scalars(select(TrendCandidate).where(TrendCandidate.grouping == "decouverte",
-                                                             TrendCandidate.status.in_(["suivi", "publie"]))):
+                                                             TrendCandidate.status.in_(["surveille", "suivi", "publie"]))):
         tid = candidate_trend_id(cand.id)
         signal_week = session.scalar(select(func.max(WeeklySignal.week)).where(
             WeeklySignal.trend_id == tid, WeeklySignal.signal_volume > 0))
@@ -758,9 +767,10 @@ def retire_silent(session, today):
     return retired
 
 
-def _promote(session, cand, today):
-    """RG60 : le candidat devient une tendance suivie d'origine decouverte. La publication reste a un admin (RG44)."""
-    cand.status = "suivi"
+def _promote(session, cand, today, status="suivi"):
+    """RG60 : le candidat devient une tendance suivie d'origine decouverte. La publication reste a un admin (RG44).
+    RG85 : status="surveille" pour une decouverte suivie sur son seul score de buzz, avant confirmation."""
+    cand.status = status
     tid = _ensure_candidate_trend(session, cand) or candidate_trend_id(cand.id)
     session.flush()
     trend = session.get(Trend, tid)
@@ -770,8 +780,43 @@ def _promote(session, cand, today):
     if wiki:
         pages = [dict(zip(("project", "article"), ref.split("/", 1))) for ref in sorted(set(wiki))]
         trend.query_terms = {**trend.query_terms, "wikipedia_pageviews": pages}
-    record_discovered(session, cand, tid, today)      # RG74
+    if not record_discovered(session, cand, tid, today, status) and status == "suivi":      # RG74, RG85
+        entries = load_discovered()
+        for e in entries:
+            if e["id"] == tid and e.get("suivi_par") == "score_buzz":
+                e["suivi_par"] = "confirmation"           # une decouverte suivie vient d'etre confirmee
+                _save_discovered(entries)
+                break
     return tid
+
+
+TRACKED_STATUSES = ("surveille", "suivi", "publie")
+
+
+def _excluded_term(cand, stoplist, brands):
+    """RG85 : un terme des listes d'exclusion (mots entiers, marques) ou une requete de bruit n'est jamais suivi."""
+    terms = {analytics.normalize_term(cand.display_term or cand.ngram), analytics.normalize_term(cand.ngram)}
+    return any(t in stoplist or analytics.is_noise_query(t) or analytics.contains_any(t, brands) for t in terms)
+
+
+def track_discoveries(session, cands, today):
+    """
+    RG85 : une decouverte dont le score de buzz depasse DISCOVERY_TRACK_MIN entre dans les tendances suivies
+    (statut surveille, tendance cand_<id>, entree dans tendances_decouvertes.json), avec les memes calculs que
+    les officielles. Au plus DISCOVERY_TRACK_NEW_PER_NIGHT nouvelles par jour et RADAR_MAX_TRACKED en tout.
+    Score de DISCOVERY_TRACK_MIN ou moins : rien ne change, le candidat reste au radar.
+    """
+    stoplist, brands = analytics.load_stoplist(), analytics.load_brands()
+    total = session.scalar(select(func.count()).select_from(TrendCandidate).where(
+        TrendCandidate.grouping == "decouverte", TrendCandidate.status.in_(TRACKED_STATUSES))) or 0
+    today_new = sum(1 for e in load_discovered() if e.get("suivi_par") == "score_buzz"
+                    and e.get("date_decouverte") == today.isoformat())
+    room = max(0, min(config.DISCOVERY_TRACK_NEW_PER_NIGHT - today_new, config.RADAR_MAX_TRACKED - total))
+    eligible = sorted((c for c in cands if c.grouping == "decouverte" and c.status == "candidat"
+                       and c.sector != config.RADAR_UNCLASSIFIED and c.buzz_score is not None
+                       and c.buzz_score > config.DISCOVERY_TRACK_MIN and not _excluded_term(c, stoplist, brands)),
+                      key=lambda c: (-c.buzz_score, c.id))
+    return [_promote(session, c, today, status="surveille") for c in eligible[:room]]
 
 
 def _backfill(session, run, today, trend_ids, sources):
@@ -836,15 +881,20 @@ def step_trending(session, run, today):
             cand.status = "rejete"
             expired += 1
     previous = ((run.source_status or {}).get("_trending") or {}).get("promus") or []
-    eligible = sorted((c for c in touched if c.grouping == "decouverte" and c.status == "candidat"
+    eligible = sorted((c for c in touched if c.grouping == "decouverte" and c.status in ("candidat", "surveille")
                        and c.sector != config.RADAR_UNCLASSIFIED and c.buzz_score is not None
                        and c.buzz_score > config.DISCOVERY_PROMOTE_MIN and _promotable(c)),     # RG65
                       key=lambda c: (-c.buzz_score, c.id))
     room = max(0, config.DISCOVERY_MAX_NEW_PER_RUN - len(previous))
     promoted = previous + [_promote(session, c, today) for c in eligible[:room]]
+    # RG85 : toute decouverte dont le score de buzz est encore valable (vue dans la fenetre des mentions) est examinee
+    recent = today - timedelta(days=config.DISCOVERY_WINDOW_DAYS)
+    pool = {c.id: c for c in touched}
+    pool.update({c.id: c for c in by_ngram.values() if c.last_observed and c.last_observed >= recent})
+    tracked = track_discoveries(session, list(pool.values()), today)      # RG85
     retired = retire_silent(session, today)      # RG76
     session.commit()
-    new_ids = [t for t in promoted if t not in previous]
+    new_ids = [t for t in promoted if t not in previous] + [t for t in tracked if t not in promoted]
     # RG68 : Wikipedia (rapide) est charge tout de suite, Google Trends (429 frequents) par un calcul separe
     # errors = _backfill(session, run, today, new_ids) if new_ids else []
     errors = _backfill(session, run, today, new_ids, ("wikipedia_pageviews",)) if new_ids else []
@@ -857,6 +907,7 @@ def step_trending(session, run, today):
         "partielles": {r["source"]: r["reason"] for r in results if r["state"] == "ok" and r["reason"]},
         "hors_calendrier": {r["source"]: r["reason"] for r in results if r["state"] == "hors_calendrier"},
         "candidats": len(touched), "nouveaux": created, "rejetes_expires": expired, "promus": promoted,
+        "suivis_score_buzz": tracked,
         "retires_sans_signal": retired,
         "erreurs_historique": errors, "calcul_historique": history}
     run.source_status = status
@@ -2008,7 +2059,8 @@ def execute_run(session, run):
         _executing = True
         for name, fn in STEPS:
             # RG62 : run quotidien ou "discover", les seuls termes promus sont scores sans attendre le dimanche
-            promoted = ((run.source_status or {}).get("_trending") or {}).get("promus")
+            trending_log = (run.source_status or {}).get("_trending") or {}
+            promoted = (trending_log.get("promus") or []) + (trending_log.get("suivis_score_buzz") or [])     # RG85
             if (name in skip and name in config.DISCOVERY_SCORING_STEPS and promoted
                     and (run.params or {}).get("kind") in ("daily", "discover")):
                 t0 = time.monotonic()

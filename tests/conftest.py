@@ -61,6 +61,8 @@ def offline_settings(monkeypatch, tmp_path):
     # RG73, RG74, RG75 : fichiers ecrits par la decouverte, jamais dans le depot pendant les tests
     monkeypatch.setattr(config, "DISCOVERY_NGRAM_DIR", str(tmp_path / "ngrammes"))
     monkeypatch.setattr(config, "DISCOVERED_TRENDS_PATH", str(tmp_path / "suivi" / "tendances_decouvertes.json"))
+    # RG85 : suivi par score de buzz coupe par defaut, les tests RG85 le reactivent (seuil 30)
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 1000.0)
     # RG79 a RG82 : journaux, photo des regles et rapports dans le dossier du test
     for name, file in (("REVIEW_JOURNAL_PATH", "journal_relecture.jsonl"), ("RULES_JOURNAL_PATH", "journal_regles.jsonl"),
                        ("RULES_SNAPSHOT_PATH", "regles_appliquees.json"), ("REPORTS_DIR", "rapports")):

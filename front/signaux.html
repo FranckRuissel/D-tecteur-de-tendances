@@ -559,6 +559,22 @@ async function api(path, body) {
   if (!res.ok) throw fail(`${path} : ${(await res.text()).slice(0, 200)}`);
   return res.json();
 }
+// Une seule definition de "a surveiller" : tendance classee Signal faible (score de 40 a 59), meme libelle partout
+const SURV_BULLE = "À surveiller = tendances classées « Signal faible » (score de 40 à 59) : quelque chose se passe, trop tôt pour conclure. Les couples client × tendance en veille sont comptés à part (pistes en veille).";
+const surveiller = () => state.trends.filter(i => i.latest_score?.classification === "Weak Signal").length;
+const SURV_LIB = `<span title="${SURV_BULLE}" style="cursor:help;border-bottom:1px dotted">à surveiller ⓘ</span>`;
+// RG85 : total des tendances suivies, officielles et decouvertes
+const totalSuivies = (k) => k.trends_official == null ? "ingrédients et notes surveillés"
+  : `${k.trends_official} officielles + ${k.trends_discovered} découvertes = ${k.trends_tracked}`;
+// RG85 : origine et score avec son type (ETS ou buzz), champs facultatifs de /api/trends
+const badgeOrigine = (i) => i.origine === "decouverte" ? '<span class="sim" style="background:#e0f2fe;color:#0369a1">découverte</span>'
+  : i.origine === "officielle" ? '<span class="sim" style="background:#ecfdf5;color:#047857">officielle</span>' : "";
+const scoreTyped = (i) => {
+  const v = i.score ?? i.latest_score?.durability;
+  if (v == null) return '<span class="na">n.d.</span>';
+  return `${Math.round(v)}<small>/100 ${i.score_type === "buzz" ? "buzz" : "ETS"}</small>`;
+};
+
 // Trois etats par ecran : chargement, vide (message lisible) et erreur (avec le code HTTP)
 const LOADING = '<div class="loading">Chargement…</div>';
 const errBox = (e) => `<div class="error">${esc(e.message || e)}</div>`;
@@ -586,10 +602,11 @@ async function loadDashboard() {
     renderRun();
     const card = (v, l, s) => `<div class="kpi"><div class="v">${v ?? '<span class="na">n.d.</span>'}</div><div class="l">${l}</div><div class="s">${s}</div></div>`;
     $("#kpis").innerHTML =
-      card(k.trends_tracked, "tendances suivies", "ingrédients et notes surveillés") +
+      card(k.trends_tracked, "tendances suivies", totalSuivies(k)) +
       card(k.trends_validated_or_better, "tendances confirmées", "score de 75 ou plus") +
       card(k.active_alerts, "alertes", "opportunités à traiter") +
-      card(k.watchlist, "à surveiller", "pas encore mûres, à suivre") +
+      card(`<span id="kpi-surv">${state.trends.length ? surveiller() : "…"}</span>`, SURV_LIB, "signal faible, score de 40 à 59") +
+      card(k.watchlist, "pistes client en veille", "couples client × tendance pas encore mûrs") +
       card(k.mean_durability == null ? null : Math.round(k.mean_durability) + "<small style='font-size:14px;color:var(--muted)'>/100</small>", "score moyen", "toutes tendances confondues");
   } catch (e) { $("#kpis").innerHTML = errBox(e); }
 }
@@ -604,15 +621,17 @@ async function loadTrends() {
     state.trends = await api("/api/trends" + (p.toString() ? "?" + p : ""));
     for (const { trend: t } of state.trends) LABELS[t.id] = t;
     renderTrends();
+    if ($("#kpi-surv")) $("#kpi-surv").textContent = surveiller();
   } catch (e) { showError(e); $("#trends").innerHTML = errBox(e); }
 }
 
 function renderTrends() {
   if (!state.trends.length) { $("#trends").innerHTML = '<div class="empty">Aucune tendance pour ce filtre.</div>'; return; }
-  $("#trends").innerHTML = state.trends.map(({ trend: t, latest_score: s }) => {
-    const d = s?.durability, v = verdict(s?.classification);
+  $("#trends").innerHTML = state.trends.map((i) => {
+    const { trend: t, latest_score: s } = i;
+    const d = i.score ?? s?.durability, v = verdict(s?.classification);
     return `<div class="trend ${state.selected === t.id ? "active" : ""}" data-id="${esc(t.id)}">
-      <div class="top"><span class="name">${esc(t.label)}</span><span class="score">${score(d)}<small>/100</small></span></div>
+      <div class="top"><span class="name">${esc(t.label)} ${badgeOrigine(i)}</span><span class="score">${scoreTyped(i)}</span></div>
       <div class="sub">${esc(SECTORS[t.sector] || t.sector)} · <span style="color:${v.color};font-weight:600">${esc(v.fr)}</span></div>
       <div class="bar"><i style="width:${d == null ? 0 : Math.max(2, Math.min(100, d))}%;background:${v.color}"></i></div>
     </div>`;
@@ -1117,10 +1136,11 @@ async function loadKpis() {
   try {
     const d = state.dash || await api("/api/dashboard"), k = d.kpis;
     $("#kpi-global").innerHTML =
-      kcard(k.trends_tracked, "tendances suivies", "ingrédients et notes") +
+      kcard(k.trends_tracked, "tendances suivies", totalSuivies(k)) +
       kcard(k.trends_validated_or_better, "tendances confirmées", "score de 75 ou plus") +
       kcard(k.active_alerts, "alertes actives", "à traiter maintenant") +
-      kcard(k.watchlist, "à surveiller", "pas encore mûres") +
+      kcard(surveiller(), SURV_LIB, "signal faible, score de 40 à 59") +
+      kcard(k.watchlist, "pistes client en veille", "couples client × tendance pas encore mûrs") +
       kcard(num(k.mean_durability), "score moyen", "sur 100") +
       kcard(k.last_run_id, "dernier calcul", "numéro du run") +
       kcard(k.last_run_status, "état du calcul", "succès, échec ou en cours") +
@@ -1315,14 +1335,17 @@ function surVue(v) {
 
 function renderOverview() {
   const liste = state.trends.filter(i => i.latest_score?.durability != null);
-  if (!liste.length) { $("#ov-classes").innerHTML = '<div class="empty">Aucun score pour l\'instant.</div>'; $("#ov-top").innerHTML = ""; return; }
+  const buzzOnly = state.trends.filter(i => i.score_type === "buzz");      // RG85 : decouvertes sans score ETS
+  if (!liste.length && !buzzOnly.length) { $("#ov-classes").innerHTML = '<div class="empty">Aucun score pour l\'instant.</div>'; $("#ov-top").innerHTML = ""; return; }
   const ordre = Object.keys(VERDICTS), compte = Object.fromEntries(ordre.map(k => [k, 0]));
   liste.forEach(i => { if (compte[i.latest_score.classification] != null) compte[i.latest_score.classification]++; });
   const max = Math.max(1, ...Object.values(compte));
   $("#ov-classes").innerHTML = ordre.map(k => `<div class="barrow"><span>${esc(VERDICTS[k].fr)}</span>
-    <div class="bar"><i style="width:${compte[k] / max * 100}%;background:${VERDICTS[k].color}"></i></div><b>${compte[k]}</b></div>`).join("");
+    <div class="bar"><i style="width:${compte[k] / max * 100}%;background:${VERDICTS[k].color}"></i></div><b>${compte[k]}</b></div>`).join("") +
+    (buzzOnly.length ? `<div class="barrow" title="Découvertes suivies sur leur score de buzz, en attente d'un score ETS"><span>Découvertes (score de buzz)</span>
+    <div class="bar"><i style="width:${Math.min(100, buzzOnly.length / max * 100)}%;background:#0369a1"></i></div><b>${buzzOnly.length}</b></div>` : "");
   const top = [...liste].sort((a, b) => b.latest_score.durability - a.latest_score.durability).slice(0, 5);
-  $("#ov-top").innerHTML = top.map(i => `<div class="toprow" data-id="${esc(i.trend.id)}"><div><span class="n">${esc(i.trend.label)}</span>
+  $("#ov-top").innerHTML = top.map(i => `<div class="toprow" data-id="${esc(i.trend.id)}"><div><span class="n">${esc(i.trend.label)}</span> ${badgeOrigine(i)}
     <small>${esc(SECTORS[i.trend.sector] || i.trend.sector)}</small></div><div>${pill(i.latest_score.classification)} <b style="margin-left:6px">${Math.round(i.latest_score.durability)}</b></div></div>`).join("");
   document.querySelectorAll("#ov-top [data-id]").forEach(r => r.onclick = () => { ouvrir("trends"); selectTrend(r.dataset.id); });
 }
@@ -1603,6 +1626,10 @@ async function loadMonitoring() {
   const st = r?.source_status || {};
   const noms = [...new Set([...(h.enabled_sources || []), ...Object.keys(st).filter(n => !n.startsWith("_"))])];
   $("#mon-src-note").textContent = r ? `État relevé au calcul n° ${r.id}${r.id !== k.last_run_id ? " (dernier calcul avec collecte)" : ""}.` : "Aucune collecte récente trouvée.";
+  if (d.jeu_demo) {      // RG83 : jeu fige, aucune collecte en direct
+    $("#mon-src-note").textContent = "Jeu de démonstration figé.";
+    $("#mon-sources").innerHTML = '<div class="empty"><b>Jeu figé, collecte désactivée.</b> Les données affichées sont arrêtées à la date du jeu.</div>';
+  } else
   $("#mon-sources").innerHTML = `<table><tr><th>Source</th><th>État</th><th class="num">Réussies</th><th class="num">Erreurs</th><th class="num">Indisponibles</th></tr>${noms.map(n => {
     const v = st[n] || {};
     let [txt, cls] = SRC_ETAT[v.state] || ["Non collectée", ""];

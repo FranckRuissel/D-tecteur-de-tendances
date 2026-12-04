@@ -917,3 +917,230 @@ def test_rg83_jeu_de_demonstration_signale(session_factory, monkeypatch):
         monkeypatch.setattr(config, "JEU_DEMO", True)
         assert client.get("/api/dashboard", headers=H).json()["jeu_demo"] is True
         assert client.get("/api/health", headers=H).json()["jeu_demo"] is True
+
+
+# --- RG85 : decouvertes suivies sur leur score de buzz ---------------------------------------------
+
+# Champs des modeles de reponse avant RG85, figes : aucun ne doit disparaitre, changer de nom ou de type
+CHAMPS_FIGES = {
+ "TrendOut": {
+  "id": "<class 'str'>",
+  "label": "<class 'str'>",
+  "sector": "<enum 'Sector'>",
+  "category": "<class 'str'>",
+  "query_terms": "dict[str, Any]",
+  "profile": "dict[str, Any]",
+  "first_seen_date": "Optional[datetime.date]",
+  "first_seen_market": "Optional[str]",
+  "origine": "Optional[str]",
+  "detectee_le": "Optional[datetime.date]",
+  "nature": "Optional[str]"
+ },
+ "TrendScoreOut": {
+  "id": "<class 'int'>",
+  "run_id": "<class 'int'>",
+  "trend_id": "<class 'str'>",
+  "market": "Optional[str]",
+  "as_of_week": "<class 'datetime.date'>",
+  "durability": "Optional[float]",
+  "confidence": "Optional[float]",
+  "classification": "Optional[str]",
+  "criteria": "dict[str, Any]",
+  "missing_criteria": "list[str]",
+  "observation_ids": "list[int]",
+  "scoring_version": "<class 'str'>",
+  "score_low": "Optional[float]",
+  "score_high": "Optional[float]",
+  "class_uncertain": "Optional[bool]",
+  "flags": "Optional[list[str]]"
+ },
+ "TrendListItem": {
+  "trend": "<class 'models.TrendOut'>",
+  "latest_score": "Optional[models.TrendScoreOut]"
+ },
+ "DashboardKpis": {
+  "trends_tracked": "<class 'int'>",
+  "trends_validated_or_better": "<class 'int'>",
+  "active_alerts": "<class 'int'>",
+  "watchlist": "<class 'int'>",
+  "mean_durability": "Optional[float]",
+  "last_run_id": "Optional[int]",
+  "last_run_status": "Optional[models.RunStatus]",
+  "last_run_finished_at": "Optional[datetime.datetime]"
+ },
+ "DashboardOut": {
+  "kpis": "<class 'models.DashboardKpis'>",
+  "top_trends": "list[models.TrendListItem]",
+  "alerts": "list[models.AlertOut]",
+  "source_status": "dict[str, Any]",
+  "jeu_demo": "<class 'bool'>"
+ },
+ "TrendCandidateOut": {
+  "id": "<class 'int'>",
+  "ngram": "<class 'str'>",
+  "display_term": "Optional[str]",
+  "sector": "Optional[str]",
+  "group_label": "Optional[str]",
+  "recent_count": "<class 'int'>",
+  "baseline_count": "<class 'int'>",
+  "rise_ratio": "Optional[float]",
+  "sources": "list[str]",
+  "status": "<class 'str'>",
+  "grouping": "<class 'str'>",
+  "created_at": "<class 'datetime.datetime'>",
+  "first_observed": "Optional[datetime.date]",
+  "last_observed": "Optional[datetime.date]",
+  "buzz_score": "Optional[float]",
+  "n_sources": "Optional[int]",
+  "familles": "list[str]",
+  "signaux": "list[dict[str, Any]]",
+  "raison": "Optional[str]",
+  "decisions": "list[dict[str, Any]]"
+ },
+ "Decouverte": {
+  "id": "<class 'str'>",
+  "terme": "<class 'str'>",
+  "secteur": "Optional[str]",
+  "statut": "<class 'str'>",
+  "nature": "Optional[str]",
+  "score_buzz": "Optional[float]",
+  "nb_sources": "Optional[int]",
+  "marques": "Optional[int]",
+  "sources": "list[str]",
+  "premiere_observation": "Optional[datetime.date]",
+  "derniere_observation": "Optional[datetime.date]",
+  "tendance_id": "Optional[str]",
+  "familles": "list[str]",
+  "signaux": "list[dict[str, Any]]",
+  "raison": "Optional[str]",
+  "decisions": "list[dict[str, Any]]"
+ },
+ "HealthOut": {
+  "status": "<class 'str'>",
+  "database": "<class 'bool'>",
+  "llm": "dict[str, Any]",
+  "enabled_sources": "list[str]",
+  "scoring_version": "<class 'str'>",
+  "worker_last_seen": "Optional[datetime.datetime]",
+  "last_success_run_age_hours": "Optional[float]",
+  "last_issue_at": "Optional[datetime.datetime]",
+  "jeu_demo": "<class 'bool'>"
+ },
+ "AlertOut": {
+  "id": "<class 'int'>",
+  "match_id": "<class 'int'>",
+  "run_id": "<class 'int'>",
+  "trend_id": "<class 'str'>",
+  "client_id": "<class 'str'>",
+  "market": "Optional[str]",
+  "status": "<enum 'AlertStatus'>",
+  "conditions": "dict[str, Any]",
+  "created_at": "<class 'datetime.datetime'>"
+ },
+ "CandidatePatch": {
+  "action": "<class 'str'>",
+  "sector": "Optional[models.Sector]",
+  "nouveau_nom": "Optional[str]",
+  "fusion_avec": "Optional[int]",
+  "note": "Optional[str]",
+  "motif": "Optional[str]"
+ }
+}
+
+
+def test_rg85_aucun_champ_existant_ne_change():
+    for name, fields in CHAMPS_FIGES.items():
+        now = {k: str(f.annotation).replace("typing.", "") for k, f in getattr(models, name).model_fields.items()}
+        for field, annotation in fields.items():
+            assert field in now, name + "." + field + " a disparu"
+            assert now[field] == annotation, name + "." + field + " a change de type"
+    added = set(models.TrendListItem.model_fields) - set(CHAMPS_FIGES["TrendListItem"])
+    assert added == {"origine", "score_type", "score"}
+    assert all(not models.TrendListItem.model_fields[f].is_required() for f in added)
+
+
+def test_rg85_suivi_par_score_de_buzz_sans_toucher_au_radar(session, session_factory, discovery, monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    # kalamansi : une seule famille (video), score de buzz eleve, donc suivie mais pas confirmee
+    # sudachi : score de buzz de 30 ou moins, reste au radar comme aujourd'hui
+    discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"),
+                             item("sudachi", "pinterest", rank=45, sector="food_beverage"))
+    run = discover(session)
+    kal, sud = candidate(session, "kalamansi"), candidate(session, "sudachi")
+    assert kal.buzz_score > 30 and kal.status == "surveille"
+    assert sud.buzz_score <= 30 and sud.status == "candidat"
+    tid = pipeline.candidate_trend_id(kal.id)
+    assert run.source_status["_trending"]["suivis_score_buzz"] == [tid] and run.source_status["_trending"]["promus"] == []
+    trend = session.get(Trend, tid)
+    assert trend.origine == "decouverte"
+    entry = next(e for e in pipeline.load_discovered() if e["id"] == tid)
+    assert entry["suivi_par"] == "score_buzz" and entry["score_buzz"] == kal.buzz_score and entry["statut"] == "a_valider"
+    with TestClient(create_app(session_factory)) as client:
+        items = client.get("/api/trends", headers=H).json()
+        by_id = {i["trend"]["id"]: i for i in items}
+        assert by_id[tid]["origine"] == "decouverte" and by_id[tid]["score_type"] == "buzz"
+        # calculee comme les officielles dans le meme calcul, sans durabilite encore : le score de buzz reste affiche
+        assert by_id[tid]["latest_score"] is not None and by_id[tid]["latest_score"]["durability"] is None
+        assert by_id[tid]["score"] == kal.buzz_score
+        assert pipeline.candidate_trend_id(sud.id) not in by_id
+        assert all(i["origine"] == "officielle" for k, i in by_id.items() if k != tid)
+        k = client.get("/api/dashboard", headers=H).json()["kpis"]
+        assert k["trends_discovered"] == 1 and k["trends_official"] + 1 == k["trends_tracked"]
+        cands = {c["ngram"]: c for c in client.get("/api/candidates", headers=H).json()}
+        assert cands["sudachi"]["status"] == "candidat" and cands["kalamansi"]["status"] == "surveille"
+        assert cands["kalamansi"]["raison"].startswith("Suivie")
+
+
+def test_rg85_un_score_ets_remplace_le_score_de_buzz(session, session_factory, discovery, monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"))
+    run = discover(session)
+    tid = pipeline.candidate_trend_id(candidate(session, "kalamansi").id)
+    session.add(TrendScore(run_id=run.id, trend_id=tid, market=None, as_of_week=TODAY, durability=47.5,
+                           classification="Weak Signal", scoring_version=pipeline.primary_version()))
+    session.commit()
+    with TestClient(create_app(session_factory)) as client:
+        item_ = next(i for i in client.get("/api/trends", headers=H).json() if i["trend"]["id"] == tid)
+    assert item_["score_type"] == "ets" and item_["score"] == 47.5
+
+
+def test_rg85_limites_par_nuit_total_et_exclusions(session, discovery, monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_NEW_PER_NIGHT", 2)
+    monkeypatch.setattr(config, "RADAR_MAX_TRACKED", 3)
+    Path(config.RADAR_STOPLIST_PATH).write_text("routine\n", encoding="utf-8")
+    words = ["kalamansi", "sudachi", "calamondin", "routine"]
+    discovery["r"] = results(*[item(w, "youtube", ratio=6.0, sector="food_beverage") for w in words])
+    discover(session)
+    tracked = [w for w in words if candidate(session, w) and candidate(session, w).status == "surveille"]
+    assert len(tracked) == 2 and "routine" not in tracked            # 2 par nuit, mot exclu jamais suivi
+    discover(session)                                                # meme nuit : plus de place
+    assert sum(1 for w in words if candidate(session, w) and candidate(session, w).status == "surveille") == 2
+    discover(session, TODAY + timedelta(days=1))                     # nuit suivante : total plafonne a 3
+    assert sum(1 for w in words if candidate(session, w) and candidate(session, w).status == "surveille") == 3
+
+
+def test_rg85_la_confirmation_reste_score_60_et_deux_familles(session, discovery, monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"))
+    discover(session)
+    assert candidate(session, "kalamansi").status == "surveille"
+    discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"),
+                             item("kalamansi", "press", ratio=6.0, sector="food_beverage"))
+    discover(session)
+    cand = candidate(session, "kalamansi")
+    assert cand.status == "suivi" and cand.buzz_score > config.DISCOVERY_PROMOTE_MIN
+    entry = next(e for e in pipeline.load_discovered() if e["id"] == pipeline.candidate_trend_id(cand.id))
+    assert entry["suivi_par"] == "confirmation"
+
+
+def test_rg85_une_decouverte_deja_scoree_est_suivie_sans_nouvelle_mention(session, discovery, monkeypatch):
+    discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"))
+    discover(session)                                                # seuil coupe : reste candidat
+    assert candidate(session, "kalamansi").status == "candidat"
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    discovery["r"] = results(unavailable=("youtube",))               # quota : aucune mention ce jour-la
+    discover(session, TODAY + timedelta(days=1))
+    assert candidate(session, "kalamansi").status == "surveille"
+    discover(session, TODAY + timedelta(days=config.DISCOVERY_WINDOW_DAYS + 2))      # score trop ancien : rien de plus
+    assert candidate(session, "kalamansi").status == "surveille"

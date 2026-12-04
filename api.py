@@ -1267,6 +1267,20 @@ def create_app(session_factory=None):
             .group_by(TrendScore.trend_id)
         return {s.trend_id: s for s in session.scalars(select(TrendScore).where(TrendScore.id.in_(sub)))}
 
+    def list_item(t, s, buzz):
+        """RG85 : element de liste avec origine, score et type de score. Un score ETS remplace le score de buzz."""
+        durability = s.durability if s is not None else None
+        decouverte = t.origine == "decouverte"
+        score, kind = (durability, "ets") if durability is not None else ((buzz.get(t.id), "buzz") if decouverte else (None, None))
+        return TrendListItem(trend=TrendOut.model_validate(t), latest_score=TrendScoreOut.model_validate(s) if s else None,
+                             origine="decouverte" if decouverte else "officielle",
+                             score=score, score_type=kind if score is not None else None)
+
+    def buzz_scores(session):
+        """RG85 : {cand_<id>: score de buzz} des decouvertes."""
+        return {pipeline.candidate_trend_id(c.id): c.buzz_score for c in session.scalars(
+            select(TrendCandidate).where(TrendCandidate.grouping == "decouverte"))}
+
     def hidden_candidates(session):
         """RG44 : un candidat au statut candidat ou rejete n'est pas encore une tendance a montrer."""
         # RG76 : un candidat retire du suivi (aucun signal) n'est plus montre, son historique reste en base
@@ -1323,6 +1337,8 @@ def create_app(session_factory=None):
         alerts = [a for a in run_alerts(session) if principal.sees(a.client_id)]   # RG36
         last_run = session.scalar(select(Run).order_by(Run.id.desc()).limit(1))
         top = sorted(scores.values(), key=lambda s: (s.durability is not None, s.durability or 0), reverse=True)[:5]
+        buzz = buzz_scores(session)
+        discovered = sum(1 for t in trends.values() if t.origine == "decouverte")      # RG85
         return DashboardOut(
             kpis=DashboardKpis(
                 trends_tracked=len(trends),
@@ -1333,9 +1349,10 @@ def create_app(session_factory=None):
                 last_run_id=last_run.id if last_run else None,
                 last_run_status=last_run.status if last_run else None,
                 last_run_finished_at=last_run.finished_at if last_run else None,
+                trends_official=len(trends) - discovered,
+                trends_discovered=discovered,
             ),
-            top_trends=[TrendListItem(trend=TrendOut.model_validate(trends[s.trend_id]),
-                                      latest_score=TrendScoreOut.model_validate(s)) for s in top],
+            top_trends=[list_item(trends[s.trend_id], s, buzz) for s in top],
             alerts=alerts[:5],
             source_status=(last_run.source_status if last_run else {}),
             jeu_demo=config.JEU_DEMO,
@@ -1350,6 +1367,7 @@ def create_app(session_factory=None):
             q = q.where(Trend.sector == sector)
         items = []
         hidden = hidden_candidates(session)
+        buzz = buzz_scores(session)
         for t in session.scalars(q):
             if t.id in hidden or not pipeline.is_followed(t):      # RG64
                 continue
@@ -1358,8 +1376,7 @@ def create_app(session_factory=None):
                 continue
             if market and s is None:
                 continue
-            items.append(TrendListItem(trend=TrendOut.model_validate(t),
-                                       latest_score=TrendScoreOut.model_validate(s) if s else None))
+            items.append(list_item(t, s, buzz))
         return sorted(items, key=lambda i: (i.latest_score is not None and i.latest_score.durability is not None,
                                             i.latest_score.durability if i.latest_score and i.latest_score.durability else 0),
                       reverse=True)

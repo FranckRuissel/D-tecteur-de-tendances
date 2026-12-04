@@ -165,6 +165,13 @@ Ajouts sans changement des routes existantes.
 | GET | /api/exports/{etape}.csv | Export CSV, séparateur point-virgule. `etape` : `collecte`, `normalisation`, `candidats`, `scores` |
 | GET | /api/runs/{id}/rapport | Rapport du calcul en français simple (texte) : état des sources, termes extraits, candidats, refus, anomalies |
 
+Découvertes suivies (RG85), champs facultatifs ajoutés sans rien changer aux champs existants :
+
+- Chaque élément de `GET /api/trends` et de `top_trends` dans `GET /api/dashboard` porte `origine` (`officielle` ou `decouverte`), `score` (0 à 100, `null` si inconnu) et `score_type` (`ets` : score calculé par la chaîne officielle, ETS puis durabilité, ou `buzz` : score de buzz de la découverte tant qu'aucun score ETS n'existe). Le champ existant `trend.origine` garde ses valeurs (`surveillance`, `decouverte`).
+- `kpis` de `GET /api/dashboard` porte `trends_official` et `trends_discovered`, avec `trends_tracked = trends_official + trends_discovered`.
+- Une découverte dont le score de buzz dépasse 30 passe au statut `surveille` dans `GET /api/candidates` et entre dans les tendances suivies, au plus 10 nouvelles par nuit et 40 en tout. À 30 ou moins, elle reste au statut `candidat`, comme avant. La confirmation (`suivi`) exige toujours plus de 60 et 2 familles de sources.
+- « À surveiller » désigne les tendances classées `Weak Signal` (score de 40 à 59). `kpis.watchlist` compte les couples client et tendance en veille, affichés « pistes client en veille ».
+
 Champ `jeu_demo` (booléen, RG83) ajouté à `GET /api/dashboard` et `GET /api/health` : `true` quand l'API sert le jeu de démonstration figé. Le front affiche alors « Données de démonstration ».
 
 Corps de `PATCH /api/candidates/{id}` :

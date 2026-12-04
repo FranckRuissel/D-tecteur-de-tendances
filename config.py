@@ -1018,6 +1018,13 @@ DISCOVERY_GDELT_QUERIES = {
 DISCOVERY_GDELT_MAX_RECORDS = 250
 # RG76 limite de tendances decouvertes suivies par collecte nocturne, les plus recemment confirmees d'abord (A VALIDER)
 DISCOVERY_MAX_TRACKED_PER_NIGHT = int(os.getenv("DISCOVERY_MAX_TRACKED_PER_NIGHT", "12"))
+# RG85 : une decouverte dont le score de buzz depasse ce seuil entre dans les tendances suivies (statut surveille),
+# calculee comme les officielles. La confirmation (DISCOVERY_PROMOTE_MIN et 2 familles) ne change pas (A VALIDER)
+DISCOVERY_TRACK_MIN = float(os.getenv("DISCOVERY_TRACK_MIN", "30"))
+# RG85 : nouvelles decouvertes suivies au plus par nuit (A VALIDER)
+DISCOVERY_TRACK_NEW_PER_NIGHT = int(os.getenv("DISCOVERY_TRACK_NEW_PER_NIGHT", "10"))
+# RG85 : decouvertes suivies au plus en tout, statuts surveille, suivi et publie (A VALIDER)
+RADAR_MAX_TRACKED = int(os.getenv("RADAR_MAX_TRACKED", "40"))
 # RG76 une tendance decouverte sans aucun signal depuis ce nombre de semaines sort du suivi, historique garde (A VALIDER)
 DISCOVERY_NO_SIGNAL_WEEKS = int(os.getenv("DISCOVERY_NO_SIGNAL_WEEKS", "6"))
 # RG79 journal des decisions de relecture et journal des changements de regles (une ligne JSON par evenement)
@@ -1064,6 +1071,9 @@ RULES_MAP = {
     ("promotion", "score_buzz_min"): ("DISCOVERY_PROMOTE_MIN", "DISCOVERY_PROMOTE_MIN", float, "score de buzz minimum"),
     ("promotion", "nouveaux_max_par_calcul"): ("DISCOVERY_MAX_NEW_PER_RUN", "DISCOVERY_MAX_NEW_PER_RUN", int, "promotions par calcul"),
     ("suivi", "liste_de_suivi_active"): ("WATCHLIST_ENABLED", "WATCHLIST_ENABLED", bool, "liste de suivi des 8 tendances"),
+    ("suivi", "score_buzz_suivi"): ("DISCOVERY_TRACK_MIN", "DISCOVERY_TRACK_MIN", float, "score de buzz pour suivre une decouverte"),
+    ("suivi", "nouvelles_suivies_par_nuit"): ("DISCOVERY_TRACK_NEW_PER_NIGHT", "DISCOVERY_TRACK_NEW_PER_NIGHT", int, "nouvelles decouvertes suivies par nuit"),
+    ("suivi", "max_suivies"): ("RADAR_MAX_TRACKED", "RADAR_MAX_TRACKED", int, "decouvertes suivies au plus"),
     ("suivi", "max_par_nuit"): ("DISCOVERY_MAX_TRACKED_PER_NIGHT", "DISCOVERY_MAX_TRACKED_PER_NIGHT", int, "tendances decouvertes par nuit"),
     ("suivi", "semaines_sans_signal"): ("DISCOVERY_NO_SIGNAL_WEEKS", "DISCOVERY_NO_SIGNAL_WEEKS", int, "semaines sans signal avant retrait"),
     ("suivi", "youtube_requetes_par_jour"): ("DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "DISCOVERY_YOUTUBE_QUERIES_PER_DAY", int, "recherches YouTube par jour"),

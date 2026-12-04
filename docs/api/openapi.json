@@ -618,6 +618,55 @@
     ]
    }
   },
+  "/api/runs/{run_id}/rapport": {
+   "get": {
+    "summary": "Get Run Report",
+    "description": "RG82 : rapport en francais simple d'un calcul (sources, termes, candidats, rejets, anomalies).",
+    "operationId": "get_run_report_api_runs__run_id__rapport_get",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Run Id"
+      },
+      "example": 1
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "1. Monitoring"
+    ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
+   }
+  },
   "/api/trend/{trend_id}/explain": {
    "get": {
     "summary": "Explain",
@@ -1258,6 +1307,51 @@
     "tags": [
      "3. Clients et opportunites"
     ],
+    "security": [
+     {
+      "CleApi": []
+     }
+    ]
+   }
+  },
+  "/api/exports/{etape}.csv": {
+   "get": {
+    "summary": "Export Etape",
+    "description": "RG80 : export CSV d'une etape (collecte, normalisation, candidats, scores), separateur point-virgule.",
+    "operationId": "export_etape_api_exports__etape__csv_get",
+    "parameters": [
+     {
+      "name": "etape",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Etape"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
     "security": [
      {
       "CleApi": []
@@ -3541,7 +3635,6 @@
     "properties": {
      "fichier": {
       "type": "string",
-      "format": "binary",
       "contentMediaType": "application/octet-stream",
       "title": "Fichier"
      }
@@ -3566,7 +3659,7 @@
     "properties": {
      "action": {
       "type": "string",
-      "pattern": "^(approve|reject)$",
+      "pattern": "^(approve|reject|rename|merge|sector|note)$",
       "title": "Action"
      },
      "sector": {
@@ -3578,6 +3671,54 @@
         "type": "null"
        }
       ]
+     },
+     "nouveau_nom": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nouveau Nom"
+     },
+     "fusion_avec": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fusion Avec"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "motif": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(marque|bruit|personne|lieu|actualite|autre)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Motif"
      }
     },
     "type": "object",
@@ -3585,7 +3726,7 @@
      "action"
     ],
     "title": "CandidatePatch",
-    "description": "RG44 : decision admin. approve fait passer a publie, reject a rejete. sector classe un a_classer."
+    "description": "RG44 : decision admin. approve fait passer a publie, reject a rejete. sector classe un a_classer.\nRG79 : file de relecture, actions ajoutees : rename (nouveau_nom), merge (fusion_avec), sector, note."
    },
    "ClasseV1": {
     "type": "string",
@@ -4492,6 +4633,28 @@
        }
       ],
       "title": "Last Run Finished At"
+     },
+     "trends_official": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trends Official"
+     },
+     "trends_discovered": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trends Discovered"
      }
     },
     "type": "object",
@@ -4526,6 +4689,11 @@
       "additionalProperties": true,
       "type": "object",
       "title": "Source Status"
+     },
+     "jeu_demo": {
+      "type": "boolean",
+      "title": "Jeu Demo",
+      "default": false
      }
     },
     "type": "object",
@@ -4647,6 +4815,40 @@
        }
       ],
       "title": "Tendance Id"
+     },
+     "familles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Familles"
+     },
+     "signaux": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Signaux"
+     },
+     "raison": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Raison"
+     },
+     "decisions": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Decisions"
      }
     },
     "type": "object",
@@ -5962,6 +6164,11 @@
        }
       ],
       "title": "Last Issue At"
+     },
+     "jeu_demo": {
+      "type": "boolean",
+      "title": "Jeu Demo",
+      "default": false
      }
     },
     "type": "object",
@@ -9276,6 +9483,86 @@
       "type": "string",
       "format": "date-time",
       "title": "Created At"
+     },
+     "first_observed": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Observed"
+     },
+     "last_observed": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Observed"
+     },
+     "buzz_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buzz Score"
+     },
+     "n_sources": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N Sources"
+     },
+     "familles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Familles"
+     },
+     "signaux": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Signaux"
+     },
+     "raison": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Raison"
+     },
+     "decisions": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Decisions"
      }
     },
     "type": "object",
@@ -9359,6 +9646,39 @@
         "type": "null"
        }
       ]
+     },
+     "origine": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origine"
+     },
+     "score_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Type"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
      }
     },
     "type": "object",

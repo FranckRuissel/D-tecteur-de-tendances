@@ -39,6 +39,11 @@ nouveaux_max_par_calcul = 5
 [suivi]
 # Liste de suivi des 8 tendances de depart
 liste_de_suivi_active = false
+# Score de buzz au-dessus duquel une decouverte entre dans les tendances suivies (A VALIDER)
+score_buzz_suivi = 30.0
+# Nouvelles decouvertes suivies au plus par nuit, et au plus en tout (A VALIDER)
+nouvelles_suivies_par_nuit = 10
+max_suivies = 40
 # Tendances decouvertes collectees au plus par nuit (A VALIDER)
 max_par_nuit = 12
 # Semaines sans signal avant de sortir une tendance decouverte du suivi (A VALIDER)

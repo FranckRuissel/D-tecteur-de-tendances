@@ -48,3 +48,68 @@ chanel
 sephora
 nivea
 the ordinary
+# Ajouts du 2026-12-04 (top 20 YouTube bruyant) : mots generiques et etiquettes de plateforme. Terme entier seulement.
+skin
+face
+coffee
+ingredient
+routine
+tip
+hack
+fyp
+care
+cream
+product
+natural
+anti
+aging
+makeup
+glow
+# Generiques beaute
+serum
+mask
+lotion
+moisturizer
+cleanser
+acne
+facepack
+skincare routine
+glass skin
+# Generiques alimentaire
+dessert
+snack
+flavor
+flavour
+taste
+cake
+cookie
+chocolate
+tea
+latte
+smoothie
+breakfast
+lunch
+dinner
+meal
+easy
+healthy
+homemade
+quick
+cooking
+baking
+kitchen
+street food
+taste test
+# Etiquettes de plateforme et formats video
+shorts
+asmr
+mukbang
+challenge
+unboxing
+haul
+grwm
+diy
+how to
+foryou
+foryoupage
+trending
