@@ -1,15 +1,135 @@
 {
   "note": "Flux verifies accessibles le 2026-11-12 (HTTP 200, format RSS). enabled=false tant que l'equipe n'a pas verifie les conditions d'utilisation de chaque flux. Seuls titre tronque, lien et date sont stockes.",
   "feeds": [
-    {"name": "foodnavigator", "url": "https://www.foodnavigator.com/arc/outboundfeeds/rss/", "sector": "food_beverage", "language": "en", "enabled": false},
-    {"name": "foodnavigator_usa", "url": "https://www.foodnavigator-usa.com/arc/outboundfeeds/rss/", "sector": "food_beverage", "language": "en", "enabled": false},
-    {"name": "foodnavigator_asia", "url": "https://www.foodnavigator-asia.com/arc/outboundfeeds/rss/", "sector": "food_beverage", "language": "en", "enabled": false},
-    {"name": "beveragedaily", "url": "https://www.beveragedaily.com/arc/outboundfeeds/rss/", "sector": "food_beverage", "language": "en", "enabled": false},
-    {"name": "fooddive", "url": "https://www.fooddive.com/feeds/news/", "sector": "food_beverage", "language": "en", "enabled": false},
-    {"name": "foodbusinessnews", "url": "https://www.foodbusinessnews.net/rss/articles", "sector": "food_beverage", "language": "en", "enabled": false},
-    {"name": "cosmeticsbusiness", "url": "https://www.cosmeticsbusiness.com/rss", "sector": "beauty", "language": "en", "enabled": false},
-    {"name": "personalcaremagazine", "url": "https://www.personalcaremagazine.com/rss", "sector": "beauty", "language": "en", "enabled": false},
-    {"name": "premiumbeautynews", "url": "https://www.premiumbeautynews.com/spip.php?page=backend", "sector": "beauty", "language": "en", "enabled": false},
-    {"name": "perfumerflavorist", "url": "https://www.perfumerflavorist.com/rss", "sector": "fragrance", "language": "en", "enabled": false}
+    {
+      "name": "foodnavigator",
+      "url": "https://www.foodnavigator.com/arc/outboundfeeds/rss/",
+      "sector": "food_beverage",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "autorise",
+        "conditions": "refuse",
+        "raison": "conditions d'usage introuvables sur le site, reutilisation soumise a licence (plsclear)"
+      }
+    },
+    {
+      "name": "foodnavigator_usa",
+      "url": "https://www.foodnavigator-usa.com/arc/outboundfeeds/rss/",
+      "sector": "food_beverage",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "autorise",
+        "conditions": "refuse",
+        "raison": "meme editeur que foodnavigator (William Reed), conditions non trouvees"
+      }
+    },
+    {
+      "name": "foodnavigator_asia",
+      "url": "https://www.foodnavigator-asia.com/arc/outboundfeeds/rss/",
+      "sector": "food_beverage",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "autorise",
+        "conditions": "refuse",
+        "raison": "meme editeur que foodnavigator (William Reed), conditions non trouvees"
+      }
+    },
+    {
+      "name": "beveragedaily",
+      "url": "https://www.beveragedaily.com/arc/outboundfeeds/rss/",
+      "sector": "food_beverage",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "autorise",
+        "conditions": "refuse",
+        "raison": "meme editeur que foodnavigator (William Reed), conditions non trouvees"
+      }
+    },
+    {
+      "name": "fooddive",
+      "url": "https://www.fooddive.com/feeds/news/",
+      "sector": "food_beverage",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "autorise",
+        "conditions": "refuse",
+        "raison": "conditions Informa TechTarget section 4 : data mining, robots et extraction interdits"
+      }
+    },
+    {
+      "name": "foodbusinessnews",
+      "url": "https://www.foodbusinessnews.net/rss/articles",
+      "sector": "food_beverage",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "autorise",
+        "conditions": "refuse",
+        "raison": "site en 403, conditions illisibles"
+      }
+    },
+    {
+      "name": "cosmeticsbusiness",
+      "url": "https://www.cosmeticsbusiness.com/rss",
+      "sector": "beauty",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "autorise",
+        "conditions": "refuse",
+        "raison": "conditions HPCi section 5 : tout autre usage exige une licence commerciale"
+      }
+    },
+    {
+      "name": "personalcaremagazine",
+      "url": "https://www.personalcaremagazine.com/rss",
+      "sector": "beauty",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "non verifiable",
+        "conditions": "refuse",
+        "raison": "conditions 1.2 et 3.2 : aucune copie a usage commercial, aucune base de donnees"
+      }
+    },
+    {
+      "name": "premiumbeautynews",
+      "url": "https://www.premiumbeautynews.com/spip.php?page=backend",
+      "sector": "beauty",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "autorise",
+        "conditions": "refuse",
+        "raison": "mentions legales section 3 : usage personnel non commercial seulement, pas de base de donnees"
+      }
+    },
+    {
+      "name": "perfumerflavorist",
+      "url": "https://www.perfumerflavorist.com/rss",
+      "sector": "fragrance",
+      "language": "en",
+      "enabled": false,
+      "verification": {
+        "date": "2026-12-04",
+        "robots_txt": "non verifiable",
+        "conditions": "refuse",
+        "raison": "robots.txt et site en 403, conditions illisibles"
+      }
+    }
   ]
 }

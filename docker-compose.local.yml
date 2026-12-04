@@ -1,0 +1,116 @@
+# Pile locale autonome, pour essayer l'application sans base hebergee.
+# Ne lit pas le fichier .env. Les identifiants ci-dessous sont des valeurs de demonstration,
+# valables seulement pour cette base locale : ne jamais les reutiliser ailleurs.
+# Ports ouverts sur cette machine seulement.
+#
+#   docker compose --env-file /dev/null -f docker-compose.local.yml up -d --build
+#   docker compose --env-file /dev/null -f docker-compose.local.yml down      (les donnees restent)
+#
+# Tout lancer : ./lancer_local.sh
+# Front : http://localhost:5173/signaux.html
+# API : http://localhost:8000  (Swagger sur /docs)   Cle : v3-local-key
+name: trendpulse-local
+
+# Une seule construction (service migrate), la meme image sert a l'API et au worker
+x-app: &app
+  image: trendpulse-local-app
+  pull_policy: never
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+x-env: &env
+  LLM_ENABLED: "true"
+  LLM_MODEL: "qwen2.5:1.5b"
+  AGENT_LLM_MODEL: "qwen2.5:1.5b"
+  # Facultatif : jetons pris dans l'environnement du terminal, vides sinon (source "indisponible")
+  PINTEREST_ACCESS_TOKEN: "${PINTEREST_ACCESS_TOKEN:-}"
+  YOUTUBE_API_KEY: "${YOUTUBE_API_KEY:-}"
+  OPENALEX_API_KEY: "${OPENALEX_API_KEY:-}"
+  OLLAMA_HOST: "http://host.docker.internal:11434"
+  API_KEY: "v3-local-key"
+  APP_DB_USER: "trendpulse_app"
+  APP_DB_PASSWORD: "app-local-only"
+  DATABASE_URL: "postgresql+psycopg://trendpulse_app:app-local-only@db:5432/trendpulse"
+  # RG64 : pas de liste fixe de tendances
+  WATCHLIST_ENABLED: "false"
+  NEWSLETTER_DRY_RUN: "true"
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: "trendpulse_admin"
+      POSTGRES_PASSWORD: "admin-local-only"
+      POSTGRES_DB: "trendpulse"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trendpulse_admin -d trendpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # RG36 : seul service avec le compte administrateur (tables, vues, roles, referentiels)
+  migrate:
+    <<: *app
+    build: .
+    pull_policy: build
+    environment:
+      <<: *env
+      ADMIN_DATABASE_URL: "postgresql+psycopg://trendpulse_admin:admin-local-only@db:5432/trendpulse"
+      DATABASE_URL: "postgresql+psycopg://trendpulse_admin:admin-local-only@db:5432/trendpulse"
+    command: ["sh", "-c", "python run.py db-upgrade && python run.py seed"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app
+    environment:
+      <<: *env
+      DB_AUTO_MIGRATE: "false"
+    command: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - outbox:/app/data/outbox
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    environment:
+      <<: *env
+      DB_AUTO_MIGRATE: "false"
+    command: ["python", "run.py", "worker"]
+    volumes:
+      - cache:/app/data/cache
+      - outbox:/app/data/outbox
+      # RG66 : liste d'exclusion modifiable sans reconstruire l'image
+      - ./data/seed/ingredients_exclus.json:/app/data/seed/ingredients_exclus.json:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Front de test servi sur http://localhost:5173/signaux.html (cette machine seulement)
+  front:
+    <<: *app
+    command: ["python", "-m", "http.server", "5173", "--directory", "/app/front"]
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./front:/app/front:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  cache:
+  outbox:

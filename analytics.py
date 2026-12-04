@@ -9,8 +9,10 @@ Ce module n'importe jamais scoring.py (RG20 : les idees genetiques ne touchent
 ni aux poids ni aux seuils).
 """
 
+import json
 import math
 import re
+from pathlib import Path
 from datetime import date, timedelta
 
 import numpy as np
@@ -1183,40 +1185,6 @@ def normalize_term(term):
     return " ".join(_singular(w) for w in text_value.split())
 
 
-def facts_growth_candidates(products, as_of, sector):
-    """
-    Croissance du nombre de produits par ingredient, label et categorie : 26
-    dernieres semaines contre les 26 precedentes. products : dicts (date,
-    labels_tags, categories_tags, ingredients_tags). Retourne des candidats bruts.
-    """
-    n = config.RADAR_FACTS_WEEKS
-    recent_start = as_of - timedelta(weeks=n)
-    base_start = recent_start - timedelta(weeks=n)
-    recent, base = {}, {}
-    for p in products:
-        d = p.get("date")
-        if d is None or d <= base_start or d > as_of:
-            continue
-        target = recent if d > recent_start else base
-        tags = set()
-        for key in ("labels_tags", "categories_tags", "ingredients_tags"):
-            tags |= {normalize_term(t) for t in (p.get(key) or [])}
-        for t in tags:
-            if t:
-                target[t] = target.get(t, 0) + 1
-    out = []
-    for term, count in recent.items():
-        before = base.get(term, 0)
-        if count < config.RADAR_FACTS_MIN_PRODUCTS:
-            continue
-        growth = (count - before) / before if before else None
-        if growth is not None and growth < config.RADAR_FACTS_MIN_GROWTH:
-            continue
-        out.append({"term": term, "sector": sector, "generator": "open_facts_croissance", "recent": count,
-                    "baseline": before, "growth": growth})
-    return out
-
-
 def display_term(term):
     """RG44 : terme d'origine pour l'affichage (prefixe de langue Open Facts, # et _ retires ; casse et accents gardes)."""
     text_value = str(term or "").strip()
@@ -1225,53 +1193,68 @@ def display_term(term):
     return " ".join(text_value.lstrip("#").replace("_", " ").split())
 
 
-def _radar_rank(c):
-    """
-    RG44 : 1) nouveautes (pas de base, croissance inconnue) avec un volume recent
-    d'au moins RADAR_NEW_MIN_RECENT, par volume ; 2) termes a croissance mesuree,
-    par croissance ; 3) nouveautes a faible volume.
-    """
-    if c["growth"] is None:
-        if c["recent"] >= config.RADAR_NEW_MIN_RECENT:
-            return (0, -c["recent"], 0, c["term"])
-        return (2, -c["recent"], 0, c["term"])
-    return (1, -c["growth"], -c["recent"], c["term"])
+def load_brands(path=None):
+    """RG77 : marques exclues (data/marques_exclues.txt), formes normalisees. Fichier absent : aucune."""
+    from pathlib import Path
 
-
-def radar_candidates(raw_candidates, known_terms, stoplist):
-    """
-    Normalisation, exclusion (stoplist), dedoublonnage contre les tendances
-    suivies et entre candidats. Secteur venu de la source, sinon a_classer.
-    term = forme normalisee (dedoublonnage), display_term = terme d'origine de la
-    premiere occurrence, a afficher (newsletters). Ordre : voir _radar_rank ;
-    nouveau = vrai pour un terme sans base classe en tete.
-    """
-    known = {normalize_term(k) for k in known_terms if k}
-    merged = {}
-    for c in raw_candidates:
-        term = normalize_term(c.get("term"))
-        if not term or len(term) < 3 or term in stoplist or any(w in stoplist for w in term.split()):
-            continue
-        if term in known:
-            continue
-        sector = c.get("sector") or config.RADAR_UNCLASSIFIED
-        cur = merged.get(term)
-        if cur is None:
-            merged[term] = {"term": term, "display_term": display_term(c.get("term")) or term,
-                            "sector": sector, "generators": {c.get("generator")},
-                            "recent": c.get("recent") or 0, "baseline": c.get("baseline") or 0,
-                            "growth": c.get("growth")}
-        else:
-            cur["generators"].add(c.get("generator"))
-            if cur["sector"] == config.RADAR_UNCLASSIFIED:
-                cur["sector"] = sector
-            cur["recent"] = max(cur["recent"], c.get("recent") or 0)
-            if c.get("growth") is not None and (cur["growth"] is None or c["growth"] > cur["growth"]):
-                cur["growth"] = c["growth"]
-    out = [{**c, "generators": sorted(g for g in c["generators"] if g),
-            "nouveau": c["growth"] is None and c["recent"] >= config.RADAR_NEW_MIN_RECENT} for c in merged.values()]
-    out.sort(key=_radar_rank)
+    p = Path(path or config.BRANDS_EXCLUDED_PATH)
+    if not p.exists():
+        return set()
+    out = set()
+    for line in p.read_text(encoding="utf-8").splitlines():
+        norm = normalize_term(line.split("#", 1)[0].strip())
+        if norm:
+            out.add(norm)
     return out
+
+
+def contains_any(term, names):
+    """Vrai si un des noms (normalises) apparait en mots entiers dans le terme normalise."""
+    padded = " " + term + " "
+    return any(" " + n + " " in padded for n in names)
+
+
+def place_names():
+    """RG71 : noms de pays et de continents (referentiel PAYS_NOMS et CONTINENTS_V1), formes normalisees."""
+    names = list(config.PAYS_NOMS.values()) + [c["nom"] for c in config.CONTINENTS_V1.values()]
+    return {normalize_term(n) for n in names if n} - {""}
+
+
+def is_place(term, places=None):
+    """RG71 : un terme qui est un lieu ou en contient un est rejete (pays, continent)."""
+    places = place_names() if places is None else places
+    padded = " " + term + " "
+    return any(" " + p + " " in padded for p in places)
+
+
+def is_noise_query(term):
+    """RG58 : requetes de lieu, de service et d'alerte, sport et politique (terme normalise)."""
+    padded = " " + term + " "
+    if any(re.search(p, term) for p in config.DISCOVERY_EXCLUDE_PATTERNS):
+        return True
+    return any(" " + normalize_term(w) + " " in padded for w in config.DISCOVERY_EXCLUDE_TERMS)
+
+
+def load_excluded_ingredients(path=None):
+    """RG66 : (termes normalises, motifs) a ne jamais proposer, lus dans un fichier modifiable."""
+    p = Path(path or config.DISCOVERY_EXCLUDED_INGREDIENTS_PATH)
+    if not p.exists():
+        return set(), []
+    data = json.loads(p.read_text(encoding="utf-8"))
+    terms = {normalize_term(t) for group in data.get("termes", {}).values() for t in group}
+    return terms - {""}, [re.compile(m) for m in data.get("motifs", [])]
+
+
+def is_excluded_ingredient(term, rules):
+    """RG66 : comparaison sur le terme normalise entier, jamais sur un morceau."""
+    terms, patterns = rules
+    return term in terms or any(p.fullmatch(term) for p in patterns)
+
+
+def is_other_subject(context):
+    """RG58 : la description designe une personne, une oeuvre, une organisation ou un lieu."""
+    text_value = normalize_term(context)
+    return any(re.search(p, text_value) for p in config.DISCOVERY_CONTEXT_EXCLUDE_PATTERNS)
 
 
 # ===========================================================================

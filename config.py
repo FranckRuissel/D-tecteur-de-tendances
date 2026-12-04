@@ -75,6 +75,7 @@ DEFAULT_ENABLED_SOURCES = [
     "gdelt",
     "open_food_facts",
     "open_beauty_facts",
+    # RG57 : donnees SIMULEES, gardees pour la liste de surveillance seulement
     "fragrance_seed",
     "openalex",
     "rss_trade_press",
@@ -111,7 +112,8 @@ GOOGLE_TRENDS = {
     # Sous ce maximum brut face a l'ancre, le terme est redemande seul (A VALIDER)
     "min_raw_resolution": 20,
     "max_terms_per_batch": 4,
-    "pause_seconds": 5,
+    # Une requete par minute au maximum vers Google Trends (A VALIDER). Les tests la mettent a zero.
+    "pause_seconds": float(os.getenv("GOOGLE_TRENDS_PAUSE_SECONDS", "60")),
     "cache_dir": str(DATA_DIR / "cache" / "google_trends"),
     "cache_ttl_hours": 24,
 }
@@ -345,7 +347,6 @@ PERSISTENCE_W_SHARE = 0.4  # A VALIDER
 PERSISTENCE_LEVEL_FLOOR = PERSISTENCE_MAD_FLOOR  # A VALIDER
 # Comparaison a la meme periode un an avant a partir de ce nombre de semaines d'historique
 PERSISTENCE_YOY_MIN_WEEKS = 78  # A VALIDER
-SMOOTH_WEEKS = 4
 PEAK_Z = 3.0
 RETENTION_LOW = 0.35
 RETENTION_MID = 0.6
@@ -599,18 +600,11 @@ STATUS_LABELS = {
 # RG44 radar de candidats (remplace RG28)
 # ---------------------------------------------------------------------------
 
-# Candidats suivis par la collecte et seuils de croissance Open Facts (A VALIDER)
-RADAR_MAX_TRACKED = 20
+# RG71 : l'ancien radar (RADAR_MAX_TRACKED, RADAR_FACTS_*, RADAR_NEW_MIN_RECENT) est fusionne dans la decouverte,
+# la limite de suivi est DISCOVERY_MAX_TRACKED_PER_NIGHT
 RADAR_STOPLIST_PATH = str(SEED_DIR / "radar_stoplist.txt")
-# Croissance du nombre de produits : 26 dernieres semaines contre les 26 precedentes
-RADAR_FACTS_WEEKS = 26
-RADAR_FACTS_MIN_PRODUCTS = 5
-RADAR_FACTS_MIN_GROWTH = 0.5
 RADAR_MIN_FAMILIES = 2
 RADAR_UNCLASSIFIED = "a_classer"
-# Terme sans base (croissance inconnue) classe en tete des nouveautes a partir de ce volume recent (A VALIDER)
-RADAR_NEW_MIN_RECENT = RADAR_FACTS_MIN_PRODUCTS
-CANDIDATE_STATUSES = ["candidat", "suivi", "publie", "rejete"]
 # Prefixe des tendances creees pour suivre un candidat (memes calculs que les tendances, RG44)
 CANDIDATE_TREND_PREFIX = "cand_"
 
@@ -690,8 +684,6 @@ MARKET_GROUPS = {
     "asie_pacifique": ["JP", "KR"],
 }
 NEWSLETTER_BLOCKS = ["tendances", "opportunites_clients", "inspiration"]
-NEWSLETTER_FREQUENCIES = ["weekly"]
-NEWSLETTER_LOCALES = ["fr"]
 # Secret des jetons de desinscription (HMAC). Vide : API_KEY. Le jeton n'est stocke qu'en hash.
 SUBSCRIPTION_TOKEN_SECRET = os.getenv("SUBSCRIPTION_TOKEN_SECRET", "")
 # RG48 texte de consentement versionne. Toute modification change la version.
@@ -719,9 +711,10 @@ SCHEDULE = {
     "send": {"day_of_week": "mon", "hour": 7},
 }
 # Etapes sautees par la collecte quotidienne : le scoring complet est hebdomadaire
-DAILY_SKIP_STEPS = ["discover", "score_ets", "score_durability", "status", "forecast", "score_timing",
+# RG62 : "discover" retire de la liste, la decouverte tourne chaque jour
+# DAILY_SKIP_STEPS = ["discover", "score_ets", ...]
+DAILY_SKIP_STEPS = ["score_ets", "score_durability", "status", "forecast", "score_timing",
                     "match_clients", "alert", "recommend", "ideate", "narrate", "digest"]
-RUN_KINDS = ["full", "daily", "digest"]
 WORKER_POLL_SECONDS = 10
 RUN_STALE_MINUTES = 180
 # Rattrapage au demarrage du worker (A VALIDER)
@@ -751,14 +744,13 @@ PARAMS_A_VALIDER = [
     "YOUTUBE_BACKFILL_WEEKS", "CONFIRMATION_FAMILY", "ETS_WINDOW_DAYS", "ETS_WINDOW_POINTS_WEEKLY", "ETS_EPS_PCT",
     "ETS_DEFAULT_WEIGHTS", "ETS_ADAPTIVE_GAMMA", "ETS_CONFIRM_MIN", "STATUS_INSTALLED_WEEKS",
     "STATUS_INSTALLED_DURABILITY_MIN", "STATUS_DECLINE_WINDOWS", "STATUS_DECLINE_RETENTION_MAX", "STATUS_RANK",
-    "RADAR_MAX_TRACKED", "RADAR_FACTS_MIN_PRODUCTS", "RADAR_FACTS_MIN_GROWTH", "PEAK_MAX_RATIO",
+    "PEAK_MAX_RATIO",
     "FORECAST_RELIABILITY", "FORECAST_DIRECTION_HORIZON", "FITNESS_WEIGHTS", "GENETIC.sharing_radius",
     "GENETIC.pair_frequent_min", "GENETIC.cooccurrence_min", "SUBSCRIPTION_RETENTION_DAYS_AFTER_UNSUB",
     "RUN_CATCHUP_HOURS", "RETENTION_RAW_PAYLOAD_DAYS", "RETENTION_RAW_POINTS_DAYS", "RETENTION_OUTBOX_DAYS",
     "SCRAPING.min_pause_seconds", "PINTEREST_CONFIRM_MIN_GROWTH_PCT", "FORECAST_MARKET_SCOPES",
     "TIKTOK_CREATIVE_CENTER.industry_by_sector", "SEASONAL_MAX_GAP_PCT", "ETS_WINDOW_MIN_POINTS_WEEKLY",
-    "RADAR_NEW_MIN_RECENT",
-]
+    ]
 
 # ---------------------------------------------------------------------------
 # API v1 pour le front (RG55) : contrat docs/api/contrat_api_front.md
@@ -772,6 +764,9 @@ DONNEES_SIMULEES = os.environ.get("DONNEES_SIMULEES", "0") == "1"
 # Seuls comptent les clients que le front envoie (POST /api/clients/import, client_data_source = reel).
 # 1 : tests et laboratoire, qui s'appuient sur les clients du seed.
 CLIENTS_SIMULES_ACTIFS = os.environ.get("CLIENTS_SIMULES", "0") == "1"
+# RG83 : jeu de demonstration fige (docker-compose.demo.yml). Signale dans /api/dashboard et /api/health
+# pour que le front affiche "donnees de demonstration". Jamais actif en production.
+JEU_DEMO = os.environ.get("JEU_DEMO", "0") == "1"
 MAQUETTE_DIR = str(SEED_DIR / "maquette")
 # Jeton de test du mode maquette, a remplacer par le SSO (decision 8 du contrat). Un jeton "test-<nom>" donne l'utilisateur <nom>.
 MAQUETTE_TOKEN = os.environ.get("MAQUETTE_TOKEN", "maquette-test")
@@ -785,8 +780,6 @@ WATCH_FIT = 50  # Client Fit minimal d'une compatibilite moyenne (A VALIDER)
 DELAI_RETRAIT_JOURS = 21  # retrait d'une tendance trop tard, en jours (A VALIDER)
 INSPIRATION_CONFIANCE_MIN = 50  # confiance minimale d'une tendance source d'inspiration (A VALIDER)
 CYCLE_DEFAUT_MOIS = 9
-CYCLE_MIN_MOIS = 3
-CYCLE_MAX_MOIS = 24
 # Verdict de temps : centre = (min + max) / 2 - cycle. Au dessus de GO_CENTRE_MIN : go. A partir de URGENCE_CENTRE_MIN : urgence (A VALIDER).
 GO_CENTRE_MIN = 6
 URGENCE_CENTRE_MIN = 1
@@ -822,10 +815,10 @@ INSPIRATION_ESSAIS = 2
 INSPIRATION_ALLEGATIONS = ["anti-âge", "anti-age", "booste", "guérit", "guerit", "détox", "detox", "efficace", "prouvé", "prouve"]
 INSPIRATION_ACCROCHE = "Piste à explorer :"
 INSPIRATION_AVERTISSEMENT = "À valider avec des données et un {expert}."
-INSPIRATION_FORMATS = {"food": ["infusion", "sirop", "boisson", "dessert"], "fragrance": ["accord boisé", "accord gourmand", "note de coeur"],
-                       "beauty": ["soin éclat", "sérum", "soin hydratant"]}
 
 PARAMS_A_VALIDER += [
+    "WATCHLIST_GOOGLE_MARKET", "CATALOGUE_WEEKDAY", "DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "DISCOVERY_NGRAM_MIN_COUNT",
+    "DISCOVERY_NGRAM_MIN_RATIO", "DISCOVERY_NGRAM_MAX_BASE", "DISCOVERY_MAX_TRACKED_PER_NIGHT", "DISCOVERY_NO_SIGNAL_WEEKS",
     "SCORE_VALIDEE", "SCORE_EMERGENTE", "CONFIANCE_MIN", "OPP_MIN", "FIT_MIN", "WATCH_OPP", "WATCH_FIT",
     "DELAI_RETRAIT_JOURS", "INSPIRATION_CONFIANCE_MIN", "GO_CENTRE_MIN", "URGENCE_CENTRE_MIN", "CLASSES_V1",
     "CROISSANCE_MIN_SEMAINES", "PERIODES.decalage_jours",
@@ -844,3 +837,402 @@ CONTINENTS_V1 = {
 }
 PAYS_NOMS = {code: nom for c in CONTINENTS_V1.values() for code, nom in c["pays"].items()}
 SECTEUR_FRONT_VERS_BASE = {"food": "food_beverage", "fragrance": "fragrance", "beauty": "beauty"}
+
+# ---------------------------------------------------------------------------
+# RG57 a RG63 : decouverte de ce qui monte maintenant (V3). Seuils A VALIDER.
+#   RG57 collecte (trending.py)           RG58 normalisation, regroupement, secteur
+#   RG59 score de buzz                    RG60 enregistrement et promotion
+#   RG61 nature buzz ou tendance          RG62 pipeline et run quotidien
+#   RG63 API /api/v1/decouvertes
+# ---------------------------------------------------------------------------
+
+DISCOVERY_ENABLED = _env_bool("DISCOVERY_ENABLED", True)
+# RG57 graines precises (ingredients, notes, saveurs). Les graines larges amenaient du bruit.
+DISCOVERY_SEEDS = {
+    "food_beverage": _env_list("DISCOVERY_SEEDS_FOOD", ["pistachio", "matcha", "ube", "black sesame"]),
+    "fragrance": _env_list("DISCOVERY_SEEDS_FRAGRANCE", ["oud", "tonka", "vetiver", "neroli"]),
+    "beauty": _env_list("DISCOVERY_SEEDS_BEAUTY", ["niacinamide", "centella", "peptide", "ceramide"]),
+}
+DISCOVERY_SEEDS_PER_SECTOR = int(os.getenv("DISCOVERY_SEEDS_PER_SECTOR", "4"))
+DISCOVERY_PAUSE_SECONDS = 2
+DISCOVERY_CACHE_DIR = str(DATA_DIR / "cache" / "decouverte")
+DISCOVERY_MAX_ITEMS = 50
+# Flux "RSS feed" de la page Trending now : releve sur le flux reel, non specifie par Google
+DISCOVERY_GOOGLE_RSS_URL = "https://trends.google.com/trending/rss"
+DISCOVERY_GOOGLE_RSS_NAMESPACE = "https://trends.google.com/trending/rss"
+# 429 pytrends : delai croissant (base x 1, 2, 4), puis source indisponible
+DISCOVERY_GOOGLE_RETRIES = 2
+DISCOVERY_GOOGLE_BACKOFF_SECONDS = 30
+DISCOVERY_WIKI_TOP_URL = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top"
+# Projet vers marche. L'anglais couvre plusieurs pays : ZZ. ja et ko attendent un traitement du texte non latin.
+DISCOVERY_WIKI_PROJECTS = {"en.wikipedia": "ZZ", "fr.wikipedia": "FR", "de.wikipedia": "DE"}
+DISCOVERY_WIKI_SKIP = ["Main_Page", "Wikipedia:Accueil_principal", "-"]
+DISCOVERY_WIKI_MAX_CHECK = 25
+DISCOVERY_WIKI_BASE_DAYS = 30
+DISCOVERY_WIKI_MIN_BASE_DAYS = 20
+DISCOVERY_WIKI_MIN_RATIO = 3.0
+# Open Facts : produits recents contre ajouts plus anciens (pages plus profondes du meme tri)
+DISCOVERY_FACTS_PAGES = 3
+# RG57 d) profondeur limitee : Open Beauty Facts refuse (401) les pages lointaines aux visiteurs anonymes
+# DISCOVERY_FACTS_BASE_PAGE = 31
+DISCOVERY_FACTS_BASE_PAGE = 6
+# Recherche v2 documentee (states_tags, sort_by=created_t). Valeur du filtre verifiee dans la taxonomie
+# states.json. 100 pour cent des produits retournes ont alors leurs ingredients.
+DISCOVERY_FACTS_SEARCH_URLS = {"facts_food": "https://world.openfoodfacts.org/api/v2/search",
+                               "facts_beauty": "https://world.openbeautyfacts.org/api/v2/search"}
+DISCOVERY_FACTS_STATE = "en:ingredients-completed"
+DISCOVERY_FACTS_PAGE_SIZE = 100
+DISCOVERY_FACTS_PAUSE_SECONDS = 6.5
+DISCOVERY_FACTS_MIN_SAMPLE = 40
+DISCOVERY_FACTS_MIN_PRODUCTS = int(os.getenv("DISCOVERY_MIN_MENTIONS", "5"))
+DISCOVERY_FACTS_MIN_RATIO = 1.5
+# RG58 embeddings (seuils mesures sur nomic-embed-text : variantes a 0,80 et plus, termes sans rapport a 0,62 au plus)
+EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
+DISCOVERY_EMBEDDINGS = _env_bool("DISCOVERY_EMBEDDINGS", True)
+DISCOVERY_EMBED_BATCH = 64
+DISCOVERY_MERGE_THRESHOLD = float(os.getenv("DISCOVERY_MERGE_THRESHOLD", "0.78"))
+DISCOVERY_TEXT_MERGE_RATIO = 0.88
+DISCOVERY_MAX_WORDS = 4
+DISCOVERY_DOMAIN_FILTER = _env_bool("DISCOVERY_DOMAIN_FILTER", True)
+DISCOVERY_DOMAIN_MIN = float(os.getenv("DISCOVERY_DOMAIN_MIN", "0.68"))
+DISCOVERY_PREFILTER_MIN = 0.65
+DISCOVERY_SECTOR_PROTOTYPES = {
+    "food_beverage": ["food flavor ingredient", "beverage drink recipe", "fruit spice dessert"],
+    "fragrance": ["perfume fragrance note", "scent aroma essential oil"],
+    "beauty": ["cosmetic skincare ingredient", "beauty makeup hair care product"],
+}
+DISCOVERY_EXCLUDED_PROTOTYPES = ["football sport match team", "politician election government",
+                                 "actor singer celebrity person biography", "film television series video game"]
+DISCOVERY_DOMAIN_WORDS = {
+    "food_beverage": ["flavor", "flavour", "saveur", "tea", "coffee", "chocolate", "yogurt", "snack", "sauce", "syrup"],
+    "fragrance": ["perfume", "parfum", "fragrance", "eau de parfum", "eau de toilette", "cologne"],
+    "beauty": ["serum", "skincare", "cream", "shampoo", "sunscreen", "lipstick", "mascara", "moisturizer"],
+}
+DISCOVERY_EXCLUDE_TERMS = _env_list("DISCOVERY_EXCLUDE_TERMS", [
+    "football", "soccer", "basketball", "tennis", "rugby", "match", "league", "cup", "election", "president",
+    "minister", "senator", "war", "police", "movie", "film", "series", "episode", "lyrics"])
+# Requetes de lieu, de service et d'alerte (appliquees au terme normalise)
+DISCOVERY_EXCLUDE_PATTERNS = [
+    r"\bnear me\b", r"\bnearby\b", r"\bshops?\b", r"\bstores?\b", r"\bhow to\b", r"\balert\b", r"\brecall\b",
+    r"\bcoupons?\b", r"\bprice\b", r"\bdeals?\b", r"\bopen now\b", r"\bday 20\d\d\b", r"\bcom\b"]
+# RG58 description de page qui designe une personne, une oeuvre, une organisation ou un lieu (anglais et
+# francais, appliquees a la description normalisee). Une annee dans la description suit la meme regle.
+DISCOVERY_CONTEXT_EXCLUDE_PATTERNS = [
+    r"\b(born|actor|actress|singer|songwriter|musician|rapper|filmmaker|director|comedian|writer|author|journalist|model)\b",
+    r"\b(politician|footballer|player|athlete|entrepreneur|businessman|businesswoman)\b",
+    r"\b(acteur|actrice|chanteur|chanteuse|musicien|realisateur|realisatrice|romancier|romanciere|ecrivain|journaliste)\b",
+    r"\b(mannequin|politique|footballeur|joueur|joueuse|juriste|homme d affaire|femme d affaire|personnalite)\b",
+    r"\b(film|movie|serie|album|song|company|conglomerate|entreprise|commune|city|town|village|ville)\b",
+    r"\b(19|20)\d\d\b"]
+# RG58 sources sans filtre editorial ni description : le secteur exige un mot du lexique, les embeddings
+# seuls classaient des villes et des personnes
+DISCOVERY_LEXICON_ONLY_SOURCES = ["google_daily"]
+# RG65 roles des sources : les produits Open Facts et les recherches en hausse (pinterest compris) creent
+# les candidats. Toute autre source (Wikipedia, recherches du jour Google) ne fait que confirmer un candidat.
+# RG71 : seuls les signaux de recherche et de contenu creent un candidat (requetes Google en hausse, Pinterest,
+# YouTube, presse). Open Facts enrichit et classe, Wikipedia et les recherches du jour Google confirment.
+DISCOVERY_CREATOR_SOURCES = ["google_rising", "pinterest", "youtube", "press", "gdelt"]
+# RG65 promotion : au moins une source creatrice et ce nombre de familles de sources differentes
+DISCOVERY_PROMOTE_MIN_FAMILIES = 2
+# RG65 secondes entre deux graines des requetes Google en hausse (429 frequents)
+DISCOVERY_GOOGLE_PAUSE_SECONDS = float(os.getenv("DISCOVERY_GOOGLE_PAUSE_SECONDS", "60"))
+# RG66 ingredients de base jamais proposes comme tendance (fichier de donnees modifiable)
+DISCOVERY_EXCLUDED_INGREDIENTS_PATH = str(DATA_DIR / "seed" / "ingredients_exclus.json")
+# RG67 un ingredient Open Facts doit etre cite par des produits recents d'au moins ce nombre de marques
+# differentes. S'ajoute aux seuils existants (nombre de produits, hausse). A VALIDER.
+DISCOVERY_FACTS_MIN_BRANDS = int(os.getenv("DISCOVERY_FACTS_MIN_BRANDS", "3"))
+# Origines autorisees pour un navigateur (CORS). Vide : toutes, necessaire pour ouvrir le front de test
+# directement depuis un fichier.
+CORS_ORIGINS = _env_list("CORS_ORIGINS", []) or ["*"]
+# RG59 score de buzz
+DISCOVERY_WEIGHTS = {"sources": 0.50, "rang": 0.20, "vitesse": 0.20, "nouveaute": 0.10}
+DISCOVERY_SOURCES_FULL = 3
+DISCOVERY_RANK_MAX = 50
+DISCOVERY_RATIO_FULL = 5.0
+DISCOVERY_SOURCE_FAMILY = {"google_daily": "google", "google_rising": "google", "wikipedia_top": "wikipedia",
+                           "facts_food": "open_facts", "facts_beauty": "open_facts", "pinterest": "pinterest",
+                           "youtube": "video", "press": "presse", "gdelt": "presse_generale"}
+DISCOVERY_WINDOW_DAYS = 14
+DISCOVERY_NOVELTY_DAYS = 90
+DISCOVERY_NOVELTY_RECENT_DAYS = 7
+# Nouveaute non mesurable tant que le journal des mentions est plus court
+DISCOVERY_NOVELTY_MIN_DAYS = 14
+# RG64 liste fixe de data/seed/trends.json (liste de surveillance). false (defaut) : elle n'est ni chargee,
+# ni collectee, ni affichee, seules les tendances trouvees par la decouverte sont suivies. Rien n'est supprime.
+WATCHLIST_ENABLED = _env_bool("WATCHLIST_ENABLED", False)
+# RG70 : la liste de suivi n'est mesuree sur Google Trends que sur ce marche (A VALIDER). YouTube est reserve a la decouverte.
+WATCHLIST_GOOGLE_MARKET = os.getenv("WATCHLIST_GOOGLE_MARKET", "FR")
+# RG74 : YouTube ne mesure aucune tendance suivie (liste de suivi ou decouverte), il sert seulement a la decouverte.
+# Les tendances decouvertes sont mesurees par Wikipedia, GDELT et Google Trends, sur le meme marche Google.
+WATCHLIST_EXCLUDED_SOURCES = ["youtube"]
+# RG71 pipeline A (detection, chaque jour) et pipeline B (catalogue produits Open Facts, une fois par semaine).
+# Jour de la semaine du pipeline B : 0 = lundi (A VALIDER)
+CATALOGUE_WEEKDAY = int(os.getenv("CATALOGUE_WEEKDAY", "0"))
+# RG72 decouverte YouTube : videos publiees ces derniers jours, quelques requetes par secteur, reparties sur
+# plusieurs jours. Cout : 100 unites par recherche, 1 par lot de 50 videos pour les tags. Arret a 90 pour cent
+# du quota quotidien (YOUTUBE["stop_ratio"]).
+DISCOVERY_YOUTUBE_QUERIES = {
+    "food_beverage": _env_list("DISCOVERY_YOUTUBE_QUERIES_FOOD", ["new drink trend", "viral dessert", "nouvelle boisson tendance",
+                                                                   "dessert tendance", "new flavor 2026", "nouvelle saveur"]),
+    "beauty": _env_list("DISCOVERY_YOUTUBE_QUERIES_BEAUTY", ["new skincare ingredient", "viral skincare", "nouveau soin visage",
+                                                             "ingredient skincare tendance", "korean skincare new", "actif cosmetique"]),
+    "fragrance": _env_list("DISCOVERY_YOUTUBE_QUERIES_FRAGRANCE", ["new perfume notes", "viral fragrance", "nouveau parfum notes",
+                                                                   "parfum tendance", "niche perfume new", "note olfactive"]),
+}
+DISCOVERY_YOUTUBE_MARKETS = _env_list("DISCOVERY_YOUTUBE_MARKETS", ["FR", "US"])
+DISCOVERY_YOUTUBE_DAYS = 7
+# Requetes lancees par jour, tous secteurs confondus, la liste tourne d'un jour a l'autre (A VALIDER).
+# 15 requetes sur 2 marches : 30 recherches, 3 030 unites sur 10 000. Les unites deja depensees dans la
+# journee sont gardees dans le cache : un second calcul le meme jour ne depasse jamais le plafond.
+DISCOVERY_YOUTUBE_QUERIES_PER_DAY = int(os.getenv("DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "15"))
+DISCOVERY_YOUTUBE_MAX_RESULTS = 50
+DISCOVERY_YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
+DISCOVERY_YOUTUBE_VIDEOS_COST_UNITS = 1
+# RG73 extraction des termes (titres et tags YouTube, titres de presse) : groupes de 1 a 3 mots compares a
+# leur frequence habituelle des semaines precedentes. Seuils A VALIDER.
+DISCOVERY_NGRAM_MAX = 3
+DISCOVERY_NGRAM_MIN_COUNT = int(os.getenv("DISCOVERY_NGRAM_MIN_COUNT", "3"))
+DISCOVERY_NGRAM_BASE_WEEKS = 4
+DISCOVERY_NGRAM_MIN_BASE_FILES = 2
+DISCOVERY_NGRAM_MIN_RATIO = float(os.getenv("DISCOVERY_NGRAM_MIN_RATIO", "2.0"))
+# Niveau habituel maximal : un terme deja frequent n'est pas nouveau, meme s'il monte (A VALIDER)
+DISCOVERY_NGRAM_MAX_BASE = float(os.getenv("DISCOVERY_NGRAM_MAX_BASE", "3"))
+DISCOVERY_NGRAM_DIR = str(DATA_DIR / "cache" / "decouverte" / "ngrammes")
+DISCOVERY_STOPWORDS = [
+    "a", "an", "and", "are", "at", "be", "best", "by", "can", "do", "for", "from", "how", "i", "in", "is", "it", "my",
+    "new", "of", "on", "or", "our", "the", "this", "to", "try", "trying", "vs", "we", "what", "why", "with", "you",
+    "your", "easy", "recipe", "recipes", "review", "tutorial", "video", "shorts", "short", "viral", "trend",
+    "trending", "tiktok", "youtube", "official", "part", "day", "week", "make", "making", "homemade", "top", "first",
+    "au", "aux", "avec", "ce", "ces", "comment", "dans", "de", "des", "du", "en", "et", "la", "le", "les", "ma",
+    "mes", "mon", "ne", "nouveau", "nouvelle", "ou", "par", "pas", "pour", "qui", "sans", "sur", "un", "une",
+    "recette", "recettes", "facile", "tendance", "tendances", "test", "avis", "meilleur", "meilleure", "jour"]
+# RG77 marques exclues de la decouverte, fichier modifiable, alimente par les rejets "marque" de la relecture
+BRANDS_EXCLUDED_PATH = str(DATA_DIR / "marques_exclues.txt")
+# RG87 : marques reconnues pour l'attribution (colonne Marques), jamais pour exclure un terme
+BRANDS_KNOWN_PATH = str(DATA_DIR / "marques_connues.txt")
+# RG78 decouverte GDELT : titres d'articles des 7 derniers jours, une requete par secteur (1 requete toutes les
+# GDELT["pause_seconds"]). Termes extraits comme pour la presse (RG73).
+DISCOVERY_GDELT_QUERIES = {
+    "food_beverage": '("new flavor" OR "food trend" OR "drink trend" OR "nouvelle saveur")',
+    "beauty": '("skincare ingredient" OR "beauty trend" OR "skincare trend")',
+    "fragrance": '("perfume notes" OR "fragrance trend" OR "new fragrance")',
+}
+DISCOVERY_GDELT_MAX_RECORDS = 250
+# RG76 limite de tendances decouvertes suivies par collecte nocturne, les plus recemment confirmees d'abord (A VALIDER)
+DISCOVERY_MAX_TRACKED_PER_NIGHT = int(os.getenv("DISCOVERY_MAX_TRACKED_PER_NIGHT", "12"))
+# RG85 : une decouverte dont le score de buzz depasse ce seuil entre dans les tendances suivies (statut surveille),
+# calculee comme les officielles. La confirmation (DISCOVERY_PROMOTE_MIN et 2 familles) ne change pas (A VALIDER)
+DISCOVERY_TRACK_MIN = float(os.getenv("DISCOVERY_TRACK_MIN", "30"))
+# RG85 : nouvelles decouvertes suivies au plus par nuit (A VALIDER)
+DISCOVERY_TRACK_NEW_PER_NIGHT = int(os.getenv("DISCOVERY_TRACK_NEW_PER_NIGHT", "10"))
+# RG85 : decouvertes suivies au plus en tout, statuts surveille, suivi et publie (A VALIDER)
+RADAR_MAX_TRACKED = int(os.getenv("RADAR_MAX_TRACKED", "40"))
+# RG76 une tendance decouverte sans aucun signal depuis ce nombre de semaines sort du suivi, historique garde (A VALIDER)
+DISCOVERY_NO_SIGNAL_WEEKS = int(os.getenv("DISCOVERY_NO_SIGNAL_WEEKS", "6"))
+# RG79 journal des decisions de relecture et journal des changements de regles (une ligne JSON par evenement)
+REVIEW_JOURNAL_PATH = str(DATA_DIR / "suivi" / "journal_relecture.jsonl")
+RULES_JOURNAL_PATH = str(DATA_DIR / "suivi" / "journal_regles.jsonl")
+REPORTS_DIR = str(DATA_DIR / "suivi" / "rapports")
+RULES_SNAPSHOT_PATH = str(DATA_DIR / "suivi" / "regles_appliquees.json")
+REVIEW_MAX_SIGNALS = 20
+# RG74 tendances promues par la decouverte, hors des 18 de data/seed/trends.json. Ecrit par le pipeline.
+DISCOVERED_TRENDS_PATH = str(DATA_DIR / "suivi" / "tendances_decouvertes.json")
+# RG60 promotion
+DISCOVERY_PROMOTE_MIN = float(os.getenv("DISCOVERY_PROMOTE_MIN", "60"))
+DISCOVERY_MAX_NEW_PER_RUN = int(os.getenv("DISCOVERY_MAX_NEW_PER_RUN", "5"))
+DISCOVERY_EXPIRE_WEEKS = 8
+DISCOVERY_WIKI_HISTORY_START = "2015-07-01"
+# RG61 une tendance decouverte reste au maximum emergente avant ce nombre de semaines d'observation
+DISCOVERY_MIN_WEEKS_FOR_VALIDATED = int(os.getenv("DISCOVERY_MIN_WEEKS_FOR_VALIDATED", "8"))
+# RG62 etapes executees chaque jour pour les seuls termes promus
+DISCOVERY_SCORING_STEPS = ["score_ets", "score_durability", "status"]
+# RG86 : semaines de signal minimum pour la prevision, le bon moment et le resume IA d'une tendance.
+# En dessous, la tendance est ignoree par ces etapes avec le drapeau "historique insuffisant" (A VALIDER)
+HISTORY_MIN_WEEKS = int(os.getenv("HISTORY_MIN_WEEKS", "8"))
+# RG88 : analyses IA courtes de decouvertes suivies au plus par calcul, les mieux notees sans analyse d'abord (A VALIDER)
+DISCOVERY_ANALYSIS_PER_RUN = int(os.getenv("DISCOVERY_ANALYSIS_PER_RUN", "5"))
+DISCOVERY_SOURCE_LABELS = {"google_daily": "recherches du jour Google", "google_rising": "requêtes Google en hausse",
+                           "wikipedia_top": "Wikipedia", "facts_food": "produits alimentaires récents",
+                           "facts_beauty": "produits beauté récents", "pinterest": "Pinterest"}
+
+
+# ===========================================================================
+# RG81 : regles de traitement lues dans data/regles.toml (un seul fichier modifiable sans coder)
+# Ordre : valeur par defaut du code, puis fichier, puis variable d'environnement (la plus forte).
+# ===========================================================================
+
+RULES_PATH = str(DATA_DIR / "regles.toml")
+# (section, cle) -> (nom dans config, variable d'environnement, type, explication)
+RULES_MAP = {
+    ("sources", "actives"): ("ENABLED_SOURCES", "ENABLED_SOURCES", list, "sources collectees"),
+    ("marches", "liste"): ("MARKETS", "MARKETS", list, "marches suivis"),
+    ("marches", "suivi_google"): ("WATCHLIST_GOOGLE_MARKET", "WATCHLIST_GOOGLE_MARKET", str, "marche Google des tendances suivies"),
+    ("requetes", "google_food"): ("DISCOVERY_SEEDS.food_beverage", "DISCOVERY_SEEDS_FOOD", list, "graines Google, food"),
+    ("requetes", "google_beauty"): ("DISCOVERY_SEEDS.beauty", "DISCOVERY_SEEDS_BEAUTY", list, "graines Google, beaute"),
+    ("requetes", "google_fragrance"): ("DISCOVERY_SEEDS.fragrance", "DISCOVERY_SEEDS_FRAGRANCE", list, "graines Google, parfum"),
+    ("requetes", "youtube_food"): ("DISCOVERY_YOUTUBE_QUERIES.food_beverage", "DISCOVERY_YOUTUBE_QUERIES_FOOD", list, "recherches YouTube, food"),
+    ("requetes", "youtube_beauty"): ("DISCOVERY_YOUTUBE_QUERIES.beauty", "DISCOVERY_YOUTUBE_QUERIES_BEAUTY", list, "recherches YouTube, beaute"),
+    ("requetes", "youtube_fragrance"): ("DISCOVERY_YOUTUBE_QUERIES.fragrance", "DISCOVERY_YOUTUBE_QUERIES_FRAGRANCE", list, "recherches YouTube, parfum"),
+    ("promotion", "sources_createurs"): ("DISCOVERY_CREATOR_SOURCES", None, list, "sources qui creent un candidat"),
+    ("promotion", "familles_min"): ("DISCOVERY_PROMOTE_MIN_FAMILIES", None, int, "familles de sources minimum"),
+    ("promotion", "score_buzz_min"): ("DISCOVERY_PROMOTE_MIN", "DISCOVERY_PROMOTE_MIN", float, "score de buzz minimum"),
+    ("promotion", "nouveaux_max_par_calcul"): ("DISCOVERY_MAX_NEW_PER_RUN", "DISCOVERY_MAX_NEW_PER_RUN", int, "promotions par calcul"),
+    ("suivi", "liste_de_suivi_active"): ("WATCHLIST_ENABLED", "WATCHLIST_ENABLED", bool, "liste de suivi des 8 tendances"),
+    ("suivi", "score_buzz_suivi"): ("DISCOVERY_TRACK_MIN", "DISCOVERY_TRACK_MIN", float, "score de buzz pour suivre une decouverte"),
+    ("suivi", "nouvelles_suivies_par_nuit"): ("DISCOVERY_TRACK_NEW_PER_NIGHT", "DISCOVERY_TRACK_NEW_PER_NIGHT", int, "nouvelles decouvertes suivies par nuit"),
+    ("suivi", "max_suivies"): ("RADAR_MAX_TRACKED", "RADAR_MAX_TRACKED", int, "decouvertes suivies au plus"),
+    ("suivi", "max_par_nuit"): ("DISCOVERY_MAX_TRACKED_PER_NIGHT", "DISCOVERY_MAX_TRACKED_PER_NIGHT", int, "tendances decouvertes par nuit"),
+    ("suivi", "semaines_sans_signal"): ("DISCOVERY_NO_SIGNAL_WEEKS", "DISCOVERY_NO_SIGNAL_WEEKS", int, "semaines sans signal avant retrait"),
+    ("suivi", "youtube_requetes_par_jour"): ("DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "DISCOVERY_YOUTUBE_QUERIES_PER_DAY", int, "recherches YouTube par jour"),
+    ("suivi", "catalogue_jour"): ("CATALOGUE_WEEKDAY", "CATALOGUE_WEEKDAY", int, "jour du catalogue Open Facts (0 lundi)"),
+    ("exclusions", "mots"): ("RADAR_STOPLIST_PATH", None, str, "liste d'exclusion de mots"),
+    ("exclusions", "marques"): ("BRANDS_EXCLUDED_PATH", None, str, "marques exclues"),
+    ("exclusions", "ingredients_de_base"): ("DISCOVERY_EXCLUDED_INGREDIENTS_PATH", None, str, "ingredients de base exclus"),
+}
+RULES_ERRORS = []
+
+
+def _rule_get(name):
+    if "." in name:
+        dict_name, key = name.split(".", 1)
+        return globals()[dict_name].get(key)
+    return globals()[name]
+
+
+def _rule_set(name, value):
+    if "." in name:
+        dict_name, key = name.split(".", 1)
+        globals()[dict_name][key] = value
+    else:
+        globals()[name] = value
+
+
+def _rule_check(section, key, kind, value):
+    """Retourne la valeur convertie ou leve ValueError avec un message en francais."""
+    if kind is list:
+        if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+            raise ValueError(section + "." + key + " doit etre une liste de textes")
+        return [v.strip() for v in value]
+    if kind is bool:
+        if not isinstance(value, bool):
+            raise ValueError(section + "." + key + " doit valoir true ou false")
+        return value
+    if kind is int:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(section + "." + key + " doit etre un entier positif")
+        if key == "catalogue_jour" and value > 6:
+            raise ValueError("suivi.catalogue_jour doit aller de 0 (lundi) a 6 (dimanche)")
+        return value
+    if kind is float:
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+            raise ValueError(section + "." + key + " doit etre un nombre de 0 a 100")
+        return float(value)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(section + "." + key + " doit etre un texte")
+    value = value.strip()
+    if key == "suivi_google" and (len(value) != 2 or not value.isupper()):
+        raise ValueError("marches.suivi_google doit etre un code pays de 2 lettres majuscules")
+    return value
+
+
+def load_rules(path=None):
+    """RG81 : lit et valide le fichier. Retourne (valeurs {(section, cle): valeur}, erreurs). Fichier absent : rien."""
+    import tomllib
+
+    path = Path(path or RULES_PATH)
+    if not path.exists():
+        return {}, []
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {}, ["fichier illisible : " + str(exc)]
+    values, errors = {}, []
+    for section, block in data.items():
+        for key, value in (block or {}).items():
+            spec = RULES_MAP.get((section, key))
+            if spec is None:
+                errors.append("cle inconnue : " + section + "." + key)
+                continue
+            try:
+                values[(section, key)] = _rule_check(section, key, spec[2], value)
+            except ValueError as exc:
+                errors.append(str(exc))
+    return values, errors
+
+
+def apply_rules(path=None):
+    """RG81 : applique le fichier sauf quand la variable d'environnement est fournie. Un fichier invalide ne change rien."""
+    values, errors = load_rules(path)
+    RULES_ERRORS[:] = errors
+    if errors:
+        return
+    for (section, key), value in values.items():
+        name, env, _kind, _label = RULES_MAP[(section, key)]
+        if env and os.getenv(env):
+            continue
+        if name.endswith("_PATH") and not Path(value).is_absolute():
+            value = str(BASE_DIR / value)
+        _rule_set(name, value)
+
+
+def effective_rules():
+    """{section.cle: valeur appliquee}, pour le journal et l'explication."""
+    return {s + "." + k: _rule_get(spec[0]) for (s, k), spec in RULES_MAP.items()}
+
+
+def journal_rules(origin):
+    """RG81 : compare les regles appliquees a la derniere photo et ecrit chaque changement date. Retourne les changements."""
+    import json as _json
+    from datetime import datetime as _dt, timezone as _tz
+
+    now = {k: v for k, v in effective_rules().items()}
+    snap = Path(RULES_SNAPSHOT_PATH)
+    try:
+        before = _json.loads(snap.read_text(encoding="utf-8")) if snap.exists() else None
+    except (OSError, ValueError):
+        before = None
+    changes = []
+    if before is not None:
+        for k, v in now.items():
+            if _json.dumps(before.get(k), sort_keys=True, default=str) != _json.dumps(v, sort_keys=True, default=str):
+                changes.append({"regle": k, "avant": before.get(k), "apres": v})
+    if before is None or changes:
+        snap.parent.mkdir(parents=True, exist_ok=True)
+        snap.write_text(_json.dumps(now, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+        with Path(RULES_JOURNAL_PATH).open("a", encoding="utf-8") as f:
+            f.write(_json.dumps({"date": _dt.now(_tz.utc).isoformat(timespec="seconds"), "origine": origin,
+                                 "changements": changes if before is not None else "photo initiale"},
+                                ensure_ascii=False, default=str) + "\n")
+    return changes
+
+
+def rules_report(path=None):
+    """RG81 : (ok, lignes) en francais simple pour python run.py regles."""
+    values, errors = load_rules(path)
+    lines = ["Fichier de regles : " + str(Path(path or RULES_PATH))]
+    if not Path(path or RULES_PATH).exists():
+        lines.append("Fichier absent : les valeurs par defaut du code s'appliquent.")
+    if errors:
+        lines.append("Fichier REFUSE, rien n'est applique tant que ces erreurs restent :")
+        lines += ["  - " + e for e in errors]
+        return False, lines
+    lines.append("Fichier valide. Regles appliquees :")
+    for (section, key), spec in RULES_MAP.items():
+        name, env, _kind, label = spec
+        value = _rule_get(name)
+        shown = ", ".join(value) if isinstance(value, list) else ("oui" if value is True else "non" if value is False else value)
+        origin = "variable " + env if env and os.getenv(env) else ("fichier" if (section, key) in values else "defaut du code")
+        lines.append("  - " + label + " : " + str(shown) + "  (" + origin + ")")
+    for label, p in (("mots exclus", RADAR_STOPLIST_PATH), ("marques exclues", BRANDS_EXCLUDED_PATH)):
+        n = sum(1 for line in Path(p).read_text(encoding="utf-8").splitlines() if line.split("#", 1)[0].strip()) \
+            if Path(p).exists() else 0
+        lines.append("  - " + label + " : " + str(n) + " entrees")
+    changes = journal_rules("commande regles")
+    lines.append("Changements depuis la derniere verification : " + (str(len(changes)) if changes else "aucun")
+                 + " (journal : " + RULES_JOURNAL_PATH + ")")
+    for c in changes:
+        lines.append("  - " + c["regle"] + " : " + str(c["avant"]) + " -> " + str(c["apres"]))
+    return True, lines
+
+
+apply_rules()

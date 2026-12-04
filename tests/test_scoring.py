@@ -422,13 +422,19 @@ def fake_gt(monkeypatch):
 
 
 def test_csv_prerempli_sans_invention():
+    import csv as _csv
     cases, skipped = runner.load_cases()
-    # Seul Dubai Chocolate a une date citee par l'equipe
-    assert [c["term"] for c in cases] == ["dubai chocolate"]
-    assert cases[0]["as_of"] == date(2023, 12, 31)
-    assert cases[0]["label"] == "buzz"
-    # 7 cas sans date, k-beauty sans label ni date (phase C), ligne TODO
-    assert len(skipped) == 9
+    by_term = {c["term"]: c for c in cases}
+    # Dubai Chocolate : date citee par l'equipe, inchangee
+    assert by_term["dubai chocolate"]["as_of"] == date(2023, 12, 31) and by_term["dubai chocolate"]["label"] == "buzz"
+    # RG84 : les autres dates sont calculees sur Wikipedia, la regle est ecrite dans les notes
+    rows = {r["term"]: r for r in _csv.DictReader(open(config.DATA_DIR / "validation_cases.csv", encoding="utf-8"))}
+    for term, row in rows.items():
+        if term in ("dubai chocolate", "TODO") or not row["as_of_date"]:
+            continue
+        assert "mediane des 26 semaines precedentes" in row["notes"] and row["as_of_date"] in row["notes"]
+    assert rows["k-beauty"]["label"] == "durable" and "a confirmer par l'equipe" in rows["k-beauty"]["notes"]
+    assert [s["term"] for s in skipped] == ["TODO"]
 
 
 def test_aucune_fuite_temporelle(fake_gt):
@@ -618,8 +624,14 @@ def test_cusum_detecte_le_debut():
     assert out["start_week"] is not None and out["start_week"] >= _WEEKS[28].isoformat()
 
 
-def test_backtest_compare_v1_v2(fake_gt):
-    report = runner.compare_versions()
+def test_backtest_compare_v1_v2(fake_gt, tmp_path):
+    # RG84 : le vrai fichier porte maintenant des dates, ce test garde son fichier fixe (cas sans date = manquante)
+    cases = tmp_path / "validation_cases.csv"
+    cases.write_text("term,sector,label,as_of_date,notes,market\n"
+                     "yuzu,food_beverage,durable,,sans date,FR\n"
+                     "dubai chocolate,food_beverage,buzz,2023-12,date au mois,\n"
+                     "k-beauty,beauty,,,sans label ni date,\n", encoding="utf-8")
+    report = runner.compare_versions(path=cases)
     by_term = {r["term"]: r for r in report["cases"]}
     assert set(by_term) == {"yuzu", "dubai chocolate", "k-beauty"}
     assert by_term["yuzu"]["market"] == "FR" and "manquante" in by_term["yuzu"]["status"]
@@ -786,30 +798,15 @@ def test_classement_par_statut_puis_intensite():
 # ===========================================================================
 
 
-def test_radar_normalisation_dedoublonnage_et_stoplist():
+def test_radar_normalisation():
+    # RG71 : l'ancien radar (radar_candidates) est fusionne dans la decouverte, voir tests/test_trending.py
     assert analytics.normalize_term("#Crème_Brûlées") == "creme brulee"
     assert analytics.normalize_term("en:Yuzus") == "yuzu"
-    raw = [{"term": "Ube", "sector": "food_beverage", "generator": "a", "recent": 6, "growth": 1.0},
-           {"term": "#ube", "sector": None, "generator": "b", "recent": 3},
-           {"term": "Yuzu", "sector": "food_beverage", "generator": "a"},
-           {"term": "Starbucks", "sector": "food_beverage", "generator": "a"},
-           {"term": "black sesame", "sector": None, "generator": "c"}]
-    out = analytics.radar_candidates(raw, known_terms=["Yuzu"], stoplist={"starbuck"})
-    terms = {c["term"]: c for c in out}
-    assert set(terms) == {"ube", "black sesame"}
-    assert terms["ube"]["generators"] == ["a", "b"] and terms["ube"]["sector"] == "food_beverage"
-    assert terms["black sesame"]["sector"] == config.RADAR_UNCLASSIFIED
 
 
-def test_radar_stoplist_livree_et_croissance_open_facts():
+def test_radar_stoplist_livree():
     stop = analytics.load_stoplist()
     assert "starbuck" in stop and "vegan" in stop
-    as_of = date(2026, 11, 9)
-    recent = [{"date": as_of - timedelta(weeks=2), "labels_tags": ["en:ube"]} for _ in range(8)]
-    old = [{"date": as_of - timedelta(weeks=30), "labels_tags": ["en:ube"]} for _ in range(2)]
-    cands = analytics.facts_growth_candidates(recent + old, as_of, "food_beverage")
-    assert cands == [{"term": "ube", "sector": "food_beverage", "generator": "open_facts_croissance", "recent": 8,
-                      "baseline": 2, "growth": 3.0}]
 
 
 # ===========================================================================
@@ -1019,16 +1016,9 @@ def test_rg42_fenetres_ets_hebdo_en_semaines_calendaires():
     assert wins[0][0] == start + timedelta(weeks=3)                          # fin calendaire de la fenetre de S0..S3
 
 
-def test_rg44_nouveaute_sans_base_en_tete_et_terme_d_origine_affiche(session):
-    raw = [{"term": "ube", "sector": "food_beverage", "generator": "a", "recent": 6, "baseline": 2, "growth": 3.0},
-           {"term": "Tahini", "sector": "food_beverage", "generator": "b", "recent": 1},
-           {"term": "#Crème_Brûlée", "sector": "food_beverage", "generator": "c",
-            "recent": config.RADAR_NEW_MIN_RECENT + 3}]
-    out = analytics.radar_candidates(raw, known_terms=[], stoplist=set())
-    assert [c["term"] for c in out] == ["creme brulee", "ube", "tahini"]
-    assert out[0]["nouveau"] and out[0]["display_term"] == "Crème Brûlée" and not out[2]["nouveau"]
+def test_rg44_terme_d_origine_affiche(session):
     # La newsletter affiche le terme d'origine
-    cand = TrendCandidate(ngram=out[0]["term"], display_term=out[0]["display_term"], sector="food_beverage",
+    cand = TrendCandidate(ngram="creme brulee", display_term="Crème Brûlée", sector="food_beverage",
                           recent_count=8, baseline_count=0, rise_ratio=None, sources=["c"], status="suivi",
                           grouping="radar")
     session.add(cand)
@@ -1292,3 +1282,42 @@ def test_rg55_contexte_par_defaut_et_periodes():
 def test_rg55_etiquettes_calculees_depuis_la_date_de_debut():
     et = scoring.etiquettes_serie(_date(2023, 11, 27), 156)
     assert [(e["index"], e["texte"]) for e in et] == [(0, "nov. 2023"), (78, "mai 2025"), (155, "nov. 2026")]
+
+
+# --- RG84 : backtest avec Wikipedia comme seule source d'historique ------------------------------
+
+def test_rg84_backtest_wikipedia_tronque_et_signale_la_source(monkeypatch):
+    as_of = date(2020, 6, 28)
+    seen = []
+
+    def fake_json(url, params=None, **kw):
+        seen.append(url)
+        if "api.php" in url:
+            return {"query": {"pages": {"1": {"title": "Oat milk"}}}}, 1
+        start, day, items = date(2017, 7, 3), None, []
+        for i in range(7 * 200):
+            day = start + timedelta(days=i)
+            items.append({"timestamp": day.strftime("%Y%m%d") + "00", "views": 100 + i // 7})
+        return {"items": items}, 1
+    monkeypatch.setattr(collect, "http_get_json", fake_json)
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    case = {"term": "oat milk", "sector": "food_beverage", "label": "durable", "as_of": as_of}
+    out = runner.score_case(case, "wikipedia_pageviews")
+    assert out["source"] == "wikipedia_pageviews" and out["article"] == "Oat milk"
+    assert out["last_signal_week"] <= as_of
+    payload = runner.truncate_wikipedia({"series": [{"points": [{"date": "2020-06-28", "views": 1},
+                                                                 {"date": "2020-06-29", "views": 9}]}]}, as_of)
+    assert [p["date"] for p in payload["series"][0]["points"]] == ["2020-06-28"]
+    report = runner.run_backtest([case], "wikipedia_pageviews")
+    assert report["source_historique"] == "wikipedia_pageviews" and "une seule source" in report["avertissement_source"]
+    assert "avertissement_source" not in runner.run_backtest([], "google_trends")
+
+
+def test_rg84_cas_non_mesurable_sans_chiffre(monkeypatch, capsys):
+    monkeypatch.setattr(runner, "wiki_article", lambda term: "Dubai chocolate")
+    old = {"term": "dubai chocolate", "sector": "food_beverage", "label": "buzz", "as_of": date(2015, 1, 31)}
+    out = runner.score_case(old, "wikipedia_pageviews")
+    assert out["durability"] is None and "avant le debut" in out["error"]
+    runner.print_cases([{**out, "as_of": out["as_of"].isoformat()}])
+    line = capsys.readouterr().out.splitlines()[1]
+    assert "non mesurable" in line and not any(ch.isdigit() for ch in line.split("non mesurable")[1])

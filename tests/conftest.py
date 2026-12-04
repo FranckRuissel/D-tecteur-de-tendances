@@ -32,6 +32,11 @@ def pytest_configure(config):
 def offline_settings(monkeypatch, tmp_path):
     """Aucun test ne doit toucher le reseau ni Ollama."""
     monkeypatch.setattr(config, "LLM_ENABLED", False)
+    # RG57, RG58 : la decouverte est activee par les seuls tests qui la verifient (test_trending.py)
+    monkeypatch.setattr(config, "DISCOVERY_ENABLED", False)
+    monkeypatch.setattr(config, "DISCOVERY_EMBEDDINGS", False)
+    # RG64 : les tests historiques s'appuient sur la liste fixe, coupee par defaut en exploitation
+    monkeypatch.setattr(config, "WATCHLIST_ENABLED", True)
     # Les tests s'appuient sur les clients du seed (simules) : en production ils sont ignores
     monkeypatch.setattr(config, "CLIENTS_SIMULES_ACTIFS", True)
     agent.llm_cache.clear()
@@ -51,6 +56,23 @@ def offline_settings(monkeypatch, tmp_path):
     # RG42 a RG53 : aucune cle ni scraping, projections allegees et portee globale seulement
     monkeypatch.setitem(config.YOUTUBE, "api_key", "")
     monkeypatch.setitem(config.YOUTUBE, "pause_seconds", 0)
+    # Pause Google de la decouverte : aucune attente pendant les tests
+    monkeypatch.setattr(config, "DISCOVERY_GOOGLE_PAUSE_SECONDS", 0)
+    # RG73, RG74, RG75 : fichiers ecrits par la decouverte, jamais dans le depot pendant les tests
+    monkeypatch.setattr(config, "DISCOVERY_NGRAM_DIR", str(tmp_path / "ngrammes"))
+    monkeypatch.setattr(config, "DISCOVERED_TRENDS_PATH", str(tmp_path / "suivi" / "tendances_decouvertes.json"))
+    # RG85 : suivi par score de buzz coupe par defaut, les tests RG85 le reactivent (seuil 30)
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 1000.0)
+    # RG79 a RG82 : journaux, photo des regles et rapports dans le dossier du test
+    for name, file in (("REVIEW_JOURNAL_PATH", "journal_relecture.jsonl"), ("RULES_JOURNAL_PATH", "journal_regles.jsonl"),
+                       ("RULES_SNAPSHOT_PATH", "regles_appliquees.json"), ("REPORTS_DIR", "rapports")):
+        monkeypatch.setattr(config, name, str(tmp_path / "suivi" / file))
+    stoplist = tmp_path / "radar_stoplist.txt"
+    stoplist.write_text(Path(config.RADAR_STOPLIST_PATH).read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(config, "RADAR_STOPLIST_PATH", str(stoplist))
+    brands = tmp_path / "marques_exclues.txt"
+    brands.write_text(Path(config.BRANDS_EXCLUDED_PATH).read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(config, "BRANDS_EXCLUDED_PATH", str(brands))
     monkeypatch.setitem(config.PINTEREST, "access_token", "")
     monkeypatch.setitem(config.PINTEREST, "pause_seconds", 0)
     monkeypatch.setattr(config, "SCRAPING_ENABLED_SOURCES", [])

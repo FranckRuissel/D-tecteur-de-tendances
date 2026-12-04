@@ -37,7 +37,8 @@ services:
       # RG55 : 1 sert les JSON de data/seed/maquette sur /api/v1 (donnees_simulees = true). Lancer : DONNEES_SIMULEES=1 docker compose up -d api
       DONNEES_SIMULEES: "${DONNEES_SIMULEES:-0}"
     ports:
-      - "8000:8000"
+      # Publiee sur cette machine seulement. Pour un acces reseau, passer par un proxy HTTPS
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -49,6 +50,11 @@ services:
     volumes:
       # RG47 : apercus et envois en dry run partages avec le worker
       - outbox:/app/data/outbox
+      # RG74, RG75 : tendances decouvertes et liste d'exclusion, gardees hors de l'image et lisibles sur la machine
+      - ./data/suivi:/app/data/suivi
+      - ./data/seed/radar_stoplist.txt:/app/data/seed/radar_stoplist.txt
+      - ./data/marques_exclues.txt:/app/data/marques_exclues.txt
+      - ./data/regles.toml:/app/data/regles.toml
     restart: unless-stopped
 
   worker:
@@ -72,6 +78,10 @@ services:
     volumes:
       - gtcache:/app/data/cache
       - outbox:/app/data/outbox
+      - ./data/suivi:/app/data/suivi
+      - ./data/seed/radar_stoplist.txt:/app/data/seed/radar_stoplist.txt
+      - ./data/marques_exclues.txt:/app/data/marques_exclues.txt
+      - ./data/regles.toml:/app/data/regles.toml
     # RG50 : le worker reprend seul, avec rattrapage au demarrage
     restart: unless-stopped
 

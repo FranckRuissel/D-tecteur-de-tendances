@@ -1072,7 +1072,6 @@ class YouTubeCollector(Collector):
 # RG53 Pinterest Trends (API officielle v5, secours par scraping desactive)
 # ---------------------------------------------------------------------------
 
-
 class PinterestTrendsCollector(Collector):
     """
     RG53 : mots-cles en tendance par region (API v5, include_keywords = termes de

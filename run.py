@@ -73,6 +73,7 @@ def worker_main():
     def handle(signum, frame):
         log_worker.info("worker | arret demande")
         stop["flag"] = True
+        pipeline.stop_current_run()           # RG69
 
     signal.signal(signal.SIGINT, handle)
     signal.signal(signal.SIGTERM, handle)
@@ -138,6 +139,8 @@ def load_seed_files(seed_dir=None):
     events.csv : les lignes avec trend_id sont les evenements connus (RG06)."""
     seed_dir = Path(seed_dir or config.SEED_DIR)
     trends = [TrendIn.model_validate(t) for t in _read_json(seed_dir / "trends.json")]
+    # RG74 : les tendances promues par la decouverte sont lues dans un fichier a part, jamais dans trends.json
+    trends += pipeline.discovered_trends_in()
     clients = [ClientIn.model_validate(c) for c in _read_json(seed_dir / "clients.json")]
     cases = []
     for row in _read_csv(seed_dir / "comparable_cases.csv"):
@@ -156,6 +159,12 @@ def load_seed_files(seed_dir=None):
 
 def seed(session, seed_dir=None):
     trends, clients, cases, events = load_seed_files(seed_dir)
+    if not config.WATCHLIST_ENABLED:
+        # RG64 : liste fixe coupee. Les evenements dependent d'une tendance de cette liste.
+        # RG70 : la liste de validation reste chargee (test de reussite), RG74 les decouvertes aussi.
+        trends = [t for t in trends if t.origine != "surveillance"]
+        kept = {t.id for t in trends}
+        events = [e for e in events if e.trend_id in kept]
 
     for t in trends:
         data = t.model_dump(mode="json")
@@ -163,6 +172,8 @@ def seed(session, seed_dir=None):
         existing = session.get(Trend, t.id)
         if existing is None:
             session.add(Trend(**data))
+        elif t.origine == "decouverte":
+            continue        # RG74 : une tendance decouverte deja en base garde ses termes et son historique
         else:
             for key, value in data.items():
                 setattr(existing, key, value)
@@ -365,17 +376,51 @@ def _signal_as_dict(sig):
             "volume": sig.signal_volume, "data": sig.sector_data}
 
 
-def score_case(case):
-    """Collecte Google Trends jusqu'a as_of, normalise, calcule durabilite et saisonnalite."""
+# RG84 : sources d'historique du backtest. Wikipedia sert de repli quand Google Trends repond 429.
+BACKTEST_SOURCES = ("google_trends", "wikipedia_pageviews")
+WIKI_FIRST_DAY = date(2015, 7, 1)          # premier jour servi par l'API Wikimedia des vues de pages
+
+
+def wiki_article(term):
+    """RG84 : article de Wikipedia en anglais pour un terme, redirections suivies. None si absent ou injoignable."""
+    try:
+        data, _ = collect.http_get_json("https://en.wikipedia.org/w/api.php", params={
+            "action": "query", "titles": term[:1].upper() + term[1:], "redirects": 1, "format": "json"})
+        page = next(iter(data["query"]["pages"].values()))
+    except Exception as exc:                 # noqa: BLE001 : un cas non mesurable n'arrete pas le backtest
+        log_backtest.warning("article wikipedia de %s introuvable : %s", term, exc)
+        return None
+    return None if "missing" in page else page["title"]
+
+
+def truncate_wikipedia(payload, as_of):
+    """RG84 : supprime tout point de vues posterieur a as_of."""
+    return {**payload, "series": [{**s, "points": [p for p in s["points"] if p["date"] <= as_of.isoformat()]}
+                                  for s in payload.get("series") or []]}
+
+
+def score_case(case, source="google_trends"):
+    """Collecte l'historique (Google Trends ou Wikipedia, RG84) jusqu'a as_of, normalise, calcule durabilite et saisonnalite."""
     as_of = case["as_of"]
     since = as_of - timedelta(weeks=HISTORY_WEEKS)
     trend = {"id": "bt_" + case["term"].replace(" ", "_"), "label": case["term"], "sector": case["sector"],
              "query_terms": {"google_trends": [case["term"]]}}
-    res = collect.GoogleTrendsCollector().safe_collect(trend, case.get("market") or None, since, as_of)
+    case = {**case, "source": source}
+    if source == "wikipedia_pageviews":
+        article = wiki_article(case["term"])
+        case["article"] = article
+        if article is None:
+            return {**case, "error": "aucun article Wikipedia en anglais", "durability": None, "acf52": None}
+        trend["query_terms"] = {"wikipedia_pageviews": [{"project": "en.wikipedia", "article": article}]}
+        if as_of < WIKI_FIRST_DAY:
+            return {**case, "error": "as_of_date avant le debut des donnees Wikipedia", "durability": None, "acf52": None}
+        res = collect.WikipediaPageviewsCollector().safe_collect(trend, None, max(since, WIKI_FIRST_DAY), as_of)
+    else:
+        res = collect.GoogleTrendsCollector().safe_collect(trend, case.get("market") or None, since, as_of)
     if res["status"] != "success":
         return {**case, "error": res.get("error"), "durability": None, "acf52": None}
-    payload = truncate_payload(res["payload"], as_of)
-    obs = {"id": 0, "source_name": "google_trends", "source_url": None, "market": res["market"],
+    payload = (truncate_wikipedia if source == "wikipedia_pageviews" else truncate_payload)(res["payload"], as_of)
+    obs = {"id": 0, "source_name": source, "source_url": None, "market": res["market"],
            "status": "success", "raw_payload": payload}
     # today = lendemain d'as_of : la derniere semaine close est la semaine d'as_of au plus
     signals = [_signal_as_dict(s) for s in collect.normalize_observation(obs, trend, [], as_of + timedelta(days=1))]
@@ -450,11 +495,16 @@ def confusion(results, threshold):
     return matrix
 
 
-def run_backtest(cases):
-    results = [score_case(c) for c in cases]
+def run_backtest(cases, source="google_trends"):
+    results = [score_case(c, source) for c in cases]
     usable = [r for r in results if r.get("durability") is not None or r.get("acf52") is not None]
     report = {"cases_used": len(usable), "cases_failed": [r["term"] for r in results if r not in usable],
-              "warning": "Echantillon tres petit. Ce rapport ne donne aucun taux de precision commerciale."}
+              "warning": "Echantillon tres petit. Ce rapport ne donne aucun taux de precision commerciale.",
+              "source_historique": source}
+    if source != "google_trends":            # RG84
+        report["avertissement_source"] = ("Mesure sur une seule source (" + source + ", articles en anglais) : "
+                                          "Google Trends est bloque (429). Les scores n'ont pas leur confirmation "
+                                          "multi-sources habituelle.")
     if len(usable) < 4:
         report["status"] = "insuffisant"
         report["message"] = "Cas insuffisants pour calibrer et evaluer (minimum 4 cas avec as_of_date)."
@@ -469,6 +519,24 @@ def run_backtest(cases):
                        "confusion_matrix": confusion(evalu, threshold)})
     report["per_case"] = [{k: (v.isoformat() if isinstance(v, date) else v) for k, v in r.items()} for r in results]
     return report
+
+
+def print_cases(rows, threshold=None):
+    """RG84 : un cas par ligne. Un cas non mesurable affiche sa raison, jamais de chiffre."""
+    print("terme".ljust(17) + "label".ljust(10) + "as_of".ljust(12) + "article".ljust(22) + "v1".ljust(26)
+          + "v2".ljust(26) + "predit")
+    for r in rows:
+        head = r["term"].ljust(17) + str(r.get("label")).ljust(10) + str(r.get("as_of"))[:10].ljust(12) \
+            + str(r.get("article") or "-")[:21].ljust(22)
+        if r.get("durability") is None and r.get("acf52") is None:
+            print(head + "non mesurable : " + str(r.get("error") or "donnees insuffisantes")[:90])
+            continue
+        v1 = (str(round(r["durability"], 1)) + " " + str(r.get("classification"))) if r.get("durability") is not None \
+            else "non calculable"
+        v2 = (str(round(r["v2_durability"], 1)) + " " + str(r.get("v2_classification"))) \
+            if r.get("v2_durability") is not None else "non calculable"
+        pred = predict(r, threshold) if threshold is not None else None
+        print(head + v1[:25].ljust(26) + v2[:25].ljust(26) + (pred or "sans seuil calibre"))
 
 
 def print_matrix(matrix):
@@ -561,6 +629,8 @@ def backtest_main(argv=None):
     parser = argparse.ArgumentParser(prog="run.py backtest")
     parser.add_argument("--compare", nargs=2, metavar=("V1", "V2"))
     parser.add_argument("--ets", action="store_true", help="comparateur ets_adaptive contre ets_intensity (RG42)")
+    parser.add_argument("--source", choices=BACKTEST_SOURCES, default="google_trends",
+                        help="source d'historique (RG84) : wikipedia_pageviews si Google Trends repond 429")
     args, _ = parser.parse_known_args(argv)
     if args.ets:
         with make_session_factory(init_db(make_engine()))() as session:
@@ -578,14 +648,14 @@ def backtest_main(argv=None):
         with make_session_factory(init_db(make_engine()))() as session:
             print_comparison(compare_versions(session=session))
         return
-    _backtest_v1()
+    _backtest_v1(args.source)
 
 
-def _backtest_v1():
+def _backtest_v1(source="google_trends"):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cases, skipped = load_cases()
     print(str(len(cases)) + " cas utilisables, " + str(len(skipped)) + " ignores (as_of_date ou label manquant)")
-    report = run_backtest(cases)
+    report = run_backtest(cases, source)
     report["skipped"] = skipped
     with make_session_factory(init_db(make_engine()))() as session:
         report["batch"] = store_backtest(session, [{**r, "as_of": cases_as_of(r)} for r in report["per_case"]])
@@ -596,6 +666,9 @@ def _backtest_v1():
     else:
         print(report["message"])
     print(report["warning"])
+    if report.get("avertissement_source"):
+        print(report["avertissement_source"])
+    print_cases(report["per_case"], report.get("threshold"))
     print("Rapport : " + str(REPORT_PATH))
 
 
@@ -854,6 +927,43 @@ def run_main(argv=None):
         return 0 if r.status == RunStatus.SUCCESS else 1
 
 
+def export_main():
+    """RG80 : ecrit data/suivi/exports/<date>/ (dossier monte dans Docker) collecte.csv, normalisation.csv, candidats.csv et scores.csv."""
+    folder = Path(config.DATA_DIR) / "suivi" / "exports" / date.today().isoformat()
+    folder.mkdir(parents=True, exist_ok=True)
+    with make_session_factory(init_db(make_engine()))() as session:
+        for step in pipeline.EXPORT_STEPS:
+            path = folder / (step + ".csv")
+            path.write_text(pipeline.export_csv(session, step), encoding="utf-8")
+            print(step.ljust(14) + str(path) + " (" + str(path.read_text(encoding="utf-8").count("\n") - 1) + " lignes)")
+    return 0
+
+
+def regles_main():
+    """RG81 : valide data/regles.toml, explique en francais simple les regles appliquees, journalise les changements."""
+    ok, lines = config.rules_report()
+    print("\n".join(lines))
+    return 0 if ok else 1
+
+
+def rapport_main():
+    """RG82 : rapport lisible du dernier calcul (etat des sources, termes, candidats, rejets, anomalies)."""
+    with make_session_factory(init_db(make_engine()))() as session:
+        print(pipeline.run_report(session))
+    return 0
+
+
+def discover_main():
+    """RG62 : decouverte immediate de ce qui monte, avec le score des termes promus."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    with make_session_factory(init_db(make_engine()))() as session:
+        seed(session)
+        r = pipeline.run_now(session, requested_by="cli", **pipeline.run_params_for_kind("discover"))
+        print(json.dumps({"run_id": r.id, "status": r.status.value, "error": r.error,
+                          "decouverte": (r.source_status or {}).get("_trending")}, indent=2, ensure_ascii=False, default=str))
+        return 0 if r.status == RunStatus.SUCCESS else 1
+
+
 def digest_main():
     """make digest : composition des editions de la semaine, apercu ecrit dans data/outbox."""
     import newsletter
@@ -937,6 +1047,7 @@ COMMANDS = {
     "run": run_main,
     "ingest": ingest_main,
     "digest": digest_main,
+    "discover": discover_main,
     "send": send_main,
     "ets-calibrate": ets_calibrate_main,
     "backtest": backtest_main,
@@ -945,6 +1056,9 @@ COMMANDS = {
     "revoke-key": revoke_key_main,
     "purge": purge_main,
     "doctor": doctor_main,
+    "export": export_main,
+    "regles": regles_main,
+    "rapport": rapport_main,
 }
 
 ARGV_COMMANDS = {"backtest", "create-key", "revoke-key", "ingest", "purge", "run", "send"}

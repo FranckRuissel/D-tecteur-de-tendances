@@ -49,6 +49,7 @@ Les fichiers CSS et les photos ne changent pas le contrat.
 | POST | /rendez-vous | Déclare un rendez-vous (201, 409 si déjà déclaré, 422 si trop tard) | TP.ecrireRendezVous |
 | GET | /parcours | Avancement : configuré, newsletter lue, rendez-vous pris | TP.avancement |
 | GET | /sante | État du service | nouveau |
+| GET | /decouvertes | Candidats et promotions récents de la découverte, lecture seule. Filtre `statut` | nouveau |
 
 Pagination des listes : `limit` (50 par défaut) et `offset`.
 
@@ -83,7 +84,10 @@ Elle dépend de l'utilisateur : `rubrique`, `temps`, `dans_newsletter` et `trop_
   "sparkline": [10.9, 11.5, null, 14.4],
   "vignette_url": "https://.../yuzu-120.jpg",
   "trop_tard": { "depuis": null, "retrait_le": null },
-  "dans_newsletter": true
+  "dans_newsletter": true,
+  "origine_suivi": "surveillance",
+  "nature": "tendance",
+  "detectee_le": null
 }
 ```
 
@@ -95,7 +99,99 @@ Valeurs possibles :
 - `fenetre` vaut `null` si la fenêtre n'est pas estimable. Dans ce cas `temps`, `cycle_mois` et `marge_*` valent aussi `null`.
 - `sparkline` : au plus 60 points, `null` quand la donnée est absente.
 
+- `origine_suivi` (facultatif) : `surveillance` (liste suivie par l'équipe) ou `decouverte` (trouvée par les sources, RG60). Le champ `origine` de la fiche reste le pays d'origine.
+- `nature` (facultatif) : `buzz` ou `tendance`, `null` tant que la durabilité n'est pas calculée (RG61).
+- `detectee_le` (facultatif) : date de détection d'une tendance découverte.
+- Une tendance découverte observée depuis moins de 8 semaines est servie au maximum en classe `emergente` (RG61). Le score ne change pas.
+
+Le paramètre `origine=decouverte` ou `origine=surveillance` filtre la liste. Une tendance découverte récente a souvent un score sous la classe `emergente` : ajouter `inclure=signal_faible` pour la voir.
+
 Par défaut la liste ne contient que les classes `emergente` et au-dessus. Le paramètre `inclure=signal_faible` ajoute les autres.
+
+### 4.1 bis Découvertes (GET /decouvertes, RG63)
+
+Liste paginée, triée par score de buzz décroissant, scores absents en dernier.
+
+```json
+{
+  "id": "dec-3",
+  "terme": "Cloud perfume",
+  "secteur": "fragrance",
+  "statut": "suivi",
+  "nature": "buzz",
+  "score_buzz": 61.2,
+  "nb_sources": 2,
+  "marques": null,
+  "sources": ["google_daily", "pinterest"],
+  "premiere_observation": "2026-11-24",
+  "derniere_observation": "2026-12-02",
+  "tendance_id": "cand_3",
+  "familles": ["google", "pinterest"],
+  "signaux": [
+    {"source": "pinterest", "famille": "pinterest", "date": "2026-12-02", "marche": "FR",
+     "valeur_brute": null, "rang": 12, "hausse": 3.4, "marques": null, "reference": "cloud perfume"}
+  ],
+  "raison": "Promu : signal de recherche ou de contenu (pinterest) confirmé par 2 familles de sources (google, pinterest), en attente de relecture.",
+  "decisions": [
+    {"date": "2026-12-03T09:12:00+00:00", "action": "rename", "ancien_nom": "cloud perfum", "nouveau_nom": "Cloud perfume"}
+  ]
+}
+```
+
+Champs ajoutés (RG79, transparence, tous facultatifs pour le front) :
+
+- `familles` : familles de sources distinctes. Deux familles au moins sont exigées pour une promotion.
+- `signaux` : observations brutes les plus récentes (20 au plus) avec source, date, marché et valeur. Une valeur absente vaut `null`, jamais 0.
+- `raison` : phrase qui explique le statut (promotion, attente, refus, retrait, fusion).
+- `decisions` : décisions de relecture datées (`approve`, `reject` avec `motif`, `rename`, `merge`, `sector`, `note`).
+
+- `statut` : `candidat` (observé), `suivi` (promu, historique et scores calculés), `publie` (validé par un administrateur), `rejete`.
+- `score_buzz` : de 0 à 100, `null` si les données sont insuffisantes. Le front affiche un tiret, jamais 0.
+- `sources` : `google_daily`, `google_rising`, `wikipedia_top`, `facts_food`, `facts_beauty`, `pinterest`, `youtube`, `press`, `gdelt`.
+- `statut` peut aussi valoir `retire` (sans signal depuis 6 semaines, historique conservé) ou `fusionne` (regroupé avec un autre terme en relecture).
+- `tendance_id` : `null` tant que le terme n'est pas promu.
+- `marques` : nombre de marques différentes parmi les produits récents (Open Facts), `null` pour les autres sources.
+
+Champs à afficher côté front : `terme`, `secteur`, `statut`, `nature`, `score_buzz`, `nb_sources`, `premiere_observation`. Sur les tendances : un repère « découverte » quand `origine_suivi` vaut `decouverte`, avec `detectee_le` et `nature`.
+
+### 4.1 ter Relecture, exports et rapport (routes d'administration, préfixe `/api`, hors `/api/v1`)
+
+Ajouts sans changement des routes existantes.
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | /api/candidates | File de relecture. Chaque candidat porte aussi `first_observed`, `last_observed`, `buzz_score`, `n_sources`, `familles`, `signaux`, `raison`, `decisions` |
+| PATCH | /api/candidates/{id} | Décision de relecture, rôle admin (voir le corps ci-dessous) |
+| GET | /api/exports/{etape}.csv | Export CSV, séparateur point-virgule. `etape` : `collecte`, `normalisation`, `candidats`, `scores` |
+| GET | /api/runs/{id}/rapport | Rapport du calcul en français simple (texte) : état des sources, termes extraits, candidats, refus, anomalies |
+
+Découvertes suivies (RG85), champs facultatifs ajoutés sans rien changer aux champs existants :
+
+- Chaque élément de `GET /api/trends` et de `top_trends` dans `GET /api/dashboard` porte `origine` (`officielle` ou `decouverte`), `score` (0 à 100, `null` si inconnu) et `score_type` (`ets` : score calculé par la chaîne officielle, ETS puis durabilité, ou `buzz` : score de buzz, toujours utilisé pour une découverte depuis RG90, sa durabilité étant dans `score_ets`). Le champ existant `trend.origine` garde ses valeurs (`surveillance`, `decouverte`).
+- `kpis` de `GET /api/dashboard` porte `trends_official` et `trends_discovered`, avec `trends_tracked = trends_official + trends_discovered`.
+- Une découverte dont le score de buzz dépasse 30 passe au statut `surveille` dans `GET /api/candidates` et entre dans les tendances suivies, au plus 10 nouvelles par nuit et 40 en tout. À 30 ou moins, elle reste au statut `candidat`, comme avant. La confirmation (`suivi`) exige toujours plus de 60 et 2 familles de sources.
+- « À surveiller » désigne les tendances classées `Weak Signal` (score de 40 à 59). `kpis.watchlist` compte les couples client et tendance en veille, affichés « pistes client en veille ».
+
+Concept, marque, statut et analyse des découvertes (RG86 à RG88), champs facultatifs :
+
+- Éléments de `GET /api/trends` d'origine `decouverte` : `statut_decouverte` (`surveille` affiché « Suivie, non confirmée », `suivi` confirmée, `publie`), `parent_trend` (concept parent, par exemple « Ube »), `parent_trend_id` (tendance officielle ou de validation du concept, `null` sinon), `marque` (marque reconnue dans le terme, `null` sinon), `analyse_ia` (`prete` ou `en_attente`, affiché « Analyse IA en attente »).
+- Score d'une découverte (RG90) : `score` reste le score de buzz et `score_type` vaut `buzz`. La durabilité calculée est dans `score_ets`, à côté. Quand la série hebdomadaire vaut zéro sur toute la période, `score_ets` est `null` et `score_ets_flag` vaut `serie_nulle`. Le front affiche alors « Pas assez de signal », jamais 0 (RG05). Les tendances officielles ne changent pas.
+- `GET /api/candidates` et `GET /api/v1/decouvertes` : `parent_trend`, `parent_trend_id`, `marque`. Le champ existant `marques` (nombre de marques Open Facts) ne change pas.
+- `kpis.concepts_discovered` de `GET /api/dashboard` : concepts distincts parmi les découvertes suivies (« dont N concepts distincts »).
+- L'analyse IA d'une découverte est lue dans le champ existant `narrative` de `GET /api/trends/{id}`. Elle est rédigée à chaque calcul pour 5 découvertes au plus, sans chiffre inventé (RG18), avec le modèle de repli si le LLM échoue.
+- Une tendance qui a moins de 8 semaines de signal est ignorée par la prévision, le bon moment et le résumé IA. Elle est listée dans `source_status._historique_insuffisant` du calcul.
+
+Champ `jeu_demo` (booléen, RG83) ajouté à `GET /api/dashboard` et `GET /api/health` : `true` quand l'API sert le jeu de démonstration figé. Le front affiche alors « Données de démonstration ».
+
+Corps de `PATCH /api/candidates/{id}` :
+
+```json
+{"action": "reject", "motif": "marque", "note": "nom commercial"}
+```
+
+- `action` : `approve`, `reject`, `rename` (avec `nouveau_nom`), `merge` (avec `fusion_avec`, identifiant du candidat cible), `sector` (avec `sector`), `note` (avec `note`).
+- `motif` (pour `reject`) : `marque` ajoute le terme à `data/marques_exclues.txt`, toute autre valeur l'ajoute à la liste d'exclusion de mots.
+- Chaque décision est écrite avec sa date et la clé qui l'a prise dans `data/suivi/journal_relecture.jsonl`.
 
 ### 4.2 Fiche tendance
 

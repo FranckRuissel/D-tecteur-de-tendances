@@ -1,0 +1,11 @@
+# RG83 : profil de presentation sur le jeu de demonstration fige.
+# Lancement : docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d api
+# Les 8 tendances de la liste de suivi et les 6 clients simules du seed sont montres.
+# /api/dashboard et /api/health renvoient jeu_demo = true, les clients portent client_data_source = simule.
+# Le worker n'est pas concerne : le jeu reste fige pendant la presentation.
+services:
+  api:
+    environment:
+      JEU_DEMO: "1"
+      WATCHLIST_ENABLED: "true"
+      CLIENTS_SIMULES: "1"

@@ -211,7 +211,9 @@ def test_double_opt_in_et_desinscription_en_un_clic(client, session, composed):
     assert client.get("/api/subscriptions/confirm/" + token).status_code == 200
     assert client.get("/api/subscriptions/confirm/" + token).status_code == 404   # usage unique
     assert _send(session).get("dry_run") == 1
-    page = next(_outbox().glob("*_sub" + str(sub.id) + ".html")).read_text(encoding="utf-8")
+    # La confirmation porte le meme suffixe : sans ce filtre, le resultat dependait de l'ordre du systeme de fichiers
+    page = next(p for p in _outbox().glob("*_sub" + str(sub.id) + ".html")
+                if not p.name.startswith("confirmation")).read_text(encoding="utf-8")
     link = re.search(r"/api/subscriptions/unsubscribe/([A-Za-z0-9_.\-]+)", page).group(1)
     assert client.get("/api/subscriptions/unsubscribe/" + link).status_code == 200    # sans cle d'API
     assert client.get("/api/subscriptions/unsubscribe/" + link).status_code == 404

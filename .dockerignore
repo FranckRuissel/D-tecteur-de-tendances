@@ -2,8 +2,16 @@
 __pycache__
 .pytest_cache
 .env
+.env*
+**/.env*
+.git
+te
+front/config.local.js
+data/exports
 data/trendpulse.db
 data/cache
 .DS_Store
 data/outbox
 tests
+sauvegardes
+data/suivi

@@ -1,0 +1,32 @@
+# RG87 : marques reconnues pour l'attribution (colonne Marques), jamais pour exclure un terme.
+# Format : Nom affiche | variante | variante. Les marques de marques_exclues.txt sont aussi reconnues.
+Dairy Queen | dairy queen | dq
+Chobani | chobani
+Red Bull | red bull | redbull
+J.CO | jco | j co
+Purely Elizabeth | purely elizabeth
+Starbucks | starbucks
+Dunkin' | dunkin | dunkin donuts
+Trader Joe's | trader joe | trader joes
+Costco | costco
+Oreo | oreo
+Kit Kat | kit kat | kitkat
+Lindt | lindt
+Ferrero | ferrero
+Nutella | nutella
+Haagen-Dazs | haagen dazs
+Ben & Jerry's | ben jerry | ben jerrys
+McDonald's | mcdonald | mcdonalds
+Tim Hortons | tim hortons
+Krispy Kreme | krispy kreme
+Sephora | sephora
+The Ordinary | the ordinary
+CeraVe | cerave
+La Roche-Posay | la roche posay
+Rhode | rhode
+Glossier | glossier
+Laneige | laneige
+Cosrx | cosrx
+Beauty of Joseon | beauty of joseon
+Dior | dior
+Chanel | chanel

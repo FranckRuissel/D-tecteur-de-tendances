@@ -6,7 +6,7 @@ import re
 from datetime import date, datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import (
@@ -134,6 +134,10 @@ class TrendIn(BaseModel):
     profile: TrendProfile = Field(default_factory=TrendProfile)
     to_confirm: bool = False
     notes: Optional[str] = None
+    # RG70 : "surveillance" = liste de suivi (les 8 de depart), "validation" = tendances deja connues,
+    # servent seulement au test de reussite (run.py backtest), jamais collectees chaque jour ni comptees comme decouvertes
+    # RG74 : "decouverte" = tendance promue par la decouverte, lue dans data/suivi/tendances_decouvertes.json
+    origine: Literal["surveillance", "validation", "decouverte"] = "surveillance"
 
 
 class LaunchWindow(BaseModel):
@@ -395,6 +399,10 @@ class TrendOut(ORMModel):
     profile: dict[str, Any]
     first_seen_date: Optional[date] = None
     first_seen_market: Optional[str] = None
+    # RG60, RG61 : champs ajoutes, facultatifs
+    origine: Optional[str] = None
+    detectee_le: Optional[date] = None
+    nature: Optional[str] = None
 
 
 class TrendScoreOut(ORMModel):
@@ -419,6 +427,21 @@ class TrendScoreOut(ORMModel):
 class TrendListItem(BaseModel):
     trend: TrendOut
     latest_score: Optional[TrendScoreOut] = None
+    # RG85 : champs ajoutes, facultatifs. origine : officielle ou decouverte. score_type : ets (score calcule par la
+    # chaine officielle, ETS puis durabilite) ou buzz (score de buzz de la decouverte, tant qu'aucun score ETS n'existe)
+    origine: Optional[str] = None
+    score_type: Optional[str] = None
+    score: Optional[float] = None
+    # RG85 a RG88 : champs ajoutes, facultatifs, pour les decouvertes seulement
+    statut_decouverte: Optional[str] = None     # surveille (suivie, non confirmee), suivi (confirmee), publie
+    parent_trend: Optional[str] = None          # concept parent (matcha, ube, pistache...)
+    parent_trend_id: Optional[str] = None       # tendance officielle ou de validation du concept, si elle existe
+    marque: Optional[str] = None                # marque reconnue dans le terme
+    analyse_ia: Optional[str] = None            # prete ou en_attente
+    # RG90 : champs ajoutes, facultatifs. Durabilite (ETS) d'une decouverte, a cote du score de buzz qui reste affiche.
+    # null quand elle n'est pas calculee ou quand la serie est nulle sur toute la periode (score_ets_flag serie_nulle)
+    score_ets: Optional[float] = None
+    score_ets_flag: Optional[str] = None
 
 
 class WeeklyPoint(BaseModel):
@@ -548,7 +571,7 @@ class AlertOut(ORMModel):
 class RunCreate(BaseModel):
     requested_by: str = "api"
     # RG50 : full (pipeline complet), daily (collecte rapide), digest (composition des editions)
-    kind: str = Field(default="full", pattern="^(full|daily|digest)$")
+    kind: str = Field(default="full", pattern="^(full|daily|digest|discover|historique)$")
     sources: Optional[list[str]] = None
     trend_ids: Optional[list[str]] = None
     as_of_date: Optional[date] = None
@@ -576,6 +599,11 @@ class DashboardKpis(BaseModel):
     last_run_id: Optional[int] = None
     last_run_status: Optional[RunStatus] = None
     last_run_finished_at: Optional[datetime] = None
+    # RG85 : champs ajoutes, facultatifs. trends_tracked = trends_official + trends_discovered
+    trends_official: Optional[int] = None
+    trends_discovered: Optional[int] = None
+    # RG87 : concepts distincts parmi les decouvertes suivies
+    concepts_discovered: Optional[int] = None
 
 
 class DashboardOut(BaseModel):
@@ -583,6 +611,8 @@ class DashboardOut(BaseModel):
     top_trends: list[TrendListItem]
     alerts: list[AlertOut]
     source_status: dict[str, Any]
+    # RG83 : vrai quand l'API sert le jeu de demonstration fige
+    jeu_demo: bool = False
 
 
 class PitchOut(BaseModel):
@@ -604,6 +634,8 @@ class HealthOut(BaseModel):
     worker_last_seen: Optional[datetime] = None
     last_success_run_age_hours: Optional[float] = None
     last_issue_at: Optional[datetime] = None
+    # RG83 : vrai quand l'API sert le jeu de demonstration fige
+    jeu_demo: bool = False
 
 
 
@@ -857,12 +889,31 @@ class TrendCandidateOut(ORMModel):
     status: str
     grouping: str
     created_at: datetime
+    # RG79 transparence (ajouts, facultatifs) : familles, signaux bruts, raison de promotion ou de refus, decisions
+    first_observed: Optional[date] = None
+    last_observed: Optional[date] = None
+    buzz_score: Optional[float] = None
+    n_sources: Optional[int] = None
+    familles: list[str] = Field(default_factory=list)
+    signaux: list[dict[str, Any]] = Field(default_factory=list)
+    raison: Optional[str] = None
+    decisions: list[dict[str, Any]] = Field(default_factory=list)
+    # RG87 : concept parent et marque reconnue, facultatifs
+    parent_trend: Optional[str] = None
+    parent_trend_id: Optional[str] = None
+    marque: Optional[str] = None
 
 
 class CandidatePatch(BaseModel):
-    """RG44 : decision admin. approve fait passer a publie, reject a rejete. sector classe un a_classer."""
-    action: str = Field(pattern="^(approve|reject)$")
+    """RG44 : decision admin. approve fait passer a publie, reject a rejete. sector classe un a_classer.
+    RG79 : file de relecture, actions ajoutees : rename (nouveau_nom), merge (fusion_avec), sector, note."""
+    action: str = Field(pattern="^(approve|reject|rename|merge|sector|note)$")
     sector: Optional[Sector] = None
+    nouveau_nom: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    fusion_avec: Optional[int] = None
+    note: Optional[str] = Field(default=None, max_length=500)
+    # RG77 : motif d'un rejet. "marque" alimente data/marques_exclues.txt, sinon radar_stoplist.txt
+    motif: Optional[str] = Field(default=None, pattern="^(marque|bruit|personne|lieu|actualite|autre)$")
 
 
 # ---------------------------------------------------------------------------
@@ -981,6 +1032,10 @@ class Trend(Base):
     first_seen_market: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)
     to_confirm: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # RG60 : surveillance (liste) ou decouverte (sources), date de detection. RG61 : buzz ou tendance
+    origine: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default="surveillance")
+    detectee_le: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    nature: Mapped[Optional[str]] = mapped_column(String(12), nullable=True)
 
 
 class Client(Base):
@@ -1281,6 +1336,14 @@ class AccessLog(Base):
     client_id: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
 
 
+def is_followed(trend):
+    """RG64 : liste fixe coupee, seules les tendances d'origine decouverte sont suivies et affichees.
+    RG70 : une tendance de la liste de validation n'est jamais suivie."""
+    if trend.origine == "validation":
+        return False
+    return config.WATCHLIST_ENABLED or trend.origine == "decouverte"
+
+
 class TrendCandidate(Base):
     """RG28 : candidats de concepts emergents, statut "a valider", jamais scores ni alertes."""
     __tablename__ = "trend_candidates"
@@ -1296,6 +1359,28 @@ class TrendCandidate(Base):
     sources: Mapped[list] = mapped_column(JSONType, default=list)
     status: Mapped[str] = mapped_column(String(20), default="à valider")
     grouping: Mapped[str] = mapped_column(String(20), default="ngrammes")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # RG60 : etat courant du candidat decouvert (ngram = terme canonique, sector = domaine)
+    first_observed: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    last_observed: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    n_sources: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    buzz_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+
+
+class TrendMention(Base):
+    """RG60 : une apparition d'un candidat dans une source. Ajout seulement (RG14)."""
+    __tablename__ = "trend_mentions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    candidate_id: Mapped[int] = mapped_column(Integer, index=True)
+    run_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    source: Mapped[str] = mapped_column(String(40))
+    market: Mapped[str] = mapped_column(String(2))
+    observed_on: Mapped[date] = mapped_column(Date, index=True)
+    value: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    ratio: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    brand_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)   # RG67, null hors Open Facts
+    ref: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -1720,6 +1805,35 @@ class TendanceAllegee(BaseModel):
     vignette_url: Optional[str] = None
     trop_tard: TropTard = Field(default_factory=TropTard)
     dans_newsletter: bool = False
+    # RG63 : "origine" existe deja sur la fiche (pays d'origine), d'ou le nom origine_suivi
+    origine_suivi: Optional[str] = None
+    nature: Optional[str] = None
+    detectee_le: Optional[date] = None
+
+
+class Decouverte(BaseModel):
+    """RG63 : candidat ou promotion recente. score_buzz null = donnees insuffisantes."""
+    id: str
+    terme: str
+    secteur: Optional[str] = None
+    statut: str
+    nature: Optional[str] = None
+    score_buzz: Optional[float] = None
+    nb_sources: Optional[int] = None
+    marques: Optional[int] = None          # RG67, null hors Open Facts
+    sources: list[str] = Field(default_factory=list)
+    premiere_observation: Optional[date] = None
+    derniere_observation: Optional[date] = None
+    tendance_id: Optional[str] = None
+    # RG79 transparence (ajouts) : familles, signaux bruts (source, date, valeur, rang, hausse), raison, decisions
+    familles: list[str] = Field(default_factory=list)
+    signaux: list[dict[str, Any]] = Field(default_factory=list)
+    raison: Optional[str] = None
+    decisions: list[dict[str, Any]] = Field(default_factory=list)
+    # RG87 : concept parent et marque reconnue, facultatifs
+    parent_trend: Optional[str] = None
+    parent_trend_id: Optional[str] = None
+    marque: Optional[str] = None
 
 
 class TendanceFiche(TendanceAllegee):
@@ -1988,11 +2102,6 @@ class SanteV1(BaseModel):
     version: str
 
 
-class ErreurV1(BaseModel):
-    code: str
-    message: str
-
-
 T = TypeVar("T")
 
 
@@ -2204,6 +2313,9 @@ def upgrade_db(engine):
                 guard = "IF NOT EXISTS " if is_pg else ""
                 conn.execute(text("ALTER TABLE " + table.name + " ADD COLUMN " + guard + col.name + " " + ddl_type))
                 added.append(table.name + "." + col.name)
+        # RG60 : les tendances d'avant la decouverte passent a surveillance, les suivis du radar a decouverte
+        conn.execute(text("UPDATE trends SET origine = 'decouverte' WHERE origine IS NULL AND substr(id, 1, 5) = 'cand_'"))
+        conn.execute(text("UPDATE trends SET origine = 'surveillance' WHERE origine IS NULL"))
     create_agent_views(engine)
     create_app_role(engine)
     return added

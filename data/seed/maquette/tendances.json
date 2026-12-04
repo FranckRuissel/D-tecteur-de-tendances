@@ -970,6 +970,9 @@
  },
  "hojicha": {
   "id": "hojicha",
+  "origine_suivi": "decouverte",
+  "nature": "tendance",
+  "detectee_le": "2026-09-14",
   "nom": "Hojicha, le thé vert torréfié",
   "secteur": "food",
   "quoi": "Le thé vert torréfié japonais gagne les boissons et les desserts en France.",
@@ -1950,6 +1953,9 @@
  },
  "tremella": {
   "id": "tremella",
+  "origine_suivi": "decouverte",
+  "nature": "tendance",
+  "detectee_le": "2026-09-28",
   "nom": "Tremella",
   "secteur": "beauty",
   "quoi": "Le champignon des neiges arrive dans les soins hydratants.",

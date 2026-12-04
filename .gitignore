@@ -2,6 +2,13 @@
 __pycache__/
 .pytest_cache/
 .env
+# Toute copie du fichier .env (.env copy, .env.bak...), sauf le modele
+.env*
+!.env.example
+!.env.local.example
+te
+# Adresse et cle de la pile locale, ecrites par lancer_local.sh
+front/config.local.js
 data/trendpulse.db
 data/cache/
 data/backtest_report.json
@@ -10,3 +17,10 @@ data/backtest_report.json
 data/import/*.csv
 # RG47 : emails ecrits en dry run (jamais versionnes)
 data/outbox/
+# Exports et sauvegardes locales de la base (jamais versionnes)
+data/exports/
+# Sauvegardes locales (copie de la base, fichiers non suivis) : jamais versionnees
+sauvegardes/
+# RG74 : tendances decouvertes, ecrites par le pipeline (donnee de fonctionnement)
+data/suivi/*
+!data/suivi/.gitkeep

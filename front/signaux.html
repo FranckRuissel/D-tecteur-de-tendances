@@ -140,34 +140,124 @@
   code { background: #eef1f5; border-radius: 4px; padding: 0 5px; font-size: 12px; }
   #view-test td.st { white-space: nowrap; } #view-test td.inf { color: var(--muted); font-size: 13px; }
   .error { color: var(--down); background: #fde8e8; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+  .loading { color: var(--muted); padding: 20px; text-align: center; font-style: italic; }
+  #demo-bandeau { display: none; background: #7c3aed; color: #fff; font-weight: 700; text-align: center; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; }
+
+  /* ===== Mise en page v2 : barre latérale, accueil, espace commercial ===== */
+  :root { --bg: #f1f4f9; --accent: #2457d6; --ink: #0f172a; --side: #0f172a; --shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.05); }
+  body { background: var(--bg); }
+  .shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+  .side { background: var(--side); color: #cbd5e1; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 18px 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .brand { display: flex; gap: 10px; align-items: center; padding: 2px 8px 14px; }
+  .brand .logo { width: 34px; height: 34px; border-radius: 10px; background: conic-gradient(from 200deg, #6ea8ff, #2457d6, #7c3aed, #6ea8ff); flex: none; }
+  .brand b { display: block; color: #fff; font-size: 17px; letter-spacing: .2px; } .brand b span { color: #7aa7ff; }
+  .brand small { color: #94a3b8; font-size: 11px; line-height: 1.2; display: block; }
+  .side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #64748b; padding: 14px 10px 4px; }
+  .side .tab { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; border-radius: 8px; color: #cbd5e1; padding: 8px 10px; font-weight: 500; }
+  .side .tab i { font-style: normal; width: 18px; text-align: center; opacity: .8; }
+  .side .tab:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .side .tab.on { background: var(--accent); color: #fff; border: none; box-shadow: 0 2px 8px rgba(36,87,214,.45); }
+  .side-foot { margin-top: auto; padding: 14px 8px 0; border-top: 1px solid rgba(255,255,255,.08); }
+  .side-foot .scale { display: grid; gap: 4px; margin-top: 10px; } .side-foot .scale small { color: #94a3b8; }
+  .side-foot .scale span { display: flex; justify-content: space-between; align-items: center; }
+  #health { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.1); color: #cbd5e1; }
+  #health.ok { background: rgba(34,197,94,.18); color: #86efac; } #health.err { background: rgba(239,68,68,.2); color: #fca5a5; }
+  .main { min-width: 0; }
+  .topbar { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+            padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .topbar h1 { margin: 0; font-size: 20px; letter-spacing: -.2px; }
+  .conn { display: flex; flex-wrap: wrap; gap: 6px; } .conn #url { width: 190px; } .conn #key { width: 150px; } .conn #jeton { width: 170px; }
+  .wrap { max-width: 1280px; padding: 20px 24px 48px; }
+  .card { box-shadow: var(--shadow); border-radius: 14px; }
+  .kpi { box-shadow: var(--shadow); border-radius: 14px; border-top: 3px solid var(--accent); }
+  .kpi:nth-child(2) { border-top-color: #15803d; } .kpi:nth-child(3) { border-top-color: #b45309; } .kpi:nth-child(4) { border-top-color: #7c3aed; }
+  .kpi:nth-child(5) { border-top-color: #0e7490; } .kpi:nth-child(n+6) { border-top-color: #94a3b8; }
+  .kpi .v { letter-spacing: -.5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .grid2 > .card { margin-bottom: 14px; }
+  .barrow { display: grid; grid-template-columns: 170px 1fr 36px; gap: 10px; align-items: center; padding: 5px 0; font-size: 14px; }
+  .barrow .bar { margin: 0; height: 10px; } .barrow b { text-align: right; font-variant-numeric: tabular-nums; }
+  .toprow { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+  .toprow:hover { background: #f2f5ff; } .toprow .n { font-weight: 600; } .toprow small { color: var(--muted); display: block; }
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .feat { text-align: left; background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+  .feat:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(36,87,214,.12); }
+  .feat b { display: block; margin-bottom: 2px; } .feat b i { font-style: normal; color: var(--accent); margin-right: 6px; } .feat span { color: var(--muted); font-size: 13px; }
+  .form { display: grid; gap: 8px; margin: 8px 0; } .form label { display: grid; gap: 3px; font-size: 13px; color: var(--muted); } .form input, .form select { color: var(--text); }
+  .sim { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #f1eaff; color: #7c3aed; }
+  .sim:empty { display: none; }
+  .ok { color: var(--up); } .ko { color: var(--down); } .msg { margin: 8px 0; font-size: 14px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .metric { background: #f8f9fb; border-radius: 10px; padding: 10px 12px; } .metric small { color: var(--muted); display: block; }
+  .metric b { font-size: 26px; } .metric b small { display: inline; font-size: 13px; }
+  .tl { position: relative; height: 34px; background: #eef1f5; border-radius: 8px; margin: 10px 0 4px; }
+  .tl .win { position: absolute; top: 6px; bottom: 6px; border-radius: 6px; background: var(--c-ok); opacity: .85; }
+  .tl .cyc { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--ink); } .tl-ech { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .insp { border: 1px dashed #c4b5fd; background: #faf7ff; border-radius: 12px; padding: 14px 16px; }
+  .insp .sect { font-size: 12px; font-weight: 700; color: #7c3aed; text-transform: uppercase; letter-spacing: .06em; }
+  .insp h3 { margin: 6px 0; font-size: 20px; } .insp .warn { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .rdv { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; } .rdv .h { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .rdv ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  /* ===== Dashboard monitoring data ===== */
+  .mon-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .mon-head h2 { font-size: 22px; } .mon-head .hint { margin: 0; }
+  .mon-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .mon-actions a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .mon-global { border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; font-weight: 600; background: #eef1f5; color: var(--muted); }
+  .mon-global.ok { background: #e6f6ec; color: var(--up); } .mon-global.warn { background: #fff4e0; color: var(--c-watch); } .mon-global.err { background: #fde8e8; color: var(--down); }
+  .mon-sec { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 8px; }
+  .etats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .etat { background: var(--card); border: 1px solid var(--line); border-left: 4px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .etat.ok { border-left-color: var(--up); } .etat.warn { border-left-color: var(--c-watch); } .etat.err { border-left-color: var(--down); }
+  .etat small { color: var(--muted); display: block; } .etat b { font-size: 18px; display: block; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #eef1f5; color: var(--muted); white-space: nowrap; }
+  .badge.ok { background: #e6f6ec; color: var(--up); } .badge.warn { background: #fff4e0; color: var(--c-watch); } .badge.err { background: #fde8e8; color: var(--down); }
+
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: 1fr; } .side { position: static; height: auto; flex-direction: column; }
+    .side nav { display: flex; flex-wrap: wrap; gap: 4px; } .side .grp { display: none; } .side .tab { width: auto; padding: 6px 10px; }
+    .side-foot { margin-top: 8px; } .grid2 { grid-template-columns: 1fr; } .barrow { grid-template-columns: 120px 1fr 30px; }
+    .conn #url, .conn #key, .conn #jeton { width: 140px; } .topbar { position: static; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Trend<span>Pulse</span> · Quelles tendances vont durer ?</h1>
-  <input id="url" placeholder="URL de l'API" value="http://localhost:8000">
-  <input id="key" type="password" placeholder="Clé API">
-  <button id="connect">Charger</button>
-  <span id="health">API non testée</span>
+<div class="shell">
+<aside class="side" aria-label="Navigation">
+  <div class="brand"><span class="logo"></span><div><b>Trend<span>Pulse</span></b><small>Quelles tendances vont durer ?</small></div></div>
+  <nav>
+    <div class="grp">Pilotage</div>
+    <button class="tab on" data-view="overview"><i>◎</i>Monitoring data</button>
+    <button class="tab" data-view="trends"><i>↗</i>Tendances</button>
+    <button class="tab" data-view="clients"><i>◇</i>Clients : qui appeler ?</button>
+    <button class="tab" data-view="radar"><i>◉</i>Alertes &amp; radar</button>
+    <div class="grp">Espace commercial</div>
+    <button class="tab" data-view="v1tab"><i>▦</i>Mon tableau de bord</button>
+    <button class="tab" data-view="v1news"><i>✉</i>Newsletter &amp; inspiration</button>
+    <button class="tab" data-view="v1rdv"><i>✓</i>Rendez-vous</button>
+    <button class="tab" data-view="v1pf"><i>☰</i>Mon portefeuille</button>
+    <div class="grp">Intelligence</div>
+    <button class="tab" data-view="agent"><i>✦</i>Agent IA</button>
+    <div class="grp">Qualité</div>
+    <button class="tab" data-view="kpi"><i>%</i>Tous les KPI</button>
+    <button class="tab" data-view="test"><i>⚑</i>Tester l'API</button>
+  </nav>
+  <div class="side-foot"><span id="health">API non testée</span><div class="scale" id="scale"></div></div>
+</aside>
+
+<div class="main">
+<header class="topbar">
+  <h1 id="page-titre">Dashboard monitoring data</h1>
+  <div class="conn">
+    <input id="url" placeholder="URL de l'API" value="http://localhost:8000" aria-label="URL de l'API">
+    <input id="key" type="password" placeholder="Clé API" aria-label="Clé API">
+    <input id="jeton" placeholder="Jeton espace commercial" value="maquette-test" aria-label="Jeton de l'espace commercial" title="Mode maquette : maquette-test ou test-<nom>. Sinon la clé API sert aussi.">
+    <button id="connect">Charger</button>
+  </div>
 </header>
 
 <div class="wrap">
-  <div class="help">
-    <b>Comment lire cette page.</b> Chaque tendance (un ingrédient, une note olfactive…) reçoit un <b>score sur 100</b>
-    qui répond à une seule question : <b>est-ce que ça va durer, ou est-ce un buzz passager ?</b>
-    Le score est calculé à partir de ce que les gens cherchent sur Google, lisent sur Wikipedia, de la presse et des nouveaux produits lancés.
-    <div class="scale" id="scale"></div>
-  </div>
-
+  <div id="demo-bandeau" role="status">Jeu de démonstration figé : clients simulés et données arrêtées à la date du jeu, pas de collecte en direct.</div>
   <div id="errors"></div>
-  <div class="tabs">
-    <button class="tab on" data-view="trends">Tendances</button>
-    <button class="tab" data-view="clients">Clients : qui appeler ?</button>
-    <button class="tab" data-view="radar">Alertes &amp; radar</button>
-    <button class="tab" data-view="agent">Agent IA : que fait-il ?</button>
-    <button class="tab" data-view="kpi">Tous les KPI</button>
-    <button class="tab" data-view="test">Tester</button>
-  </div>
 
   <div class="view" id="view-clients">
     <div class="card">
@@ -283,8 +373,92 @@
     </div>
   </div>
 
-  <div class="view on" id="view-trends">
-  <div class="kpis" id="kpis"></div>
+  <div class="view on" id="view-overview">
+    <div class="mon-head">
+      <div><h2>Dashboard monitoring data</h2><p class="hint">Surveillance de la collecte, des calculs et des résultats.</p></div>
+      <div class="mon-actions"><span id="mon-maj" class="hint">Pas encore chargé</span>
+        <label><input type="checkbox" id="mon-auto" checked> actualiser chaque minute</label>
+        <button id="mon-go" class="ghost">Actualiser</button>
+        <a id="mon-swagger" href="http://localhost:8000/docs" target="_blank" rel="noopener">Ouvrir Swagger ↗</a></div>
+    </div>
+    <div class="mon-global" id="mon-global">Renseigner la clé API en haut, puis « Charger ».</div>
+
+    <div class="mon-sec">1 · État du système</div>
+    <div class="etats" id="mon-etats"></div>
+
+    <div class="mon-sec">2 · Chiffres clés</div>
+    <div class="kpis" id="kpis"><div class="empty" style="grid-column:1/-1">Aucune donnée chargée.</div></div>
+
+    <div class="mon-sec">3 · Nouvelles tendances détectées</div>
+    <div class="card"><h2>Ce qui monte maintenant</h2><p class="hint" id="mon-dec-note">Termes trouvés par les sources, avec leur score de buzz (lu dans <code>/api/v1/decouvertes</code>).</p>
+      <div class="filters"><button id="mon-dec-run">Lancer une découverte</button><span class="hint" id="mon-dec-etat"></span></div>
+      <p class="hint">Un terme n'est promu que si son score dépasse 60 et s'il apparaît dans au moins deux familles de sources, dont un signal produit ou recherche.</p>
+      <div id="mon-dec-ko"></div><div id="mon-dec"><div class="empty">Aucune donnée chargée.</div></div></div>
+
+    <div class="mon-sec">4 · Collecte des données</div>
+    <div class="grid2">
+      <div class="card"><h2>Sources</h2><p class="hint" id="mon-src-note">État de chaque source au dernier calcul.</p><div id="mon-sources"></div></div>
+      <div class="card"><h2>Étapes du dernier calcul</h2><p class="hint" id="mon-run-note">Durée en secondes.</p><div id="mon-etapes"></div></div>
+    </div>
+
+    <div class="mon-sec">5 · Résultats</div>
+    <div class="grid2">
+      <div class="card"><h2>Répartition des tendances</h2><p class="hint">Nombre de tendances par catégorie de score.</p><div id="ov-classes"></div></div>
+      <div class="card"><h2>Les plus durables</h2><p class="hint">Cliquer pour ouvrir la fiche.</p><div id="ov-top"></div></div>
+    </div>
+    <div class="card"><h2>Découvertes suivies</h2><p class="hint">Triées par score. « Suivie, non confirmée » : score de buzz au-dessus de 30, confirmation à plus de 60 avec 2 familles de sources.</p><div id="ov-dec"></div></div>
+  </div>
+
+  <div class="view" id="view-v1tab">
+    <div class="card"><h2>Mon tableau de bord commercial</h2>
+      <p class="hint">Lu dans <code>/api/v1/tableau</code> : vos pistes à proposer, vos clients, vos rendez-vous du mois.
+        <span id="v1-sim" class="sim"></span></p>
+      <div class="kpis" id="v1t-kpis"><div class="empty" style="grid-column:1/-1">Cliquer sur « Charger ».</div></div></div>
+    <div class="grid2">
+      <div class="card"><h2>Tendances validées</h2><p class="hint">Score de 75 ou plus. Votre domaine d'abord, puis l'urgence.</p><div id="v1t-val"></div></div>
+      <div class="card"><h2>Tendances émergentes</h2><p class="hint">Score de 60 à 74, à surveiller.</p><div id="v1t-eme"></div></div>
+    </div>
+    <div class="card"><h2>Mon portefeuille</h2><p class="hint">Chaque client avec sa meilleure piste.</p><div id="v1t-pf"></div></div>
+  </div>
+
+  <div class="view" id="view-v1news">
+    <div class="card"><h2>Newsletter de la période et inspiration inattendue</h2>
+      <p class="hint">Lu dans <code>/api/v1/newsletter/edition</code>. L'inspiration est une hypothèse venue d'un autre secteur, sans score propre.</p>
+      <div class="filters" id="v1n-dom"></div></div>
+    <div id="v1n-body"><div class="empty">Cliquer sur « Charger ».</div></div>
+    <div class="card"><h2>Édition composée par le pipeline</h2><p class="hint">Aperçu HTML lu dans <code>/api/newsletters/preview</code>, tel qu'il serait envoyé.</p><div id="v1n-apercu"></div></div>
+  </div>
+
+  <div class="view" id="view-v1rdv">
+    <div class="grid2">
+      <div class="card"><h2>Déclarer un rendez-vous</h2>
+        <p class="hint">Impossible si la tendance est « trop tard » pour votre cycle. La marge est figée à la déclaration.</p>
+        <div class="form"><label>Tendance<select id="rdv-t"></select></label><label>Client<select id="rdv-c"></select></label>
+          <label>Date prévue<input type="date" id="rdv-d"></label><button id="rdv-go">Déclarer</button></div>
+        <div id="rdv-msg"></div>
+        <h3>Régler mon cycle de développement</h3>
+        <p class="hint">De 3 à 24 mois. Le verdict de temps est recalculé tout de suite.</p>
+        <div class="form"><label>Tendance<select id="cy-t"></select></label><label>Cycle (mois)<input type="number" id="cy-m" min="3" max="24" value="9"></label><button id="cy-go" class="ghost">Régler</button></div>
+        <div id="cy-msg"></div></div>
+      <div class="card"><h2>Mes rendez-vous</h2><div id="v1r-list"></div></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-v1pf">
+    <div class="grid2">
+      <div class="card"><h2>Mon profil</h2>
+        <div class="form"><label>Prénom<input id="pf-prenom"></label>
+          <label>Domaine<select id="pf-dom"><option value="food">Food &amp; Beverage</option><option value="fragrance">Fragrance</option><option value="beauty">Beauty</option></select></label>
+          <label>Rythme<select id="pf-ryt"><option value="hebdo">Toutes les semaines</option><option value="quinzaine">Toutes les deux semaines</option><option value="mois">Tous les mois</option></select></label>
+          <button id="pf-go">Enregistrer</button></div><div id="pf-msg"></div>
+        <h3>Importer des clients</h3>
+        <p class="hint">Fichier .xlsx, .csv ou .md avec les colonnes nom, type, secteur, pays (500 Ko et 200 lignes au plus).</p>
+        <div class="form"><input type="file" id="pf-file" accept=".xlsx,.csv,.md"><button id="pf-imp">Importer</button></div><div id="pf-res"></div></div>
+      <div class="card"><h2>Clients visibles</h2><p class="hint">Le CRM plus vos clients importés. Les importés ne sont visibles que de vous.</p><div id="pf-list"></div></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-trends">
 
   <div class="layout">
     <aside class="card">
@@ -306,7 +480,11 @@
   </div>
   </div>
 </div>
+</div>
+</div>
 
+<!-- Facultatif, jamais versionne : adresse et cle de la pile locale, ecrit par lancer_local.sh -->
+<script src="config.local.js" onerror="this.remove()"></script>
 <script>
 // --- vocabulaire en clair ------------------------------------------------------
 const VERDICTS = {
@@ -349,6 +527,9 @@ function store(k, v) { try { if (v === undefined) return localStorage.getItem(k)
 
 $("#url").value = store("tp_url") || $("#url").value;
 $("#key").value = store("tp_key") || "";
+$("#jeton").value = store("tp_jeton") || $("#jeton").value;
+// La configuration locale ne fournit que l'URL. La cle se saisit une fois et reste dans ce navigateur (localStorage)
+if (window.TP_CONFIG && window.TP_CONFIG.url) { $("#url").value = window.TP_CONFIG.url; }
 $("#f-market").innerHTML = '<option value="">Tous les pays</option>' +
   ["FR", "US", "GB", "DE", "JP", "KR"].map(m => `<option value="${m}">${MARKETS[m]}</option>`).join("");
 $("#scale").innerHTML = Object.entries(VERDICTS).reverse()
@@ -363,24 +544,53 @@ async function api(path, body) {
   try {
     res = await fetch(base + path, body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers });
   } catch (e) {
-    throw new Error(`API injoignable à ${base} (API arrêtée, mauvaise URL, ou page ouverte dans un aperçu qui bloque le réseau : ouvrir le fichier dans Chrome/Safari).`);
+    // L'API n'accepte que l'origine du front (CORS_ORIGINS) : une page ouverte comme fichier est refusee
+    throw new Error(location.protocol === "file:"
+      ? "Page ouverte comme fichier : l'API la refuse (CORS). Ouvrir http://localhost:5173/signaux.html dans Chrome ou Safari."
+      : `API injoignable à ${base} (API arrêtée, mauvaise URL, ou origine ${location.origin} absente de CORS_ORIGINS).`);
   }
-  if (res.status === 401) throw new Error(!$("#key").value.trim()
+  const fail = (msg) => { const err = new Error("Erreur " + res.status + " : " + msg); err.status = res.status; return err; };
+  if (res.status === 401) throw fail(!$("#key").value.trim()
     ? "Clé API manquante : renseigner le champ « Clé API » en haut puis « Charger »."
     : "Clé API refusée : clé invalide ou révoquée. En créer une avec : docker compose exec api python run.py create-key --label \"Votre nom\" --role lecture");
-  if (res.status === 403) throw new Error(path.startsWith("/api/agent")
+  if (res.status === 403) throw fail(path.startsWith("/api/agent")
     ? "Accès refusé : une clé « lecture » ne peut pas interroger l'agent. Utiliser une clé « commercial » ou « admin »."
     : "Accès refusé : cette clé n'a pas les droits pour " + path);
-  if (res.status === 503) throw new Error("L'API n'a pas de clé configurée : définir API_KEY dans .env et redémarrer l'API.");
-  if (!res.ok) throw new Error(`Erreur ${res.status} sur ${path} : ${(await res.text()).slice(0, 200)}`);
+  if (res.status === 503) throw fail("L'API n'a pas de clé configurée : définir API_KEY dans .env et redémarrer l'API.");
+  if (!res.ok) throw fail(`${path} : ${(await res.text()).slice(0, 200)}`);
   return res.json();
 }
+// Une seule definition de "a surveiller" : tendance classee Signal faible (score de 40 a 59), meme libelle partout
+const SURV_BULLE = "À surveiller = tendances classées « Signal faible » (score de 40 à 59) : quelque chose se passe, trop tôt pour conclure. Les couples client × tendance en veille sont comptés à part (pistes en veille).";
+const surveiller = () => state.trends.filter(i => i.latest_score?.classification === "Weak Signal").length;
+const SURV_LIB = `<span title="${SURV_BULLE}" style="cursor:help;border-bottom:1px dotted">à surveiller ⓘ</span>`;
+// RG85 : total des tendances suivies, officielles et decouvertes
+const totalSuivies = (k) => k.trends_official == null ? "ingrédients et notes surveillés"
+  : `${k.trends_official} officielles + ${k.trends_discovered} découvertes = ${k.trends_tracked}`
+    + (k.concepts_discovered != null && k.trends_discovered ? `, dont ${k.concepts_discovered} concepts distincts` : "");
+// RG85 : origine et score avec son type (ETS ou buzz), champs facultatifs de /api/trends
+const badgeOrigine = (i) => i.origine === "decouverte" ? '<span class="sim" style="background:#e0f2fe;color:#0369a1">découverte</span>'
+  : i.origine === "officielle" ? '<span class="sim" style="background:#ecfdf5;color:#047857">officielle</span>' : "";
+const scoreTyped = (i) => {
+  const v = i.origine === "decouverte" ? i.score : (i.score ?? i.latest_score?.durability);
+  if (v == null) return '<span class="na">n.d.</span>';
+  const main = `${Math.round(v)}<small>/100 ${i.score_type === "buzz" ? "buzz" : "ETS"}</small>`;
+  // RG90 : ETS d'une decouverte a cote du buzz, "Pas assez de signal" pour une serie nulle, jamais 0
+  if (i.origine !== "decouverte") return main;
+  if (i.score_ets_flag === "serie_nulle") return main + ' <small class="na">ETS : pas assez de signal</small>';
+  return i.score_ets != null ? main + ` <small>ETS ${Math.round(i.score_ets)}</small>` : main;
+};
+
+// Trois etats par ecran : chargement, vide (message lisible) et erreur (avec le code HTTP)
+const LOADING = '<div class="loading">Chargement…</div>';
+const errBox = (e) => `<div class="error">${esc(e.message || e)}</div>`;
+function bandeauDemo(flag) { if (flag != null) $("#demo-bandeau").style.display = flag ? "block" : "none"; }
 const showError = (e) => $("#errors").innerHTML = e ? `<div class="error">${esc(e.message || e)}</div>` : "";
 
 async function checkHealth() {
   const h = $("#health");
   try {
-    const r = await api("/api/health"); h.textContent = "API en ligne"; h.className = "ok";
+    const r = await api("/api/health"); h.textContent = "API en ligne"; h.className = "ok"; bandeauDemo(r.jeu_demo);
     const l = r.llm || {};
     const ok = l.enabled && l.reachable && l.model_available !== false;
     $("#brain").innerHTML = `<span class="dot ${ok ? "ok" : "err"}"></span><span>${ok
@@ -390,38 +600,44 @@ async function checkHealth() {
 }
 
 async function loadDashboard() {
+  $("#kpis").innerHTML = LOADING;
   try {
     state.dash = await api("/api/dashboard");
+    bandeauDemo(state.dash.jeu_demo);
     const k = state.dash.kpis;
     renderRun();
     const card = (v, l, s) => `<div class="kpi"><div class="v">${v ?? '<span class="na">n.d.</span>'}</div><div class="l">${l}</div><div class="s">${s}</div></div>`;
     $("#kpis").innerHTML =
-      card(k.trends_tracked, "tendances suivies", "ingrédients et notes surveillés") +
+      card(k.trends_tracked, "tendances suivies", totalSuivies(k)) +
       card(k.trends_validated_or_better, "tendances confirmées", "score de 75 ou plus") +
-      card(k.active_alerts, "alertes", "opportunités à traiter maintenant") +
-      card(k.watchlist, "à surveiller", "pas encore mûres, à suivre") +
+      card(k.active_alerts, "alertes", "opportunités à traiter") +
+      card(`<span id="kpi-surv">${state.trends.length ? surveiller() : "…"}</span>`, SURV_LIB, "signal faible, score de 40 à 59") +
+      card(k.watchlist, "pistes client en veille", "couples client × tendance pas encore mûrs") +
       card(k.mean_durability == null ? null : Math.round(k.mean_durability) + "<small style='font-size:14px;color:var(--muted)'>/100</small>", "score moyen", "toutes tendances confondues");
-  } catch (e) { $("#kpis").innerHTML = ""; }
+  } catch (e) { $("#kpis").innerHTML = errBox(e); }
 }
 
 async function loadTrends() {
   const p = new URLSearchParams();
   if ($("#f-sector").value) p.set("sector", $("#f-sector").value);
   if ($("#f-market").value) p.set("market", $("#f-market").value);
+  $("#trends").innerHTML = LOADING;
   try {
     showError(null);
     state.trends = await api("/api/trends" + (p.toString() ? "?" + p : ""));
     for (const { trend: t } of state.trends) LABELS[t.id] = t;
     renderTrends();
-  } catch (e) { showError(e); $("#trends").innerHTML = '<div class="empty">Impossible de charger les tendances (voir le message en haut).</div>'; }
+    if ($("#kpi-surv")) $("#kpi-surv").textContent = surveiller();
+  } catch (e) { showError(e); $("#trends").innerHTML = errBox(e); }
 }
 
 function renderTrends() {
   if (!state.trends.length) { $("#trends").innerHTML = '<div class="empty">Aucune tendance pour ce filtre.</div>'; return; }
-  $("#trends").innerHTML = state.trends.map(({ trend: t, latest_score: s }) => {
-    const d = s?.durability, v = verdict(s?.classification);
+  $("#trends").innerHTML = state.trends.map((i) => {
+    const { trend: t, latest_score: s } = i;
+    const d = i.origine === "decouverte" ? i.score : (i.score ?? s?.durability), v = verdict(s?.classification);
     return `<div class="trend ${state.selected === t.id ? "active" : ""}" data-id="${esc(t.id)}">
-      <div class="top"><span class="name">${esc(t.label)}</span><span class="score">${score(d)}<small>/100</small></span></div>
+      <div class="top"><span class="name">${esc(t.label)} ${badgeOrigine(i)}${i.statut_decouverte === "surveille" ? ' <span class="hint" style="margin:0">suivie, non confirmée</span>' : ""}</span><span class="score">${scoreTyped(i)}</span></div>
       <div class="sub">${esc(SECTORS[t.sector] || t.sector)} · <span style="color:${v.color};font-weight:600">${esc(v.fr)}</span></div>
       <div class="bar"><i style="width:${d == null ? 0 : Math.max(2, Math.min(100, d))}%;background:${v.color}"></i></div>
     </div>`;
@@ -450,6 +666,8 @@ async function selectTrend(id) {
 function renderDetail() {
   const d = state.detail, t = d.trend, sig = d.weekly_signals || [];
   const last = d.score_history?.[d.score_history.length - 1];
+  // RG90 : serie nulle sur toute la periode, la durabilite n'est pas affichee (jamais 0)
+  const serieNulle = state.trends.find(x => x.trend.id === t.id)?.score_ets_flag === "serie_nulle";
   const v = verdict(last?.classification);
   const conf = last?.confidence;
   const confTxt = conf == null ? "inconnue" : conf >= 70 ? "bonne" : conf >= 40 ? "moyenne" : "faible";
@@ -476,14 +694,15 @@ function renderDetail() {
     ${simulated ? '<div class="error" style="color:#7c3aed;background:#f1eaff">Attention : une partie des données de cette tendance est simulée.</div>' : ""}
 
     <div class="verdict">
-      <div class="big">${score(last?.durability)}<small>/100</small></div>
+      <div class="big">${serieNulle ? '<span class="na" style="font-size:18px">Pas assez de signal</span>' : score(last?.durability) + "<small>/100</small>"}</div>
       <div class="txt">${pill(last?.classification)}
         <div style="margin-top:6px">${esc(v.says)}</div>
         <div class="hint" style="margin:4px 0 0">Fiabilité de ce score : <b>${confTxt}</b>
           ${last?.score_low != null ? ` · le vrai score se situe probablement entre ${Math.round(last.score_low)} et ${Math.round(last.score_high)}` : ""}</div>
       </div>
     </div>
-    ${summary ? `<div class="summary">${esc(summary)}<div class="who">Résumé rédigé par l'IA à partir des données</div></div>` : ""}
+    ${summary ? `<div class="summary">${esc(summary)}<div class="who">Résumé rédigé par l'IA à partir des données</div></div>`
+      : t.origine === "decouverte" ? '<div class="summary"><i>Analyse IA en attente</i><div class="who">Rédigée au prochain calcul, 5 découvertes au plus par calcul.</div></div>' : ""}
 
     <h3>Pourquoi ce score ?</h3>
     <p class="hint">Plus la barre est pleine, plus ce critère joue en faveur d'une tendance durable.</p>
@@ -574,10 +793,19 @@ const oppPill = (lvl, v) => { const o = lvl ? oppByName(lvl) : oppOf(v); return 
 Object.assign(state, { clients: [], matches: [], alerts: [], candidates: [], client: null, reco: null, match: null, pitch: null });
 
 async function loadBusiness() {
-  const get = (p) => api(p).catch(e => { console.warn(e); return []; });
+  $("#matrix").innerHTML = '<tr><td>' + LOADING + '</td></tr>';
+  $("#clients").innerHTML = $("#alerts").innerHTML = $("#candidates").innerHTML = LOADING;
+  const errs = {};
+  const get = (k, p) => api(p).catch(e => { errs[k] = e; return []; });
   [state.clients, state.matches, state.alerts, state.candidates] =
-    await Promise.all([get("/api/clients"), get("/api/matches?limit=500"), get("/api/alerts"), get("/api/candidates?limit=50")]);
+    await Promise.all([get("clients", "/api/clients"), get("matches", "/api/matches?limit=500"), get("alerts", "/api/alerts"),
+                       get("candidates", "/api/candidates?limit=50")]);
   renderMatrix(); renderClients(); renderRadar();
+  // Une route en erreur affiche son message et son code, jamais une liste vide trompeuse
+  if (errs.clients || errs.matches) $("#matrix").innerHTML = '<tr><td>' + errBox(errs.clients || errs.matches) + '</td></tr>';
+  if (errs.clients) $("#clients").innerHTML = errBox(errs.clients);
+  if (errs.alerts) $("#alerts").innerHTML = errBox(errs.alerts);
+  if (errs.candidates) $("#candidates").innerHTML = errBox(errs.candidates);
   if (state.selected && state.detail) renderDetail();
 }
 
@@ -776,7 +1004,7 @@ function renderRadar() {
     ${state.candidates.map(c => `<tr><td><b>${esc(c.display_term || c.ngram)}</b>${c.group_label && c.group_label !== c.ngram ? `<div class="hint" style="margin:0">groupe : ${esc(c.group_label)}</div>` : ""}</td>
       <td>${esc(SECTORS[c.sector] || c.sector || "—")}</td><td class="num">${c.rise_ratio == null ? "—" : "×" + (Math.round(c.rise_ratio * 10) / 10)}</td>
       <td>${c.recent_count} <span class="hint">(avant ${c.baseline_count})</span></td><td>${c.sources.map(s => esc((SOURCES[s] || [s])[0])).join(", ")}</td>
-      <td>${esc(c.status)}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Aucune nouvelle tendance repérée.</div>';
+      <td>${esc((DEC_STATUT[c.status] || [c.status])[0])}${c.marque ? ` <span class="hint" style="margin:0">· ${esc(c.marque)}</span>` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Aucune nouvelle tendance repérée.</div>';
 }
 
 function renderRun() {
@@ -793,7 +1021,7 @@ function renderRun() {
     }).join("") || '<span class="na">aucune étape renseignée</span>'}</div>
     <p class="hint" style="margin-top:6px">✓ exécuté · – non exécuté lors de ce passage · ✕ erreur (survoler pour le détail)</p>
     ${sources.length ? `<h3>État des sources</h3><div class="steplist">${sources.map(([n, v]) => {
-      const ok = v === "ok" || v?.status === "ok";
+      const ok = v?.state === "done";
       return `<span class="${ok ? "done" : "err"}" title="${esc(JSON.stringify(v))}">${esc((SOURCES[n] || [n])[0])}</span>`; }).join("")}</div>` : ""}
     ${digest.length ? `<h3>Newsletters</h3><div class="steplist">${digest.map(([n, v]) =>
       `<span class="${v.cards ? "done" : ""}">${esc(n === "general" ? "Générale" : SECTORS[n] || n)} : ${v.cards} carte(s), ${esc(v.status)}</span>`).join("")}</div>` : ""}`;
@@ -883,7 +1111,7 @@ document.querySelectorAll(".quick button").forEach(b => b.onclick = () => {
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + b.dataset.view));
-  if (b.dataset.view === "kpi") loadKpis();
+  surVue(b.dataset.view);
 });
 renderAgentContext();
 
@@ -917,10 +1145,11 @@ async function loadKpis() {
   try {
     const d = state.dash || await api("/api/dashboard"), k = d.kpis;
     $("#kpi-global").innerHTML =
-      kcard(k.trends_tracked, "tendances suivies", "ingrédients et notes") +
+      kcard(k.trends_tracked, "tendances suivies", totalSuivies(k)) +
       kcard(k.trends_validated_or_better, "tendances confirmées", "score de 75 ou plus") +
       kcard(k.active_alerts, "alertes actives", "à traiter maintenant") +
-      kcard(k.watchlist, "à surveiller", "pas encore mûres") +
+      kcard(surveiller(), SURV_LIB, "signal faible, score de 40 à 59") +
+      kcard(k.watchlist, "pistes client en veille", "couples client × tendance pas encore mûrs") +
       kcard(num(k.mean_durability), "score moyen", "sur 100") +
       kcard(k.last_run_id, "dernier calcul", "numéro du run") +
       kcard(k.last_run_status, "état du calcul", "succès, échec ou en cours") +
@@ -1095,14 +1324,371 @@ renderTests();
 $("#t-all").onclick = runAllTests;
 $("#kpi-go").onclick = loadTrendKpis;
 
+// --- navigation et page d'accueil ----------------------------------------------------
+const TITRES = { overview: "Dashboard monitoring data", trends: "Tendances", clients: "Clients : qui appeler ?", radar: "Alertes et radar",
+  v1tab: "Mon tableau de bord", v1news: "Newsletter et inspiration", v1rdv: "Rendez-vous", v1pf: "Mon portefeuille", agent: "Agent IA",
+  kpi: "Tous les KPI", test: "Tester l'API" };
+const VT = { go: ["GO", "var(--c-top)"], urgence: ["Urgence", "var(--c-watch)"], trop_tard: ["Trop tard", "var(--down)"] };
+const vpill = (v) => v && VT[v] ? `<span class="pill" style="background:${VT[v][1]}">${VT[v][0]}</span>` : "";
+const fdate = (d) => d ? new Date(d + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : null;
+
+function ouvrir(vue) { const b = document.querySelector(`.tab[data-view=${vue}]`); if (b) b.click(); }
+function surVue(v) {
+  $("#page-titre").textContent = TITRES[v] || "";
+  if (v === "kpi") loadKpis();
+  if (v === "v1tab") loadV1Tableau();
+  if (v === "v1news") loadV1News();
+  if (v === "v1rdv") loadV1Rdv();
+  if (v === "v1pf") loadV1Pf();
+}
+
+function renderOverview() {
+  // RG90 : une serie nulle n'a pas de durabilite affichee, jamais 0
+  const liste = state.trends.filter(i => i.latest_score?.durability != null && i.score_ets_flag !== "serie_nulle");
+  const buzzOnly = state.trends.filter(i => i.origine === "decouverte" && i.score_ets == null);      // RG85 : decouvertes sans score ETS
+  if (!liste.length && !buzzOnly.length) { $("#ov-classes").innerHTML = '<div class="empty">Aucun score pour l\'instant.</div>'; $("#ov-top").innerHTML = ""; return; }
+  const ordre = Object.keys(VERDICTS), compte = Object.fromEntries(ordre.map(k => [k, 0]));
+  liste.forEach(i => { if (compte[i.latest_score.classification] != null) compte[i.latest_score.classification]++; });
+  const max = Math.max(1, ...Object.values(compte));
+  $("#ov-classes").innerHTML = ordre.map(k => `<div class="barrow"><span>${esc(VERDICTS[k].fr)}</span>
+    <div class="bar"><i style="width:${compte[k] / max * 100}%;background:${VERDICTS[k].color}"></i></div><b>${compte[k]}</b></div>`).join("") +
+    (buzzOnly.length ? `<div class="barrow" title="Découvertes suivies sur leur score de buzz, en attente d'un score ETS"><span>Découvertes (score de buzz)</span>
+    <div class="bar"><i style="width:${Math.min(100, buzzOnly.length / max * 100)}%;background:#0369a1"></i></div><b>${buzzOnly.length}</b></div>` : "");
+  const top = [...liste].sort((a, b) => b.latest_score.durability - a.latest_score.durability).slice(0, 5);
+  $("#ov-top").innerHTML = top.map(i => `<div class="toprow" data-id="${esc(i.trend.id)}"><div><span class="n">${esc(i.trend.label)}</span> ${badgeOrigine(i)}
+    <small>${esc(SECTORS[i.trend.sector] || i.trend.sector)}</small></div><div>${pill(i.latest_score.classification)} <b style="margin-left:6px">${Math.round(i.latest_score.durability)}</b></div></div>`).join("");
+  document.querySelectorAll("#ov-top [data-id]").forEach(r => r.onclick = () => { ouvrir("trends"); selectTrend(r.dataset.id); });
+  renderDecouvertesSuivies();
+}
+
+// RG85 a RG88 : decouvertes suivies, triees par score, avec statut, concept parent, marque et analyse IA
+function renderDecouvertesSuivies() {
+  const box = $("#ov-dec"); if (!box) return;
+  const dec = state.trends.filter(i => i.origine === "decouverte").sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  if (!dec.length) { box.innerHTML = '<div class="empty">Aucune découverte suivie pour l\'instant.</div>'; return; }
+  box.innerHTML = `<table><tr><th>Découverte</th><th>Concept</th><th>Marque</th><th class="num">Score</th><th>Statut</th><th>Analyse IA</th></tr>${dec.map(i => {
+    const [txt, cls] = DEC_STATUT[i.statut_decouverte] || [i.statut_decouverte || "-", ""];
+    return `<tr data-id="${esc(i.trend.id)}" style="cursor:pointer"><td><b>${esc(i.trend.label)}</b></td><td>${esc(i.parent_trend || "-")}</td>
+      <td>${esc(i.marque || "-")}</td><td class="num">${scoreTyped(i)}</td><td><span class="badge ${cls}">${esc(txt)}</span></td>
+      <td>${i.analyse_ia === "prete" ? '<span class="badge ok">prête</span>' : '<span class="hint" style="margin:0">Analyse IA en attente</span>'}</td></tr>`;
+  }).join("")}</table>`;
+  box.querySelectorAll("[data-id]").forEach(r => r.onclick = () => { ouvrir("trends"); selectTrend(r.dataset.id); });
+}
+
+// --- espace commercial (API /api/v1) -----------------------------------------------------
+async function apiv1(path, opt = {}) {
+  const base = $("#url").value.replace(/\/+$/, ""), jeton = $("#jeton").value.trim(), cle = $("#key").value.trim();
+  const headers = { "ngrok-skip-browser-warning": "1" };
+  if (jeton) headers.Authorization = "Bearer " + jeton;
+  if (cle) headers["X-API-Key"] = cle;
+  if (opt.json) headers["Content-Type"] = "application/json";
+  let res;
+  try { res = await fetch(base + "/api/v1" + path, { method: opt.method || "GET", headers, body: opt.json ? JSON.stringify(opt.json) : opt.form }); }
+  catch (e) { throw new Error(location.protocol === "file:" ? "Page ouverte comme fichier : l'API la refuse (CORS). Ouvrir http://localhost:5173/signaux.html." : "API injoignable à " + base + ". Lancer l'API puis recharger."); }
+  const corps = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error("Erreur " + res.status + " : " + (corps.message || (res.status === 401 ? "Jeton ou clé API refusés : renseigner le jeton de l'espace commercial en haut." : "réponse sans message")));
+    err.status = res.status; err.code = corps.code; throw err;
+  }
+  $("#v1-sim").textContent = corps.donnees_simulees ? "Données simulées" : "";
+  return corps;
+}
+const v1err = (sel, e) => { $(sel).innerHTML = `<div class="error">${esc(e.message)}</div>`; };
+const jauge = (v) => `<div class="bar" style="margin:6px 0 0"><i style="width:${v ?? 0}%;background:${v == null ? "#ccc" : v >= 60 ? "var(--up)" : v >= 40 ? "var(--c-watch)" : "var(--down)"}"></i></div>`;
+const kc = (v, l, s) => `<div class="kpi"><div class="v">${v ?? '<span class="na">n.d.</span>'}</div><div class="l">${l}</div><div class="s">${s || ""}</div></div>`;
+
+function ligneTendance(a) {
+  const t = a.temps;
+  return `<div class="trend" data-id="${esc(a.id)}"><div class="top"><span class="name">${esc(a.nom)}</span><span class="score">${a.score_durabilite ?? "n.d."}<small>/100</small></span></div>
+    <div class="sub">${esc(SECTORS[{ food: "food_beverage", fragrance: "fragrance", beauty: "beauty" }[a.secteur]] || a.secteur)}${t ? " · marge " + esc(t.marge_libelle) : ""}
+      ${a.croissance_annuelle_pct != null ? " · " + (a.croissance_annuelle_pct > 0 ? "+" : "") + a.croissance_annuelle_pct + " % sur un an" : ""} ${vpill(a.verdict_affiche)}</div>
+    ${jauge(a.score_durabilite)}</div>`;
+}
+
+async function loadV1Tableau() {
+  $("#v1t-kpis").innerHTML = LOADING;
+  try {
+    const t = (await apiv1("/tableau")).data;
+    $("#v1t-kpis").innerHTML = kc(t.pistes_a_proposer, "pistes à proposer", "tendances proposables à vos clients") +
+      kc(t.portefeuille.nb_clients, "clients suivis", "dans votre portefeuille") + kc(t.portefeuille.nb_avec_piste, "clients avec une piste", "au moins une tendance proposable") +
+      kc(t.rendez_vous.nb_mois, "rendez-vous ce mois-ci", t.rendez_vous.dernier ? "dernier : " + esc(t.rendez_vous.dernier.tendance_nom) + " · " + esc(t.rendez_vous.dernier.client_nom) : "aucun pour l'instant") +
+      kc(fdate(t.newsletter.prochain_briefing), "prochain briefing", esc(t.periode.libelle));
+    const vide = '<div class="empty">Rien à afficher.</div>';
+    $("#v1t-val").innerHTML = t.validees.map(ligneTendance).join("") || vide;
+    $("#v1t-eme").innerHTML = t.emergentes.map(ligneTendance).join("") || vide;
+    $("#v1t-pf").innerHTML = `<table><tr><th>Client</th><th>Type</th><th>Meilleure piste</th><th>Verdict</th><th class="num">Opportunité</th><th>Rendez-vous</th></tr>${t.portefeuille.clients.map(c => {
+      const p = c.meilleure_piste;
+      return `<tr><td><b>${esc(c.nom)}</b></td><td>${esc(c.type || "")}</td><td>${p ? esc(p.nom) : '<span class="na">aucune</span>'}</td><td>${p ? vpill(p.verdict_affiche) : ""}</td>
+        <td class="num">${p ? (p.opportunity ?? "n.d.") : ""}</td><td>${c.rdv_declare ? '<span class="ok">déclaré</span>' : "-"}</td></tr>`;
+    }).join("")}</table>`;
+    document.querySelectorAll("#view-v1tab .trend").forEach(r => r.onclick = () => { ouvrir("trends"); selectTrend(r.dataset.id); });
+  } catch (e) { v1err("#v1t-kpis", e); }
+}
+
+let domNews = null;
+// Apercu de l'edition composee par le pipeline (GET /api/newsletters/preview), affiche dans un cadre isole
+async function apercuEdition(dom) {
+  const box = $("#v1n-apercu"), sector = { food: "food_beverage", fragrance: "fragrance", beauty: "beauty" }[dom] || "general";
+  box.innerHTML = LOADING;
+  try {
+    const base = $("#url").value.replace(/\/+$/, "");
+    const r = await fetch(base + "/api/newsletters/preview?sector=" + sector, { headers: { "X-API-Key": $("#key").value.trim() } });
+    if (r.status === 404) { box.innerHTML = '<div class="empty">Aucune édition composée pour ce domaine : lancer « make digest ».</div>'; return; }
+    if (!r.ok) throw new Error("Erreur " + r.status + " : " + (await r.text()).slice(0, 200));
+    const html = await r.text();
+    box.innerHTML = '<iframe title="Aperçu de la newsletter" sandbox="" style="width:100%;height:520px;border:1px solid #ddd;border-radius:8px;background:#fff"></iframe>';
+    box.querySelector("iframe").srcdoc = html;
+  } catch (e) { box.innerHTML = errBox(e.message.startsWith("Erreur") ? e : new Error("API injoignable : " + e.message)); }
+}
+
+async function loadV1News(dom) {
+  $("#v1n-body").innerHTML = LOADING;
+  try {
+    if (!dom && !domNews) domNews = ((await apiv1("/me")).data.domaines || [])[0] || "fragrance";
+    domNews = dom || domNews;
+    $("#v1n-dom").innerHTML = '<span class="chips">' + [["food", "Food & Beverage"], ["fragrance", "Fragrance"], ["beauty", "Beauty"]]
+      .map(([k, l]) => `<button class="chip ${k === domNews ? "on" : ""}" data-d="${k}">${l}</button>`).join("") + "</span>";
+    document.querySelectorAll("#v1n-dom [data-d]").forEach(b => b.onclick = () => loadV1News(b.dataset.d));
+    apercuEdition(domNews);
+    let e;
+    try { e = (await apiv1("/newsletter/edition?domaine=" + domNews)).data; }
+    catch (x) {
+      // 404 edition_introuvable : etat vide, pas une panne (aucune tendance validee dans ce domaine)
+      if (x.status === 404) { $("#v1n-body").innerHTML = '<div class="card"><div class="empty">Pas d\'édition commerciale cette période : aucune tendance validée (score de 75 ou plus) dans ce domaine. L\'aperçu ci-dessous montre l\'édition composée par le pipeline.</div></div>'; return; }
+      throw x;
+    }
+    const t = e.tendance, te = e.temps, c = e.client, i = e.inspiration;
+    const met = (l, v, s) => `<div class="metric"><small>${l}</small><b>${v ?? "—"}<small>${v == null ? "" : " /100"}</small></b>${jauge(v)}<small>${s}</small></div>`;
+    const frise = te ? `<div class="tl"><div class="win" style="left:${te.fenetre.min / te.echelle_mois * 100}%;width:${(te.fenetre.max - te.fenetre.min) / te.echelle_mois * 100}%"></div>
+        <div class="cyc" style="left:${te.cycle_mois / te.echelle_mois * 100}%"></div></div><div class="tl-ech"><span>0 mois</span><span>${te.echelle_mois} mois</span></div>
+        <p class="hint">Barre colorée : arrivée estimée (${te.fenetre.min} à ${te.fenetre.max} mois, ${te.fenetre.cas ?? "?"} cas comparables, confiance ${esc(te.fenetre.confiance || "n.d.")}).
+          Trait noir : votre cycle de ${te.cycle_mois} mois. <b>Marge de ${esc(te.marge_libelle)}.</b> ${esc(te.phrase)}.</p>` : '<p class="hint">Fenêtre non estimable pour cette tendance.</p>';
+    $("#v1n-body").innerHTML = `
+      <div class="card"><h2 style="font-size:20px">${esc(e.objet)}</h2><p class="hint">${esc(e.preentete)}</p>
+        <h3>${esc(t.nom)} ${pill(t.classe === "confirmee" ? "Validated Trend" : t.classe === "forte_acceleration" ? "Accelerating Trend" : t.classe === "emergente" ? "Emerging Trend" : "Weak Signal")}</h3>
+        <p>${esc(t.quoi || "")}</p><p class="hint">${esc(t.pourquoi || "")}</p>
+        <div class="tags">${(t.profil_aromatique || []).map(x => `<span>${esc(x)}</span>`).join("")}</div>
+        <div class="metrics">${met("Durabilité", e.scores.durabilite, "solidité de la tendance")}${met("Client Fit", e.scores.client_fit, c ? "adéquation à " + esc(c.nom) : "aucun client concerné")}
+          ${met("Opportunité", e.scores.opportunity, "potentiel à explorer")}${met("Confiance", e.scores.confiance, "solidité des preuves")}</div>
+        <button class="ghost" id="nl-lu">Marquer comme lue</button> <span id="nl-msg" class="msg"></span></div>
+      <div class="grid2"><div class="card"><h2>Est-il encore temps ?</h2>${te ? vpill(te.statut) : ""}${frise}</div>
+        <div class="card"><h2>Le prochain rendez-vous</h2>${c ? `<p><b>${esc(c.nom)}</b> · ${esc(c.type || "")}</p><ul>${c.raisons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+          <div class="action">Action proposée : ${esc(c.action)}.</div>${c.autres.length ? `<p class="hint">Aussi concernés : ${c.autres.map(esc).join(", ")}</p>` : ""}`
+          : '<div class="empty">Aucun client de votre portefeuille n\'est concerné par cette tendance.</div>'}</div></div>
+      <div class="card"><h2>L'inspiration inattendue</h2>${i ? `<div class="insp"><div class="sect">${esc(SECTORS[{ food: "food_beverage", fragrance: "fragrance", beauty: "beauty" }[i.secteur_origine]] || i.secteur_origine)} → ${esc(SECTORS[{ food: "food_beverage", fragrance: "fragrance", beauty: "beauty" }[i.secteur_cible]] || i.secteur_cible)}</div>
+        <h3>${esc(i.titre)}</h3><p><b>${esc(i.accroche)}</b> ${esc(i.texte)}</p><div class="tags">${(i.profil_aromatique || []).map(x => `<span>${esc(x)}</span>`).join("")}</div>
+        <div class="warn">${esc(i.avertissement)}</div>
+        <p class="hint" style="margin:8px 0 0">Source : <b>${esc(i.tendance_source.nom)}</b> · ${esc(i.tendance_source.lecture || "")} · durabilité ${i.tendance_source.score_durabilite ?? "n.d."} · confiance ${i.tendance_source.confiance_score ?? "n.d."}.
+          Cette idée n'a pas de score propre.</p></div>
+        <p style="margin-top:10px">Cette piste est-elle utile ? <button class="ghost" data-avis="utile" data-id="${esc(i.id)}">Utile</button> <button class="ghost" data-avis="pas_utile" data-id="${esc(i.id)}">Pas utile</button> <span id="av-msg" class="msg"></span></p>
+        <p class="hint">Votre avis est enregistré, il ne change aucun score ni aucun seuil.</p>` : '<div class="empty">Pas d\'inspiration pour ce domaine cette semaine.</div>'}</div>`;
+    $("#nl-lu").onclick = async () => { try { await apiv1("/newsletter/lu", { method: "POST", json: { domaine: domNews } }); $("#nl-msg").innerHTML = '<span class="ok">Newsletter marquée comme lue.</span>'; } catch (x) { $("#nl-msg").innerHTML = `<span class="ko">${esc(x.message)}</span>`; } };
+    document.querySelectorAll("[data-avis]").forEach(b => b.onclick = async () => { try { await apiv1(`/inspirations/${b.dataset.id}/avis`, { method: "POST", json: { avis: b.dataset.avis } }); $("#av-msg").innerHTML = '<span class="ok">Merci, avis enregistré.</span>'; } catch (x) { $("#av-msg").innerHTML = `<span class="ko">${esc(x.message)}</span>`; } });
+  } catch (e) { v1err("#v1n-body", e); }
+}
+
+async function loadV1Rdv() {
+  $("#v1r-list").innerHTML = LOADING;
+  try {
+    const [ts, cs, rdv] = await Promise.all([apiv1("/tendances?limit=200"), apiv1("/clients?limit=200"), apiv1("/rendez-vous?limit=200")]);
+    const opt = (a) => `<option value="${esc(a.id)}">${esc(a.nom)}${a.verdict_affiche ? " (" + VT[a.verdict_affiche][0] + ")" : ""}</option>`;
+    $("#rdv-t").innerHTML = ts.data.filter(a => a.rubrique !== "ailleurs").map(opt).join("");
+    $("#cy-t").innerHTML = $("#rdv-t").innerHTML;
+    $("#rdv-c").innerHTML = cs.data.map(c => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join("");
+    $("#v1r-list").innerHTML = rdv.data.map(r => `<div class="rdv"><div class="h"><b>${esc(r.tendance.nom)} · ${esc(r.client.nom)}</b>${vpill(r.verdict)}</div>
+      <div class="hint" style="margin:2px 0">Déclaré le ${fdate(r.declare)}${r.prevu ? " · prévu le " + fdate(r.prevu) : ""} · marge ${esc(r.marge_libelle || "n.d.")} · cycle ${r.cycle_mois ?? "n.d."} mois</div>
+      ${r.preparation ? `<details><summary>Préparation du rendez-vous</summary><p>${esc(r.preparation.quoi || "")}</p><p class="hint">${esc(r.preparation.pourquoi || "")}</p>
+        <ul>${(r.preparation.raisons || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="hint">${esc(r.preparation.temps || "")}</p></details>` : ""}</div>`).join("") || '<div class="empty">Aucun rendez-vous déclaré.</div>';
+    majAvisRdv();
+  } catch (e) { v1err("#v1r-list", e); }
+}
+async function majAvisRdv() {
+  const t = $("#rdv-t").value, c = $("#rdv-c").value; if (!t || !c) return;
+  try {
+    const k = (await apiv1(`/tendances/${encodeURIComponent(t)}/clients/${encodeURIComponent(c)}`)).data;
+    const cle = k.avis ? { oui: "ok", moyen: "", non: "ko" }[k.avis.cle] : "";
+    $("#rdv-msg").innerHTML = `<div class="msg">Compatibilité : <b>${esc(k.niveau || "profil à compléter")}</b> · Opportunité ${k.opportunity ?? "n.d."} · Client Fit ${k.client_fit ?? "n.d."}
+      ${k.avis ? `<br><span class="${cle}">${esc(k.avis.texte)}</span>` : ""}</div>`;
+  } catch (e) { $("#rdv-msg").innerHTML = `<span class="ko">${esc(e.message)}</span>`; }
+}
+$("#rdv-t").onchange = majAvisRdv; $("#rdv-c").onchange = majAvisRdv;
+$("#rdv-go").onclick = async () => {
+  const json = { tendance_id: $("#rdv-t").value, client_id: $("#rdv-c").value }; if ($("#rdv-d").value) json.prevu = $("#rdv-d").value;
+  try { await apiv1("/rendez-vous", { method: "POST", json }); await loadV1Rdv(); $("#rdv-msg").innerHTML = '<span class="ok">Rendez-vous déclaré.</span>'; }
+  catch (e) { $("#rdv-msg").innerHTML = `<span class="ko">${esc(e.message)}</span>`; }
+};
+$("#cy-go").onclick = async () => {
+  try { const r = (await apiv1("/me/cycles/" + encodeURIComponent($("#cy-t").value), { method: "PUT", json: { cycle_mois: +$("#cy-m").value } })).data;
+    $("#cy-msg").innerHTML = `<span class="ok">Cycle de ${r.cycle_mois} mois : ${r.temps ? vpill(r.temps.verdict) + " marge " + esc(r.temps.marge_libelle) : "fenêtre non estimable"}.</span>`; await loadV1Rdv(); }
+  catch (e) { $("#cy-msg").innerHTML = `<span class="ko">${esc(e.message)}</span>`; }
+};
+
+async function loadV1Pf() {
+  $("#pf-list").innerHTML = LOADING;
+  try {
+    const [me, cs] = await Promise.all([apiv1("/me"), apiv1("/clients?limit=200")]);
+    state.pf = { me: me.data, crm: cs.data };
+    $("#pf-prenom").value = me.data.prenom || ""; if ((me.data.domaines || [])[0]) $("#pf-dom").value = me.data.domaines[0]; if (me.data.rythme) $("#pf-ryt").value = me.data.rythme;
+    $("#pf-list").innerHTML = `<table><tr><th>Client</th><th>Type</th><th>Domaine</th><th>Pays</th></tr>${cs.data.map(c => `<tr><td><b>${esc(c.nom)}</b> ${c.importe ? '<span class="sim">importé</span>' : ""}</td>
+      <td>${esc(c.type || "")}</td><td>${esc(c.secteur || "")}</td><td>${esc((c.marches || []).map(mName).join(", "))}</td></tr>`).join("")}</table>`;
+  } catch (e) { v1err("#pf-list", e); }
+}
+$("#pf-go").onclick = async () => {
+  try {
+    const dom = $("#pf-dom").value, me = state.pf?.me || {};
+    const clients = (me.clients && me.clients.length) ? me.clients : (state.pf?.crm || []).filter(c => c.secteur === dom && !c.importe).map(c => c.id);
+    await apiv1("/me", { method: "PUT", json: { prenom: $("#pf-prenom").value || null, fonction: me.fonction || null, domaines: [dom], continents: me.continents || [], marches: me.marches || [], rythme: $("#pf-ryt").value, clients } });
+    $("#pf-msg").innerHTML = '<span class="ok">Profil enregistré.</span>'; await loadV1Pf();
+  } catch (e) { $("#pf-msg").innerHTML = `<span class="ko">${esc(e.message)}</span>`; }
+};
+$("#pf-imp").onclick = async () => {
+  const f = $("#pf-file").files[0]; if (!f) { $("#pf-res").innerHTML = '<span class="ko">Choisir un fichier.</span>'; return; }
+  const form = new FormData(); form.append("fichier", f);
+  try {
+    const r = (await apiv1("/me/portefeuille/import", { method: "POST", form })).data;
+    $("#pf-res").innerHTML = `<p class="ok">${r.importes.length} client(s) importé(s).</p>${r.ignorees.length ? `<table><tr><th>Ligne</th><th>Raison</th></tr>${r.ignorees.map(i => `<tr><td>${i.ligne}</td><td>${esc(i.raison)}</td></tr>`).join("")}</table>` : ""}`;
+    await loadV1Pf();
+  } catch (e) { $("#pf-res").innerHTML = `<span class="ko">${esc(e.message)}</span>`; }
+};
+
+// --- dashboard monitoring data -------------------------------------------------------------
+const SRC_ETAT = { done: ["OK", "ok"], failed: ["En échec", "err"], bloquee: ["Bloquée", "err"], quota: ["Quota atteint", "warn"], disabled: ["Désactivée", ""] };
+const RUN_ETAT = { SUCCESS: ["Réussi", "ok"], RUNNING: ["En cours", "warn"], QUEUED: ["En attente", "warn"], FAILED: ["Échec", "err"] };
+const age = (h) => h == null ? "jamais" : h < 1 ? "moins d'une heure" : h < 48 ? Math.round(h) + " h" : Math.round(h / 24) + " j";
+
+// Dernier calcul qui a réellement collecté : un calcul en cours ou sans collecte ne dit rien sur les sources
+async function runAvecSources(dernier) {
+  for (let id = dernier; id > 0 && id > dernier - 8; id--) {
+    try {
+      const r = await api("/api/runs/" + id);
+      if (Object.entries(r.source_status || {}).some(([n, v]) => !n.startsWith("_") && v.state !== "disabled")) return r;
+    } catch (e) { console.warn(e); }
+  }
+  return null;
+}
+
+const DEC_SOURCES = { google_daily: "Recherches du jour Google", google_rising: "Requêtes Google en hausse", wikipedia_top: "Wikipedia",
+  facts_food: "Produits alimentaires récents", facts_beauty: "Produits beauté récents", pinterest: "Pinterest" };
+const DEC_STATUT = { candidat: ["Observé", ""], surveille: ["Suivie, non confirmée", "warn"], suivi: ["Suivi", "ok"], publie: ["Publié", "ok"], rejete: ["Rejeté", "warn"],
+  retire: ["Retirée (sans signal)", ""], fusionne: ["Fusionnée", ""] };
+// RG63 : candidats et promotions de la découverte, avec les sources indisponibles du dernier passage
+async function loadDecouvertes(lastRunId) {
+  try {
+    const dec = await api("/api/v1/decouvertes?limit=20");
+    // Le dernier calcul n'est pas forcement une decouverte (RG68) : on remonte jusqu'au dernier qui en contient une
+    let run = null;
+    for (let id = lastRunId; id > 0 && id > lastRunId - 5; id--) {
+      run = await api("/api/runs/" + id);
+      if (run.source_status?._trending) break;
+    }
+    const journal = run?.source_status?._trending;
+    const ko = Object.entries(journal?.indisponibles || {});
+    $("#mon-dec-ko").innerHTML = ko.length ? `<h3>Sources indisponibles</h3><table>${ko.map(([n, r]) =>
+      `<tr><td>${esc(DEC_SOURCES[n] || n)}</td><td class="hint">${esc(r)}</td></tr>`).join("")}</table>` : "";
+    $("#mon-dec-note").textContent = !journal ? "La découverte du dernier calcul n'est pas encore terminée."
+      : `${journal.candidats} termes retenus, ${journal.promus.length} promus au calcul n° ${run.id}.` + ` ${dec.total} termes au total, les 20 premiers ci-dessous.`;
+    $("#mon-dec").innerHTML = dec.data.length ? `<table><tr><th>Terme</th><th>Domaine</th><th class="num">Score de buzz</th><th>Sources</th><th class="num">Marques</th><th>Statut</th><th>Nature</th></tr>${dec.data.map(c => {
+      const [txt, cls] = DEC_STATUT[c.statut] || [c.statut, ""];
+      return `<tr><td><b>${esc(c.terme)}</b></td><td>${esc({ food: "Food & Beverage", fragrance: "Fragrance", beauty: "Beauty" }[c.secteur] || c.secteur)}</td>
+        <td class="num">${score(c.score_buzz)}</td><td>${esc(c.sources.map(n => DEC_SOURCES[n] || n).join(", "))}</td><td class="num">${esc(c.marque || (c.marques ?? "-"))}</td>
+        <td><span class="badge ${cls}">${esc(txt)}</span></td><td>${esc(c.nature || "-")}</td></tr>`;
+    }).join("")}</table>` : '<div class="empty">Aucun terme détecté pour le moment.</div>';
+  } catch (e) { $("#mon-dec").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+// RG62 : met un calcul "discover" en file (cle administrateur) et suit son etat
+$("#mon-dec-run").onclick = async () => {
+  const bouton = $("#mon-dec-run"), etat = $("#mon-dec-etat");
+  bouton.disabled = true;
+  try {
+    let run = await api("/api/runs", { kind: "discover", requested_by: "front" });
+    const fin = Date.now() + 30 * 60000;
+    while (!["SUCCESS", "FAILED"].includes(run.status) && Date.now() < fin) {
+      etat.textContent = `Calcul n° ${run.id} : ${(RUN_ETAT[run.status] || [run.status])[0]}. Quelques minutes.`;
+      await new Promise(r => setTimeout(r, 5000));
+      run = await api("/api/runs/" + run.id);
+    }
+    etat.textContent = `Calcul n° ${run.id} : ${(RUN_ETAT[run.status] || [run.status])[0]}.` + (run.error ? " " + run.error : "");
+    await loadMonitoring();
+  } catch (e) { etat.textContent = e.message; }
+  finally { bouton.disabled = false; }
+};
+
+async function loadMonitoring() {
+  const base = $("#url").value.replace(/\/+$/, "");
+  $("#mon-swagger").href = base + "/docs";
+  let h, d;
+  try { [h, d] = await Promise.all([api("/api/health"), api("/api/dashboard")]); }
+  catch (e) {
+    $("#mon-global").className = "mon-global err"; $("#mon-global").textContent = "Surveillance impossible : " + e.message;
+    $("#mon-etats").innerHTML = $("#mon-sources").innerHTML = $("#mon-etapes").innerHTML = "";
+    $("#mon-maj").textContent = "Échec à " + new Date().toLocaleTimeString("fr-FR");
+    return;
+  }
+  state.dash = d;
+  const k = d.kpis, l = h.llm || {};
+  loadDecouvertes(k.last_run_id);
+  const vu = h.worker_last_seen ? (Date.now() - new Date(h.worker_last_seen)) / 60000 : null;
+  const ageRun = h.last_success_run_age_hours;
+  const run = RUN_ETAT[k.last_run_status] || ["Inconnu", ""];
+  const llmOk = l.enabled && l.reachable && l.model_available !== false;
+  const etats = [
+    ["API", h.status === "ok" ? "En ligne" : "Dégradée", h.status === "ok" ? "ok" : "err", "score " + h.scoring_version],
+    ["Base de données", h.database ? "Connectée" : "Hors ligne", h.database ? "ok" : "err", ""],
+    ["Worker (calculs)", vu != null && vu < 5 ? "Actif" : "Silencieux", vu != null && vu < 5 ? "ok" : "err", "dernier signe : " + (dt(h.worker_last_seen) || "jamais")],
+    ["Dernier calcul", run[0], run[1], "n° " + (k.last_run_id ?? "—")],
+    ["Fraîcheur des données", age(ageRun), ageRun == null ? "err" : ageRun <= 26 ? "ok" : "warn", "depuis le dernier calcul réussi (seuil 26 h)"],
+    ["IA de rédaction", llmOk ? "En ligne" : l.enabled ? "Injoignable" : "Désactivée", llmOk ? "ok" : "warn", llmOk ? l.model : "textes automatiques"],
+  ];
+  $("#mon-etats").innerHTML = etats.map(([t, v, c, s]) => `<div class="etat ${c}"><small>${t}</small><b>${esc(v)}</b><small>${esc(s || "")}</small></div>`).join("");
+
+  const pannes = etats.filter(e => e[2] === "err"), alertes = etats.filter(e => e[2] === "warn");
+  const g = $("#mon-global");
+  g.className = "mon-global " + (pannes.length ? "err" : alertes.length ? "warn" : "ok");
+  g.textContent = pannes.length ? "À traiter : " + pannes.map(e => e[0] + " (" + e[1] + ")").join(", ")
+    : alertes.length ? "À surveiller : " + alertes.map(e => e[0] + " (" + e[1] + ")").join(", ") : "Tout fonctionne.";
+
+  const r = k.last_run_id ? await runAvecSources(k.last_run_id) : null;
+  const st = r?.source_status || {};
+  const noms = [...new Set([...(h.enabled_sources || []), ...Object.keys(st).filter(n => !n.startsWith("_"))])];
+  $("#mon-src-note").textContent = r ? `État relevé au calcul n° ${r.id}${r.id !== k.last_run_id ? " (dernier calcul avec collecte)" : ""}.` : "Aucune collecte récente trouvée.";
+  if (d.jeu_demo) {      // RG83 : jeu fige, aucune collecte en direct
+    $("#mon-src-note").textContent = "Jeu de démonstration figé.";
+    $("#mon-sources").innerHTML = '<div class="empty"><b>Jeu figé, collecte désactivée.</b> Les données affichées sont arrêtées à la date du jeu.</div>';
+  } else
+  $("#mon-sources").innerHTML = `<table><tr><th>Source</th><th>État</th><th class="num">Réussies</th><th class="num">Erreurs</th><th class="num">Indisponibles</th></tr>${noms.map(n => {
+    const v = st[n] || {};
+    let [txt, cls] = SRC_ETAT[v.state] || ["Non collectée", ""];
+    if (v.state === "done" && (v.error || v.indisponible)) [txt, cls] = v.success ? ["Partielle", "warn"] : ["Indisponible", "warn"];
+    return `<tr><td title="${esc((v.errors || []).join("\n"))}">${esc((SOURCES[n] || [n])[0])}</td><td><span class="badge ${cls}">${txt}</span></td>
+      <td class="num">${v.success ?? "-"}</td><td class="num">${v.error ?? "-"}</td><td class="num">${v.indisponible ?? "-"}</td></tr>`;
+  }).join("")}</table>`;
+
+  const src = Object.keys(d.source_status?._steps || {}).length ? { id: k.last_run_id, source_status: d.source_status } : r;
+  const steps = Object.entries(src?.source_status?._steps || {});
+  $("#mon-run-note").textContent = steps.length ? `Calcul n° ${src.id}, durée en secondes.` : "Aucune étape renseignée.";
+  $("#mon-etapes").innerHTML = steps.length ? `<table>${steps.map(([n, v]) => {
+    const fait = typeof v === "number", saute = v === "skipped";
+    return `<tr><td>${esc(STEPS[n] || n)}</td><td><span class="badge ${fait ? "ok" : saute ? "" : "err"}">${fait ? "Fait" : saute ? "Non exécutée" : "Erreur"}</span></td><td class="num">${fait ? v.toFixed(1) : "-"}</td></tr>`;
+  }).join("")}</table>` : '<div class="empty">Rien à afficher.</div>';
+  $("#mon-maj").textContent = "Mis à jour à " + new Date().toLocaleTimeString("fr-FR");
+}
+$("#mon-go").onclick = () => connect();
+setInterval(() => {
+  if ($("#mon-auto").checked && $("#key").value && $("#view-overview").classList.contains("on")) { loadMonitoring(); loadDashboard(); }
+}, 60000);
+
 async function connect() {
-  store("tp_url", $("#url").value); store("tp_key", $("#key").value);
+  store("tp_url", $("#url").value); store("tp_key", $("#key").value); store("tp_jeton", $("#jeton").value);
   await checkHealth();
   loadDashboard();
+  loadMonitoring();
   await loadTrends();
   await loadBusiness();
   fillKpiSelectors();
+  renderOverview();
   if (state.selected) selectTrend(state.selected);
+  const actif = document.querySelector(".tab.on")?.dataset.view; if (actif) surVue(actif);
 }
 $("#connect").onclick = connect;
 $("#key").addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
@@ -1112,6 +1698,7 @@ $("#f-market").onchange = async () => {
   if (state.client) selectClient(state.client);
   if (state.selected) selectTrend(state.selected);
 };
+renderOverview();
 if ($("#key").value) connect(); else checkHealth();
 </script>
 </body>

@@ -200,6 +200,7 @@ python run.py worker                     # worker et scheduler
 | `python run.py seed` | Référentiels, jours fériés (bibliothèque holidays), événements sourcés |
 | `python run.py run [--sources] [--trends]` | Pipeline complet immédiat, les 15 étapes (`make run`) |
 | `python run.py ingest [--sources] [--trends] [--full \| --flatten-only]` | Collecte et données brutes (ex `ingest.py`, `make ingest`) |
+| `python run.py discover` | RG57 à RG62 : découverte de ce qui monte, candidats, score de buzz, promotion et scores des seuls termes promus |
 | `python run.py digest` | Compose les éditions de la semaine et écrit un aperçu dans `data/outbox` (`make digest`) |
 | `python run.py send [--no-dry-run]` | Envoie les éditions, dry run par défaut (`make send`) |
 | `python run.py ets-calibrate` | RG42 : calibration explicite de l'ETS par source, jamais automatique |
@@ -211,6 +212,9 @@ python run.py worker                     # worker et scheduler
 | `python run.py revoke-key --id` | RG36 : révoque une clé (401 ensuite) |
 | `python run.py purge [--dry-run]` | RG37, RG38, RG48 et RG51 : purge immédiate, ou simulation par table (`make purge-dry-run`) |
 | `python run.py doctor` | RG50 : base, worker, âge du dernier run, taille des données, Ollama (`make doctor`) |
+| `python run.py regles` | RG81 : vérifie et explique `data/regles.toml`, indique d'où vient chaque valeur (code, fichier, variable), écrit les changements dans `data/suivi/journal_regles.jsonl` (`make regles`) |
+| `python run.py rapport` | RG82 : rapport en français du dernier calcul. Il est aussi écrit après chaque calcul dans `data/suivi/rapports/` (`make rapport`) |
+| `python run.py export` | RG80 : export CSV des 4 étapes (`collecte`, `normalisation`, `candidats`, `scores`) dans `data/suivi/exports/<date>/`, aussi par `GET /api/exports/{etape}.csv` |
 
 ### Ingestion et données brutes (EDA)
 
@@ -454,6 +458,41 @@ Mêmes poids et même renormalisation que la fiche. La v1 reste calculée et sto
 - Termes normalisés (minuscules, accents et # retirés, pluriel simple), exclusion par `data/seed/radar_stoplist.txt`, dédoublonnage contre les tendances et entre candidats. Secteur venu de la source, sinon `a_classer`.
 - `trend_candidates` : `candidat`, `suivi`, `publie`, `rejete`. Au plus 20 candidats suivis (A VALIDER), chacun comme une tendance `cand_<id>` aux termes de recherche génériques, à partir du run suivant. Passage automatique à `suivi` avec au moins 8 fenêtres d'historique et 2 familles confirmantes. `PATCH /api/candidates/{id}` (admin) approuve ou rejette.
 - Un candidat est scoré par exactement les mêmes calculs que les tendances. Il n'apparaît dans une newsletter qu'au statut `suivi` ou plus, avec la mention « nouveau sujet ». Il n'est proposé à aucun client tant qu'il n'est pas publié.
+
+### Essai local en une commande
+
+`./lancer_local.sh` démarre la base, l'API, le worker et le front (http://localhost:5173/signaux.html) sans lire `.env`. Ollama doit tourner sur la machine. Jetons facultatifs : les exporter dans le terminal avant de lancer (`PINTEREST_ACCESS_TOKEN`, `YOUTUBE_API_KEY`, `OPENALEX_API_KEY`).
+
+### Découverte de ce qui monte (RG57 à RG69)
+
+Les sources sont le point de départ : le code leur demande ce qui monte maintenant. **RG64** : la liste fixe de `data/seed/trends.json` est coupée par défaut (`WATCHLIST_ENABLED=false`). Elle n'est ni chargée, ni collectée, ni affichée, et rien n'est supprimé en base. Avec `true`, elle redevient la liste de surveillance (`origine_suivi = surveillance`). `fragrance_seed` est une donnée **simulée** de cette liste et ne participe pas à la découverte. Le radar RG44 reste hebdomadaire.
+
+- **RG57 collecte** (`trending.py`) : une fonction par source, même sortie (terme, source, marché, rang, valeur, ratio, date, référence), cache d'un jour. Sources dans l'ordre de priorité : pages Wikipedia les plus vues (en, fr, de) à au moins 3 fois leur moyenne des 30 jours précédents, flux RSS de la page Trending now de Google par marché, ingrédients en hausse parmi les produits récents d'Open Food Facts et Open Beauty Facts (au moins `DISCOVERY_MIN_MENTIONS` produits et 1,5 fois la part observée dans des ajouts plus anciens), Pinterest avec jeton, requêtes Google en hausse à partir de graines précises. Presse, OpenAlex et YouTube sont reportés. Source en panne, sans clé ou refusant l'accès (429, délai croissant puis arrêt) : « indisponible », jamais zéro, le run continue.
+- **RG58 normalisation** : exclusion des requêtes de lieu, de service et d'alerte, du sport, de la politique et des termes de `radar_stoplist.txt`. Variantes regroupées par embeddings `nomic-embed-text` (seuil 0,78), repli sur la ressemblance de chaînes si Ollama est indisponible, indiqué dans le journal. Secteur (food_beverage, fragrance, beauty) donné par la source, sinon par le lexique, sinon par les embeddings (seuil 0,68 et plus proche d'un secteur que d'un thème exclu). Sans secteur, le terme est rejeté. Les recherches du jour Google, sans description, exigent un mot du lexique. Une page dont la description désigne une personne, une œuvre, une organisation ou un lieu n'est jamais classée. Aucun LLM génératif.
+- **RG59 score de buzz** de 0 à 100 : moyenne pondérée des seules composantes disponibles.
+
+| Composante | Poids | Valeur entre 0 et 1 |
+|---|---|---|
+| sources distinctes | 0,50 | min(n, 3) / 3. Les deux flux Google comptent pour une source, les deux Open Facts aussi |
+| meilleur rang | 0,20 | 1 au rang 1, 0 à partir du rang 51 |
+| vitesse | 0,20 | (ratio - 1) / 4, borné. Ratio = valeur du jour contre moyenne récente |
+| nouveauté | 0,10 | 1 si absent des mentions de J-90 à J-7. Inconnue tant que le journal a moins de 14 jours |
+
+Sans rang ni ratio, le score vaut `null`, jamais 0. Fenêtre des mentions : 14 jours.
+
+- **RG60 enregistrement et promotion** : `trend_candidates` (terme, secteur, première et dernière observation, nombre de sources, score, statut) et `trend_mentions`, en ajout seulement. Promotion si le score dépasse `DISCOVERY_PROMOTE_MIN` (60), au plus `DISCOVERY_MAX_NEW_PER_RUN` (5) par run : statut `suivi`, tendance `cand_<id>` d'origine `decouverte`, historique chargé (Wikipedia depuis juillet 2015 pour les pages trouvées, Google Trends en hebdomadaire). La publication reste décidée par un administrateur. Candidat non promu après 8 semaines : `rejete`. Rien n'est supprimé.
+- **RG65 rôle des sources** : seuls les produits Open Facts et les requêtes Google en hausse (Pinterest compris) créent des candidats. Wikipedia et les recherches du jour de Google confirment un candidat existant. Une promotion exige, en plus du score, un signal produit ou recherche et une autre famille de source (Open Food Facts et Open Beauty Facts forment une seule famille, les deux flux Google aussi). Les requêtes en hausse sont espacées de `DISCOVERY_GOOGLE_PAUSE_SECONDS` (60) entre deux graines. Les tendances déjà promues ne sont pas rétrogradées.
+- **RG66 ingrédients de base** : les termes de `data/seed/ingredients_exclus.json` (fichier modifiable) ne deviennent jamais candidats. Comparaison sur le terme entier, plus deux motifs pour les codes d'additifs et de colorants.
+- **RG67 marques** : un ingrédient Open Facts doit être cité par des produits récents d'au moins `DISCOVERY_FACTS_MIN_BRANDS` (3) marques différentes, en plus des seuils existants.
+- **RG68 historique** : l'historique Wikipedia des tendances promues reste chargé pendant la découverte. L'historique Google Trends, ralenti par les 429, passe par un calcul séparé (`kind=historique`).
+- **RG69 calcul interrompu** : à l'arrêt du worker, le calcul en cours passe en échec. Après un arrêt brutal, il est libéré au bout de `RUN_STALE_MINUTES` (180) sans autre redémarrage.
+- **RG61 nature** : `buzz` si la série montre un pic concentré (pénalité de pic isolé ou pic récent) et une durabilité sous le seuil émergent (60), sinon `tendance`, `null` sans durabilité. Une tendance découverte observée depuis moins de `DISCOVERY_MIN_WEEKS_FOR_VALIDATED` semaines (8) reste au maximum émergente. Aucun seuil ni score existant ne change.
+- **RG62 exécution** : étape `discover` dans le run quotidien et via `python run.py discover`. Les termes promus sont scorés tout de suite (ETS, durabilité, statut), sans attendre le dimanche. Journal dans `runs.source_status._trending` : termes par source, candidats, promotions, sources indisponibles ou partielles, mode de regroupement. Le digest du lundi ajoute « Nouvelles tendances et buzz détectés », sans chiffre rédigé.
+- **RG63 API** : `GET /api/v1/decouvertes` (lecture seule) et champs facultatifs `origine_suivi`, `nature`, `detectee_le` sur les tendances, filtre `?origine=decouverte`.
+
+Migration : `python run.py db-upgrade` avec le compte administrateur (RG36). Idempotente, les tendances existantes passent en `surveillance`.
+
+Limites connues : pytrends n'est pas une API officielle et répond souvent 429. Le format et l'adresse du flux Google ne sont pas spécifiés par Google. La recherche v2 d'Open Facts est annoncée comme dépréciée. La référence de comparaison est faite de produits ajoutés quelques jours à quelques semaines plus tôt (pages 6 à 8), car Open Beauty Facts refuse les pages lointaines. Les titres Wikipedia en japonais et coréen ne sont pas traités. Le classement par secteur peut écarter de vrais termes. Les seuils sont à valider après relecture des premières découvertes.
 
 ### Prévision (RG45, remplace RG19)
 

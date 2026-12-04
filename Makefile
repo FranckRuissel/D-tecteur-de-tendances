@@ -12,13 +12,16 @@
 #   make digest                              compose les editions et ecrit un apercu dans data/outbox
 #   make send                                envoie les editions (dry run tant que NEWSLETTER_DRY_RUN=true)
 #   make doctor                              base, worker, age du dernier run, taille des donnees, Ollama
+#   make regles                              verifie et explique data/regles.toml, journal des changements
+#   make rapport                             rapport en francais du dernier calcul
+#   make sauvegarde                          base locale et fichiers de suivi dans sauvegardes/<date>
 
 COMPOSE := docker compose
 RUN     := $(COMPOSE) run --rm worker
 
 INGEST_ARGS := $(if $(SOURCES),--sources $(SOURCES)) $(if $(TRENDS),--trends $(TRENDS))
 
-.PHONY: help up upgrade build run ingest ingest-full flatten digest send doctor ets-calibrate purge purge-dry-run test
+.PHONY: front droits-volumes regles rapport sauvegarde help up upgrade build run ingest ingest-full flatten digest send doctor ets-calibrate purge purge-dry-run test
 
 help:
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -64,3 +67,23 @@ purge: ## Purge RG37, RG38, RG48 et retention RG51 si configuree
 
 test: ## Tests unitaires en local (SQLite, aucun reseau)
 	.venv/bin/python -m pytest tests
+
+regles: ## Verifie et explique le fichier de regles (RG81), ecrit le journal des changements
+	$(RUN) python run.py regles
+
+rapport: ## Rapport en francais du dernier calcul (RG82)
+	$(RUN) python run.py rapport
+
+# Base locale (service db, jamais Neon) et fichiers de suivi : decouvertes, listes d'exclusion, regles, journaux
+SAUVEGARDE := sauvegardes/$(shell date +%Y%m%d-%H%M%S)
+sauvegarde: ## Sauvegarde la base locale et les fichiers de suivi dans sauvegardes/<date>
+	mkdir -p $(SAUVEGARDE)
+	$(COMPOSE) exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Fc' > $(SAUVEGARDE)/base_locale.dump
+	tar czf $(SAUVEGARDE)/suivi.tgz data/suivi data/marques_exclues.txt data/regles.toml data/seed/radar_stoplist.txt
+	@ls -l $(SAUVEGARDE)
+
+droits-volumes: ## Une seule fois apres le passage au compte app : rend les volumes existants inscriptibles
+	$(COMPOSE) run --rm --no-deps -u root worker chown -R app:app /app/data/cache /app/data/outbox
+
+front: ## Sert le front sur http://localhost:5173/signaux.html (origine autorisee par CORS_ORIGINS)
+	python3 -m http.server 5173 --bind 127.0.0.1 --directory front
