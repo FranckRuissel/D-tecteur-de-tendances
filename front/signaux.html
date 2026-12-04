@@ -543,7 +543,10 @@ async function api(path, body) {
   try {
     res = await fetch(base + path, body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers });
   } catch (e) {
-    throw new Error(`API injoignable à ${base} (API arrêtée, mauvaise URL, ou page ouverte dans un aperçu qui bloque le réseau : ouvrir le fichier dans Chrome/Safari).`);
+    // L'API n'accepte que l'origine du front (CORS_ORIGINS) : une page ouverte comme fichier est refusee
+    throw new Error(location.protocol === "file:"
+      ? "Page ouverte comme fichier : l'API la refuse (CORS). Ouvrir http://localhost:5173/signaux.html dans Chrome ou Safari."
+      : `API injoignable à ${base} (API arrêtée, mauvaise URL, ou origine ${location.origin} absente de CORS_ORIGINS).`);
   }
   const fail = (msg) => { const err = new Error("Erreur " + res.status + " : " + msg); err.status = res.status; return err; };
   if (res.status === 401) throw fail(!$("#key").value.trim()
@@ -1333,7 +1336,7 @@ async function apiv1(path, opt = {}) {
   if (opt.json) headers["Content-Type"] = "application/json";
   let res;
   try { res = await fetch(base + "/api/v1" + path, { method: opt.method || "GET", headers, body: opt.json ? JSON.stringify(opt.json) : opt.form }); }
-  catch (e) { throw new Error("API injoignable à " + base + ". Lancer l'API puis recharger."); }
+  catch (e) { throw new Error(location.protocol === "file:" ? "Page ouverte comme fichier : l'API la refuse (CORS). Ouvrir http://localhost:5173/signaux.html." : "API injoignable à " + base + ". Lancer l'API puis recharger."); }
   const corps = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error("Erreur " + res.status + " : " + (corps.message || (res.status === 401 ? "Jeton ou clé API refusés : renseigner le jeton de l'espace commercial en haut." : "réponse sans message")));
