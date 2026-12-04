@@ -766,6 +766,10 @@ PARAMS_A_VALIDER = [
 API_V1_VERSION = "v1"
 # 1 : l'API sert les JSON de data/seed/maquette (donnees_simulees = true). 0 : donnees de la base.
 DONNEES_SIMULEES = os.environ.get("DONNEES_SIMULEES", "0") == "1"
+# 0 (defaut) : les clients de demonstration du seed (client_data_source = simule) ne sont ni rapproches ni listes.
+# Seuls comptent les clients que le front envoie (POST /api/clients/import, client_data_source = reel).
+# 1 : tests et laboratoire, qui s'appuient sur les clients du seed.
+CLIENTS_SIMULES_ACTIFS = os.environ.get("CLIENTS_SIMULES", "0") == "1"
 MAQUETTE_DIR = str(SEED_DIR / "maquette")
 # Jeton de test du mode maquette, a remplacer par le SSO (decision 8 du contrat). Un jeton "test-<nom>" donne l'utilisateur <nom>.
 MAQUETTE_TOKEN = os.environ.get("MAQUETTE_TOKEN", "maquette-test")

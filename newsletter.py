@@ -31,7 +31,7 @@ from collect import last_closed_week
 from models import (
     Client, ClientIn, ClientMatch, CreativeIdea, CsvImportRow, Forecast, ImportBatch, ImportOut, NewsletterDelivery,
     NewsletterIssue, EtsScore, Subscription, TimingEstimate, Trend, TrendCandidate, TrendScore, TrendStatusHistory,
-    TrendStatusRow, is_followed,
+    TrendStatusRow, is_followed, clients_actifs,
 )
 
 logger = logging.getLogger("trendpulse.newsletter")
@@ -198,7 +198,7 @@ def _client_opportunities(session):
     run_id = session.scalar(select(func.max(ClientMatch.run_id)))
     if run_id is None:
         return []
-    clients = {c.id: c for c in session.scalars(select(Client))}
+    clients = {c.id: c for c in clients_actifs(session)}
     trends = {t.id: t for t in session.scalars(select(Trend))}
     out = []
     for m in session.scalars(select(ClientMatch).where(ClientMatch.run_id == run_id, ClientMatch.level.is_not(None))

@@ -37,7 +37,7 @@ from models import (
     RecommendationRecord, TrendCandidate, Narrative, Run, SourceObservation,
     TimingEstimate, Trend, TrendScore, WeeklySignal, AccessLog, ChatMessage, Feedback,
     CreativeIdea, EtsCalibration, EtsScore, Forecast, NewsletterIssue, RawPoint, SystemState,
-    TrendStatusHistory, TrendStatusRow, TrendMention,
+    TrendStatusHistory, TrendStatusRow, TrendMention, clients_actifs,
 )
 
 logger = logging.getLogger("trendpulse.pipeline")
@@ -1151,7 +1151,7 @@ def step_match_clients(session, run, today):
         signals, _ = _load_signals(session, trend.id, as_of)
         signal_markets = set(tracked_markets(signals))
         inputs = global_score.criteria["_confiance"]["inputs"]
-        clients = session.scalars(select(Client).where(Client.sector == trend.sector))
+        clients = clients_actifs(session, trend.sector)
         series = _case_series(session, trend.sector)
         for client in clients:
             cd = _client_dict(client)

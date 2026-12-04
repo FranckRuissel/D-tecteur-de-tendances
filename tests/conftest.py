@@ -37,6 +37,8 @@ def offline_settings(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DISCOVERY_EMBEDDINGS", False)
     # RG64 : les tests historiques s'appuient sur la liste fixe, coupee par defaut en exploitation
     monkeypatch.setattr(config, "WATCHLIST_ENABLED", True)
+    # Les tests s'appuient sur les clients du seed (simules) : en production ils sont ignores
+    monkeypatch.setattr(config, "CLIENTS_SIMULES_ACTIFS", True)
     agent.llm_cache.clear()
     monkeypatch.setattr(config, "API_KEY", "test-key")
     monkeypatch.setitem(config.HTTP, "backoff_seconds", 0)
