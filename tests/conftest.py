@@ -56,6 +56,8 @@ def offline_settings(monkeypatch, tmp_path):
     # RG42 a RG53 : aucune cle ni scraping, projections allegees et portee globale seulement
     monkeypatch.setitem(config.YOUTUBE, "api_key", "")
     monkeypatch.setitem(config.YOUTUBE, "pause_seconds", 0)
+    # Pause Google de la decouverte : aucune attente pendant les tests
+    monkeypatch.setattr(config, "DISCOVERY_GOOGLE_PAUSE_SECONDS", 0)
     monkeypatch.setitem(config.PINTEREST, "access_token", "")
     monkeypatch.setitem(config.PINTEREST, "pause_seconds", 0)
     monkeypatch.setattr(config, "SCRAPING_ENABLED_SOURCES", [])

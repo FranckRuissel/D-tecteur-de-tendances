@@ -112,7 +112,8 @@ GOOGLE_TRENDS = {
     # Sous ce maximum brut face a l'ancre, le terme est redemande seul (A VALIDER)
     "min_raw_resolution": 20,
     "max_terms_per_batch": 4,
-    "pause_seconds": 5,
+    # Une requete par minute au maximum vers Google Trends (A VALIDER). Les tests la mettent a zero.
+    "pause_seconds": float(os.getenv("GOOGLE_TRENDS_PAUSE_SECONDS", "60")),
     "cache_dir": str(DATA_DIR / "cache" / "google_trends"),
     "cache_ttl_hours": 24,
 }
