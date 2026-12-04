@@ -136,7 +136,8 @@ class TrendIn(BaseModel):
     notes: Optional[str] = None
     # RG70 : "surveillance" = liste de suivi (les 8 de depart), "validation" = tendances deja connues,
     # servent seulement au test de reussite (run.py backtest), jamais collectees chaque jour ni comptees comme decouvertes
-    origine: Literal["surveillance", "validation"] = "surveillance"
+    # RG74 : "decouverte" = tendance promue par la decouverte, lue dans data/suivi/tendances_decouvertes.json
+    origine: Literal["surveillance", "validation", "decouverte"] = "surveillance"
 
 
 class LaunchWindow(BaseModel):

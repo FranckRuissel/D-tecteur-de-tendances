@@ -100,8 +100,9 @@ def candidate(session, term):
 
 
 def strong(term, sector):
-    """Trois sources distinctes, rang 1, forte vitesse : au dessus du seuil de promotion."""
-    return [item(term, "google_daily", ratio=None, sector=sector), item(term, "facts_food", ratio=6.0, sector=sector),
+    """Trois familles distinctes, rang 1, forte vitesse : au dessus du seuil de promotion.
+    RG71 : la recherche en hausse cree le candidat, Open Facts et Wikipedia le confirment."""
+    return [item(term, "google_rising", ratio=None, sector=sector), item(term, "facts_food", ratio=6.0, sector=sector),
             item(term, "wikipedia_top", ratio=6.0, sector=sector, ref="en.wikipedia/" + term.title())]
 
 
@@ -194,9 +195,9 @@ def test_rg57_google_429_delai_croissant_puis_source_arretee(monkeypatch):
     monkeypatch.setattr(config, "DISCOVERY_GOOGLE_RETRIES", 2)
     out = trending.google_rising(TODAY)
     assert out["state"] == "indisponible" and out["items"] == []
-    assert len(calls) == 3                                        # une seule graine essayee, puis arret
-    backoff = [w for w in waits if w >= config.DISCOVERY_GOOGLE_BACKOFF_SECONDS]
-    assert backoff == [30, 60]
+    # RG71 : arret au premier 429, sans nouvel essai ni delai croissant (avant : 3 essais, delais 30 puis 60)
+    assert len(calls) == 1
+    assert not [w for w in waits if w >= config.DISCOVERY_GOOGLE_BACKOFF_SECONDS]
 
 
 def test_rg57_source_en_panne_ou_sans_cle_indisponible_sans_arreter(monkeypatch):
@@ -372,7 +373,8 @@ def test_rg64_liste_fixe_coupee_base_neuve_puis_decouverte(session_factory, disc
     monkeypatch.setattr(api, "_aujourdhui", lambda: TODAY)
     with session_factory() as session:
         seed(session)
-        assert session.scalar(select(func.count()).select_from(Trend)) == 0
+        # RG70 : seule la liste de validation est chargee, jamais suivie
+        assert session.scalar(select(func.count()).select_from(Trend).where(Trend.origine != "validation")) == 0
         run = pipeline.run_now(session, requested_by="test", as_of_date=TODAY.isoformat())
         assert run.status == RunStatus.SUCCESS, run.error                       # run complet sans aucune tendance
         discovery["r"] = results(*strong("yuzu", "food_beverage"))
@@ -402,15 +404,18 @@ def test_rg65_une_confirmation_seule_ne_cree_aucun_candidat(session, discovery):
 
 
 @pytest.mark.parametrize("sources", [("facts_food",), ("google_rising",), ("facts_food", "facts_beauty"),
-                                     ("google_rising", "google_daily")])
+                                     ("google_rising", "google_daily"), ("youtube",)])
 def test_rg65_pas_de_promotion_sans_seconde_famille(session, discovery, monkeypatch, sources):
     monkeypatch.setattr(config, "DISCOVERY_PROMOTE_MIN", 0)          # seule la regle RG65 bloque
     discovery["r"] = results(*[item("kalamansi", s, ratio=9.0, sector="food_beverage") for s in sources])
     run = discover(session)
-    assert run.source_status["_trending"]["promus"] == [] and candidate(session, "kalamansi").status == "candidat"
+    # RG71 : Open Facts seul ne cree plus de candidat (enrichissement seulement)
+    cand = candidate(session, "kalamansi")
+    assert run.source_status["_trending"]["promus"] == [] and (cand is None or cand.status == "candidat")
 
 
-@pytest.mark.parametrize("creator", ["facts_food", "google_rising"])
+# RG71 : facts_food n'est plus une source creatrice, remplace par youtube
+@pytest.mark.parametrize("creator", ["youtube", "google_rising"])
 def test_rg65_confirmation_au_run_suivant_puis_promotion(session, discovery, creator):
     discovery["r"] = results(item("kalamansi", creator, ratio=9.0, sector="food_beverage"))
     assert discover(session).source_status["_trending"]["promus"] == []
@@ -593,3 +598,181 @@ def test_rg36_decouverte_compte_applicatif_dml_seulement(pg, monkeypatch):  # no
                 c.execute(text(stmt))
     finally:
         app_engine.dispose()
+
+
+
+# ---------------------------------------------------------------------------
+# Bloc 2 : RG71 a RG76
+# ---------------------------------------------------------------------------
+
+
+def test_rg71_open_facts_ne_cree_aucun_candidat_et_ingredients_separes(session, discovery):
+    discovery["r"] = results(item("kalamansi", "facts_food", ratio=6.0, sector="food_beverage"),
+                             item("kalamansis", "facts_food", ratio=5.0, sector="food_beverage"))
+    discover(session)
+    assert candidate(session, "kalamansi") is None
+    # deux ingredients Open Facts proches restent deux groupes (ici le pluriel est le meme terme normalise)
+    heads, _m = trending.group(["sudachi", "sudach"], ingredients=["sudachi", "sudach"])
+    assert heads == {"sudachi": "sudachi", "sudach": "sudach"}
+    heads, _m = trending.group(["sudachi", "sudach"], ingredients=["sudachi"])
+    assert heads["sudach"] == "sudachi"
+
+
+def test_rg71_pipeline_b_seulement_le_jour_du_catalogue(monkeypatch):
+    monkeypatch.setattr(config, "ENABLED_SOURCES", ["open_food_facts"])
+    monkeypatch.setattr(trending, "_cached", lambda name, today, fn: trending._result(name, [item("x", name)]))
+    monkeypatch.setattr(config, "CATALOGUE_WEEKDAY", (TODAY.weekday() + 1) % 7)
+    out = {r["source"]: r for r in trending.collect_all(TODAY)}
+    assert out["facts_food"]["state"] == "hors_calendrier" and not out["facts_food"]["items"]
+    out = {r["source"]: r for r in trending.collect_all(TODAY, catalogue=True)}
+    assert out["facts_food"]["state"] == "ok"
+
+
+def test_rg71_lieux_rejetes(session, discovery):
+    discovery["r"] = results(*strong("japon", "food_beverage"), *strong("kalamansi", "food_beverage"))
+    discover(session)
+    assert candidate(session, "japon") is None and candidate(session, "kalamansi") is not None
+
+
+def test_rg71_arret_au_premier_429_sans_nouvel_essai(monkeypatch):
+    calls = []
+
+    class Backend:
+        def rising_queries(self, seed, geo, cat):
+            calls.append(seed)
+            raise RuntimeError("The request failed: Google returned a response with code 429")
+    monkeypatch.setattr(collect, "google_trends_backend", lambda: Backend())
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    out = trending.google_rising(TODAY)
+    assert len(calls) == 1 and "429" in out["reason"] and out["state"] == "indisponible"
+
+
+def test_rg73_extraction_hausse_depuis_un_niveau_bas(monkeypatch):
+    def texts(n, term):
+        return [("Recette " + term + " facile", "food_beverage", "v" + str(i)) for i in range(n)] + \
+               [("Best matcha latte recipe", "food_beverage", "m" + str(i)) for i in range(6)]
+    # deux semaines precedentes : le matcha deja courant, le kalamansi presque absent
+    for k in (8, 15):
+        trending.extract_terms(texts(1, "kalamansi"), "youtube", TODAY - timedelta(days=k), "ZZ")
+    items, reason = trending.extract_terms(texts(5, "kalamansi"), "youtube", TODAY, "ZZ")
+    terms = {i["term"]: i for i in items}
+    assert reason is None
+    assert "kalamansi" in terms and terms["kalamansi"]["ratio"] >= config.DISCOVERY_NGRAM_MIN_RATIO
+    assert terms["kalamansi"]["sector_hint"] == "food_beverage"
+    assert not any("matcha" in t for t in terms)            # deja courant : pas une nouveaute
+    assert not any(t in ("recette", "facile") for t in terms)       # mots vides
+
+
+def test_rg73_sans_base_la_hausse_n_est_pas_mesurable():
+    items, reason = trending.extract_terms([("kalamansi soda", None, "a")] * 4, "press", TODAY, "ZZ")
+    assert items and all(i["ratio"] is None for i in items) and "insuffisante" in reason
+
+
+def test_rg72_youtube_cle_absente_puis_quota(monkeypatch):
+    monkeypatch.setitem(config.YOUTUBE, "api_key", "")
+    assert trending.youtube(TODAY)["state"] == "indisponible"
+    monkeypatch.setitem(config.YOUTUBE, "api_key", "cle-de-test")
+    monkeypatch.setitem(config.YOUTUBE, "daily_units", 100)       # 90 unites autorisees : aucune recherche
+    out = trending.youtube(TODAY)
+    assert out["state"] == "quota" and not out["items"]
+
+
+def test_rg72_youtube_titres_et_tags_sept_jours(monkeypatch):
+    seen = []
+
+    def fake_json(url, params=None, **kw):
+        seen.append((url, dict(params or {})))
+        if "videos" in url:
+            return {"items": [{"id": "v1", "snippet": {"tags": ["kalamansi drink"]}}]}, 1
+        return {"items": [{"id": {"videoId": "v1"}, "snippet": {"title": "kalamansi drink"}}]}, 1
+    monkeypatch.setitem(config.YOUTUBE, "api_key", "cle-de-test")
+    monkeypatch.setattr(config, "DISCOVERY_NGRAM_MIN_COUNT", 1)
+    monkeypatch.setattr(collect, "http_get_json", fake_json)
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    out = trending.youtube(TODAY)
+    searches = [p for u, p in seen if "search" in u]
+    assert len(searches) == config.DISCOVERY_YOUTUBE_QUERIES_PER_DAY * len(config.DISCOVERY_YOUTUBE_MARKETS)
+    assert {p["regionCode"] for p in searches} == {"FR", "US"}
+    assert searches[0]["publishedAfter"].startswith((TODAY - timedelta(days=7)).isoformat())
+    assert "kalamansi drink" in {i["term"] for i in out["items"]}
+    # les requetes tournent d'un jour a l'autre
+    assert trending._youtube_queries(TODAY) != trending._youtube_queries(TODAY + timedelta(days=1))
+
+
+def test_rg72_presse_seulement_flux_actives(tmp_path, monkeypatch):
+    feeds = tmp_path / "rss_feeds.json"
+    feeds.write_text(json.dumps({"feeds": [{"name": "off", "url": "http://x/off", "enabled": False}]}), encoding="utf-8")
+    monkeypatch.setattr(config, "RSS_FEEDS_PATH", str(feeds))
+    assert trending.press(TODAY)["state"] == "indisponible"
+    feeds.write_text(json.dumps({"feeds": [{"name": "on", "url": "http://x/on", "enabled": True, "sector": "food_beverage"}]}),
+                     encoding="utf-8")
+    day = TODAY.strftime("%a, %d %b %Y 08:00:00 +0000")
+    body = "<rss><channel>" + "<item><title>Kalamansi soda launch</title><link>http://x/a</link><pubDate>" + day + \
+           "</pubDate></item>" * 1 + "</channel></rss>"
+    monkeypatch.setattr(collect, "http_get_text", lambda url, **kw: (body, 1))
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    monkeypatch.setattr(config, "DISCOVERY_NGRAM_MIN_COUNT", 1)
+    out = trending.press(TODAY)
+    assert out["state"] == "ok" and any("kalamansi" in i["term"] and i["ref"] == "http://x/a" for i in out["items"])
+
+
+def test_rg71_promotion_exige_un_signal_de_contenu_et_une_autre_famille(session, discovery):
+    # YouTube seul : une seule famille, jamais promu. YouTube et presse : deux familles, promu.
+    discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"),
+                             item("sudachi", "youtube", ratio=6.0, sector="food_beverage"),
+                             item("sudachi", "press", ratio=6.0, sector="food_beverage"),
+                             item("sudachi", "wikipedia_top", ratio=6.0, sector="food_beverage", ref="en.wikipedia/Sudachi"))
+    run = discover(session)
+    assert candidate(session, "kalamansi").status == "candidat"
+    assert candidate(session, "sudachi").status == "suivi" and run.source_status["_trending"]["promus"]
+
+
+def test_rg74_promue_ajoutee_au_fichier_sans_doublon_ni_trends_json(session, discovery):
+    seed_before = Path(config.SEED_DIR, "trends.json").read_text(encoding="utf-8")
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"), *strong("yuzu", "food_beverage"))
+    discover(session)
+    entries = pipeline.load_discovered()
+    assert [e["nom"].lower() for e in entries] == ["kalamansi"]          # yuzu est deja dans les 18
+    e = entries[0]
+    assert e["origine"] == "decouverte" and e["statut"] == "a_valider" and e["date_decouverte"] == TODAY.isoformat()
+    assert set(e["familles"]) == {"google", "open_facts", "wikipedia"} and "google_rising" in e["sources"]
+    assert Path(config.SEED_DIR, "trends.json").read_text(encoding="utf-8") == seed_before
+    # une variante du meme nom n'ajoute rien
+    cand = candidate(session, "kalamansi")
+    assert pipeline.record_discovered(session, cand, "cand_999", TODAY) is False
+    # mesuree par Google et GDELT (Wikipedia a la promotion), jamais par YouTube
+    trend = session.get(Trend, e["id"])
+    assert "youtube" not in trend.query_terms and {"google_trends", "gdelt"} <= set(trend.query_terms)
+    assert pipeline._collect_markets(collect.YouTubeCollector(), trend) == []
+    # le chargement lit les deux fichiers
+    ids = {t.id for t in __import__("run").load_seed_files()[0]}
+    assert e["id"] in ids and "food_yuzu" in ids
+
+
+def test_rg75_rejet_retire_du_fichier_et_alimente_l_exclusion(session, session_factory, discovery):
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"))
+    discover(session)
+    cand = candidate(session, "kalamansi")
+    with TestClient(create_app(session_factory)) as client:
+        r = client.patch("/api/candidates/" + str(cand.id), headers=H, json={"action": "reject"})
+    assert r.status_code == 200, r.text
+    session.expire_all()
+    assert pipeline.load_discovered() == []
+    assert "kalamansi" in analytics.load_stoplist()
+    assert session.get(Trend, pipeline.candidate_trend_id(cand.id)) is not None       # historique garde
+
+
+def test_rg76_limite_par_nuit_et_retrait_sans_signal(session, discovery, monkeypatch):
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"), *strong("sudachi", "food_beverage"))
+    discover(session)
+    monkeypatch.setattr(config, "DISCOVERY_MAX_TRACKED_PER_NIGHT", 1)
+    run = pipeline.create_run(session, requested_by="test", as_of_date=TODAY.isoformat())
+    found = [t for t in pipeline._selected_trends(session, run) if t.origine == "decouverte"]
+    assert len(found) == 1
+    # sans aucun signal pendant DISCOVERY_NO_SIGNAL_WEEKS : retire du suivi, rien n'est efface
+    later = TODAY + timedelta(weeks=config.DISCOVERY_NO_SIGNAL_WEEKS + 1)
+    retired = pipeline.retire_silent(session, later)
+    assert len(retired) == 2 and candidate(session, "kalamansi").status == "retire"
+    assert {e["statut"] for e in pipeline.load_discovered()} == {"retire_sans_signal"}
+    assert not [t for t in pipeline._selected_trends(session, run) if t.origine == "decouverte"]
+    assert session.get(Trend, retired[0]) is not None

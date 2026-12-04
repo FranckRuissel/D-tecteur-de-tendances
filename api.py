@@ -1266,7 +1266,8 @@ def create_app(session_factory=None):
 
     def hidden_candidates(session):
         """RG44 : un candidat au statut candidat ou rejete n'est pas encore une tendance a montrer."""
-        return {t for t, st in pipeline.candidate_statuses(session).items() if st in ("candidat", "rejete")}
+        # RG76 : un candidat retire du suivi (aucun signal) n'est plus montre, son historique reste en base
+        return {t for t, st in pipeline.candidate_statuses(session).items() if st in ("candidat", "rejete", "retire")}
 
     def latest_match_run_id(session):
         return session.scalar(select(func.max(ClientMatch.run_id)))
@@ -1761,6 +1762,8 @@ def create_app(session_factory=None):
             cand.status = "publie"
         else:
             cand.status = "rejete"
+            # RG75 : un rejet retire la tendance du fichier des decouvertes et alimente la liste d'exclusion
+            pipeline.reject_discovered(cand)
         session.commit()
         return cand
 

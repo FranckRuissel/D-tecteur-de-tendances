@@ -15,7 +15,8 @@ import logging
 import math
 import re
 import xml.etree.ElementTree as ET
-from datetime import timedelta
+from collections import Counter, defaultdict
+from datetime import date, timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import quote
@@ -37,8 +38,9 @@ def _item(term, source, market, today, rank=None, value=None, ratio=None, ref=""
             "brands": brands}
 
 
-def _result(source, items=(), reason=None):
-    state = "indisponible" if reason and not items else "ok"
+def _result(source, items=(), reason=None, state=None):
+    """RG72 : state "quota" (quota atteint sans resultat) ou "hors_calendrier" (pipeline B un autre jour), jamais zero."""
+    state = state or ("indisponible" if reason and not items else "ok")
     return {"source": source, "state": state, "reason": reason, "items": list(items)}
 
 
@@ -95,6 +97,11 @@ def google_daily(today):
 
 # --- RG57 a) requetes associees en hausse, graines precises (pytrends, non officiel) ---------------------
 
+def _is_429(exc):
+    """RG71 : refus pour trop de requetes (pytrends TooManyRequestsError ou code 429 dans le message)."""
+    return "429" in str(exc) or type(exc).__name__ in ("TooManyRequestsError", "SourceBlocked")
+
+
 def google_rising(today):
     """429 : delai croissant, puis source arretee pour le run. Les resultats deja lus sont gardes."""
     items, reason = [], None
@@ -109,6 +116,9 @@ def google_rising(today):
                     rows = backend.rising_queries(seed, "", cat)
                     break
                 except Exception as exc:
+                    if _is_429(exc):          # RG71 : arret au premier 429, aucun nouvel essai
+                        rows, reason = [], "arretee au premier 429 : " + type(exc).__name__ + " " + str(exc)[:100]
+                        break
                     if attempt == config.DISCOVERY_GOOGLE_RETRIES:
                         rows, reason = [], "arretee apres " + str(attempt + 1) + " essais : " + type(exc).__name__ + " " + str(exc)[:100]
                     else:
@@ -257,6 +267,174 @@ def open_beauty_facts(today):
     return _facts("facts_beauty", "beauty", today)
 
 
+# --- RG73 extraction des termes : groupes de 1 a 3 mots, compares a leur frequence habituelle ---------------
+
+def ngrams(text):
+    """Groupes de 1 a DISCOVERY_NGRAM_MAX mots d'un texte normalise. Aucun groupe ne commence ni ne finit par un
+    mot vide, aucun ne contient de chiffre seul."""
+    stop = set(config.DISCOVERY_STOPWORDS)
+    words = [w for w in analytics.normalize_term(text).split() if w]
+    out = set()
+    for n in range(1, config.DISCOVERY_NGRAM_MAX + 1):
+        for i in range(len(words) - n + 1):
+            gram = words[i:i + n]
+            if gram[0] in stop or gram[-1] in stop or any(w.isdigit() or len(w) < 2 for w in gram):
+                continue
+            out.add(" ".join(gram))
+    return out
+
+
+def _ngram_dir(source):
+    return Path(config.DISCOVERY_NGRAM_DIR) / source
+
+
+def _usual_counts(source, today):
+    """Moyenne des comptes des collectes des semaines precedentes (fenetre de 7 jours deja ecoulee). (moyennes, nb)."""
+    first = today - timedelta(days=7 + 7 * config.DISCOVERY_NGRAM_BASE_WEEKS)
+    last = today - timedelta(days=7)
+    totals, files = Counter(), 0
+    folder = _ngram_dir(source)
+    for path in sorted(folder.glob("*.json")) if folder.exists() else []:
+        try:
+            day = date.fromisoformat(path.stem)
+        except ValueError:
+            continue
+        if first <= day <= last:
+            try:
+                totals.update(json.loads(path.read_text(encoding="utf-8")))
+                files += 1
+            except (OSError, ValueError):
+                continue
+    return ({k: v / files for k, v in totals.items()} if files else {}), files
+
+
+def extract_terms(texts, source, today, market):
+    """
+    RG73 : texts = [(texte, secteur ou None, reference)]. Compte chaque groupe une fois par texte, garde les
+    comptes du jour pour les collectes suivantes, puis retourne les groupes qui montent depuis un niveau bas.
+    Sans base suffisante, la hausse n'est pas mesurable : ratio None, jamais un zero. Le LLM n'intervient pas.
+    """
+    counts, sectors, refs = Counter(), defaultdict(Counter), {}
+    for text, sector, ref in texts:
+        for gram in ngrams(text):
+            counts[gram] += 1
+            if sector:
+                sectors[gram][sector] += 1
+            refs.setdefault(gram, ref)
+    folder = _ngram_dir(source)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / (today.isoformat() + ".json")).write_text(json.dumps(counts, ensure_ascii=False), encoding="utf-8")
+    usual, files = _usual_counts(source, today)
+    measured = files >= config.DISCOVERY_NGRAM_MIN_BASE_FILES
+    kept = []
+    for gram, n in counts.items():
+        if n < config.DISCOVERY_NGRAM_MIN_COUNT:
+            continue
+        base = usual.get(gram, 0.0)
+        ratio = None
+        if measured:
+            if base > config.DISCOVERY_NGRAM_MAX_BASE:
+                continue                      # deja courant : volume eleve, pas une nouveaute
+            ratio = (n + 1) / (base + 1)
+            if ratio < config.DISCOVERY_NGRAM_MIN_RATIO:
+                continue
+        kept.append((ratio or 0.0, n, gram))
+    # Un groupe contenu dans un groupe plus long au meme compte est retire ("dubai" dans "dubai chocolate")
+    longer = {g for _r, _n, g in kept}
+    kept = [k for k in kept if not any(o != k[2] and (" " + k[2] + " ") in (" " + o + " ") and counts[o] == k[1]
+                                       for o in longer)]
+    kept.sort(key=lambda k: (-k[0], -k[1], k[2]))
+    items = [_item(gram, source, market, today, rank=i, value=n, ratio=ratio or None, ref=refs[gram],
+                   sector_hint=(sectors[gram].most_common(1)[0][0] if sectors[gram] else None))
+             for i, (ratio, n, gram) in enumerate(kept[:config.DISCOVERY_MAX_ITEMS], start=1)]
+    reason = None if measured else ("base habituelle insuffisante (" + str(files) + " collecte(s) precedente(s)) : "
+                                    "hausse non mesurable")
+    return items, reason
+
+
+# --- RG72 YouTube : videos publiees ces 7 derniers jours, titres et tags ---------------------------------
+
+def _youtube_queries(today):
+    """Requetes du jour : la liste de tous les secteurs tourne pour repartir les recherches sur plusieurs jours."""
+    pairs = [(sector, q) for sector, qs in config.DISCOVERY_YOUTUBE_QUERIES.items() for q in qs]
+    if not pairs:
+        return []
+    n = min(config.DISCOVERY_YOUTUBE_QUERIES_PER_DAY, len(pairs))
+    start = (today.toordinal() * n) % len(pairs)
+    return [pairs[(start + i) % len(pairs)] for i in range(n)]
+
+
+def youtube(today):
+    """RG72 : cle absente : indisponible. Quota (90 pour cent de 10 000 unites) : quota, resultats lus gardes."""
+    p = config.YOUTUBE
+    if not p["api_key"]:
+        return _result("youtube", reason="YOUTUBE_API_KEY absente")
+    budget = collect.QuotaBudget(p["daily_units"], 0, p["stop_ratio"])
+    after = (today - timedelta(days=config.DISCOVERY_YOUTUBE_DAYS)).isoformat() + "T00:00:00Z"
+    texts, reason = [], None
+    for sector, query in _youtube_queries(today):
+        for market in config.DISCOVERY_YOUTUBE_MARKETS:
+            try:
+                budget.spend(p["search_cost_units"])
+                data, _n = collect.http_get_json(p["url"], params={
+                    "part": "snippet", "type": "video", "q": query, "publishedAfter": after, "regionCode": market,
+                    "maxResults": config.DISCOVERY_YOUTUBE_MAX_RESULTS, "order": "date", "key": p["api_key"]})
+                ids = [(it.get("id") or {}).get("videoId") for it in data.get("items") or []]
+                ids = [i for i in ids if i]
+                tags = {}
+                if ids:
+                    budget.spend(config.DISCOVERY_YOUTUBE_VIDEOS_COST_UNITS)
+                    vids, _n = collect.http_get_json(config.DISCOVERY_YOUTUBE_VIDEOS_URL, params={
+                        "part": "snippet", "id": ",".join(ids), "key": p["api_key"]})
+                    tags = {v.get("id"): (v.get("snippet") or {}).get("tags") or [] for v in vids.get("items") or []}
+                for it in data.get("items") or []:
+                    vid = (it.get("id") or {}).get("videoId")
+                    title = (it.get("snippet") or {}).get("title") or ""
+                    texts.append((title, sector, "youtube " + str(vid)))
+                    texts += [(t, sector, "tag youtube " + str(vid)) for t in tags.get(vid, [])]
+            except collect.SourceQuota as exc:
+                reason = "quota : " + str(exc)
+                break
+            except collect.SourceBlocked as exc:
+                reason = "quota : 403 YouTube, quota probablement depasse : " + str(exc)[:100]
+                break
+            except Exception as exc:
+                reason = (reason + " | " if reason else "") + market + " " + type(exc).__name__ + " " + str(exc)[:100]
+            collect._sleep(p["pause_seconds"])
+        if reason and reason.startswith("quota"):
+            break
+    if not texts:
+        return _result("youtube", reason=reason or "aucune video sur la periode",
+                       state="quota" if reason and reason.startswith("quota") else None)
+    items, base_reason = extract_terms(texts, "youtube", today, config.GLOBAL_MARKET)
+    return _result("youtube", items, " | ".join(r for r in (reason, base_reason) if r) or None)
+
+
+# --- RG72 presse : flux actives dans data/seed/rss_feeds.json, titre, lien et date seulement --------------
+
+def press(today):
+    """RG72 : seuls les flux passes a enabled true par l'equipe. Aucun flux n'est active par le code."""
+    feeds = [f for f in collect.load_feeds() if f.get("enabled")]
+    if not feeds:
+        return _result("press", reason="aucun flux active dans data/seed/rss_feeds.json")
+    since = today - timedelta(days=config.DISCOVERY_YOUTUBE_DAYS)
+    texts, errors = [], []
+    for feed in feeds:
+        try:
+            body, _n = collect.http_get_text(feed["url"])
+            for title, link, published, _summary in collect.parse_feed(body):
+                if published is not None and since <= published <= today and title.strip():
+                    sector = feed.get("sector") if feed.get("sector") in config.DISCOVERY_SEEDS else None
+                    texts.append((title.strip()[:config.RSS["title_max_chars"]], sector, link or feed["name"]))
+        except Exception as exc:
+            errors.append(feed.get("name", "?") + " " + type(exc).__name__ + " " + str(exc)[:100])
+        collect._sleep(config.RSS["pause_seconds"])
+    if not texts:
+        return _result("press", reason=" | ".join(errors) or "aucun article sur la periode")
+    items, base_reason = extract_terms(texts, "press", today, config.GLOBAL_MARKET)
+    return _result("press", items, " | ".join([*errors, base_reason] if base_reason else errors) or None)
+
+
 # --- RG57 f) Pinterest, seulement avec un jeton ----------------------------------------------------------
 
 def pinterest(today):
@@ -286,17 +464,29 @@ SOURCES = {
     "facts_beauty": ("open_beauty_facts", open_beauty_facts),
     "pinterest": ("pinterest_trends", pinterest),
     "google_rising": ("google_trends", google_rising),
-    "press": ("rss_trade_press", _later("press")),
+    "press": ("rss_trade_press", press),
     "openalex": ("openalex", _later("openalex")),
-    "youtube": ("youtube", _later("youtube")),
+    "youtube": ("youtube", youtube),
 }
+# RG71 pipeline B : catalogue produits (Open Food Facts et Open Beauty Facts), une fois par semaine
+CATALOGUE_SOURCES = ("facts_food", "facts_beauty")
 
 
-def collect_all(today):
+def collect_all(today, catalogue=None):
+    """
+    RG71 : pipeline A (detection, chaque jour) et pipeline B (catalogue, CATALOGUE_WEEKDAY ou catalogue=True).
+    Le catalogue ne cree aucun candidat : il enrichit et classe des termes deja detectes (RG65, RG71).
+    """
+    if catalogue is None:
+        catalogue = today.weekday() == config.CATALOGUE_WEEKDAY
     out = []
     for name, (setting, fn) in SOURCES.items():
         if setting not in config.ENABLED_SOURCES:
             out.append(_result(name, reason="source absente de ENABLED_SOURCES"))
+            continue
+        if name in CATALOGUE_SOURCES and not catalogue:
+            out.append(_result(name, reason="pipeline B hebdomadaire, prochain passage le jour CATALOGUE_WEEKDAY",
+                               state="hors_calendrier"))
             continue
         try:
             out.append(_cached(name, today, fn))
@@ -400,16 +590,21 @@ def classify(clusters):
     return clusters
 
 
-def group(terms):
+def group(terms, ingredients=()):
     """
     RG58 : {terme normalise: terme canonique}. Embeddings si disponibles, sinon distance de chaines.
     terms : liste ordonnee par importance, le premier d'un groupe donne le nom.
+    RG71 : deux ingredients Open Facts distincts (ingredients) restent separes. La ressemblance sert
+    seulement a rapprocher un terme de recherche ou de contenu d'un ingredient.
     """
     vectors = embed(list(terms))
+    ingredients = set(ingredients)
     heads, out = [], {}
     for i, term in enumerate(terms):
         match = None
         for j in heads:
+            if term in ingredients and terms[j] in ingredients:
+                continue
             if vectors is not None:
                 similar = _cos(vectors[i], vectors[j]) >= config.DISCOVERY_MERGE_THRESHOLD
             else:
@@ -436,19 +631,23 @@ def build_candidates(results, known_terms, stoplist, existing=None):
     known = {analytics.normalize_term(k) for k in known_terms if k}
     by_term, excluded = {}, 0
     basics = analytics.load_excluded_ingredients()
+    places = analytics.place_names()
     for res in results:
         for item in res["items"]:
             term = analytics.normalize_term(item["term"])
             if len(term) < 3 or len(term.split()) > config.DISCOVERY_MAX_WORDS or term in known:
                 continue
-            if term in stoplist or analytics.is_noise_query(term) or analytics.is_excluded_ingredient(term, basics):
+            # RG71 : lieux rejetes (pays, continents), en plus des listes d'exclusion
+            if (term in stoplist or analytics.is_noise_query(term) or analytics.is_excluded_ingredient(term, basics)
+                    or analytics.is_place(term, places)):
                 excluded += 1
                 continue
             by_term.setdefault(term, []).append(item)
     # RG65 : un terme venu d'une source creatrice donne le nom du groupe
     ordered = sorted(by_term, key=lambda t: (not creators & {i["source"] for i in by_term[t]},
                                              -len({i["source"] for i in by_term[t]}), -len(by_term[t]), len(t), t))
-    heads, method = group(ordered)
+    catalogue = set(CATALOGUE_SOURCES)
+    heads, method = group(ordered, [t for t in ordered if {i["source"] for i in by_term[t]} <= catalogue])
     grouped = {}
     for term in ordered:
         grouped.setdefault(heads[term], []).extend(by_term[term])

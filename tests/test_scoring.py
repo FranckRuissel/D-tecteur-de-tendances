@@ -786,30 +786,15 @@ def test_classement_par_statut_puis_intensite():
 # ===========================================================================
 
 
-def test_radar_normalisation_dedoublonnage_et_stoplist():
+def test_radar_normalisation():
+    # RG71 : l'ancien radar (radar_candidates) est fusionne dans la decouverte, voir tests/test_trending.py
     assert analytics.normalize_term("#Crème_Brûlées") == "creme brulee"
     assert analytics.normalize_term("en:Yuzus") == "yuzu"
-    raw = [{"term": "Ube", "sector": "food_beverage", "generator": "a", "recent": 6, "growth": 1.0},
-           {"term": "#ube", "sector": None, "generator": "b", "recent": 3},
-           {"term": "Yuzu", "sector": "food_beverage", "generator": "a"},
-           {"term": "Starbucks", "sector": "food_beverage", "generator": "a"},
-           {"term": "black sesame", "sector": None, "generator": "c"}]
-    out = analytics.radar_candidates(raw, known_terms=["Yuzu"], stoplist={"starbuck"})
-    terms = {c["term"]: c for c in out}
-    assert set(terms) == {"ube", "black sesame"}
-    assert terms["ube"]["generators"] == ["a", "b"] and terms["ube"]["sector"] == "food_beverage"
-    assert terms["black sesame"]["sector"] == config.RADAR_UNCLASSIFIED
 
 
-def test_radar_stoplist_livree_et_croissance_open_facts():
+def test_radar_stoplist_livree():
     stop = analytics.load_stoplist()
     assert "starbuck" in stop and "vegan" in stop
-    as_of = date(2026, 11, 9)
-    recent = [{"date": as_of - timedelta(weeks=2), "labels_tags": ["en:ube"]} for _ in range(8)]
-    old = [{"date": as_of - timedelta(weeks=30), "labels_tags": ["en:ube"]} for _ in range(2)]
-    cands = analytics.facts_growth_candidates(recent + old, as_of, "food_beverage")
-    assert cands == [{"term": "ube", "sector": "food_beverage", "generator": "open_facts_croissance", "recent": 8,
-                      "baseline": 2, "growth": 3.0}]
 
 
 # ===========================================================================
@@ -1019,16 +1004,9 @@ def test_rg42_fenetres_ets_hebdo_en_semaines_calendaires():
     assert wins[0][0] == start + timedelta(weeks=3)                          # fin calendaire de la fenetre de S0..S3
 
 
-def test_rg44_nouveaute_sans_base_en_tete_et_terme_d_origine_affiche(session):
-    raw = [{"term": "ube", "sector": "food_beverage", "generator": "a", "recent": 6, "baseline": 2, "growth": 3.0},
-           {"term": "Tahini", "sector": "food_beverage", "generator": "b", "recent": 1},
-           {"term": "#Crème_Brûlée", "sector": "food_beverage", "generator": "c",
-            "recent": config.RADAR_NEW_MIN_RECENT + 3}]
-    out = analytics.radar_candidates(raw, known_terms=[], stoplist=set())
-    assert [c["term"] for c in out] == ["creme brulee", "ube", "tahini"]
-    assert out[0]["nouveau"] and out[0]["display_term"] == "Crème Brûlée" and not out[2]["nouveau"]
+def test_rg44_terme_d_origine_affiche(session):
     # La newsletter affiche le terme d'origine
-    cand = TrendCandidate(ngram=out[0]["term"], display_term=out[0]["display_term"], sector="food_beverage",
+    cand = TrendCandidate(ngram="creme brulee", display_term="Crème Brûlée", sector="food_beverage",
                           recent_count=8, baseline_count=0, rise_ratio=None, sources=["c"], status="suivi",
                           grouping="radar")
     session.add(cand)

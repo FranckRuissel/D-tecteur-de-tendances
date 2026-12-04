@@ -49,6 +49,9 @@ services:
     volumes:
       # RG47 : apercus et envois en dry run partages avec le worker
       - outbox:/app/data/outbox
+      # RG74, RG75 : tendances decouvertes et liste d'exclusion, gardees hors de l'image et lisibles sur la machine
+      - ./data/suivi:/app/data/suivi
+      - ./data/seed/radar_stoplist.txt:/app/data/seed/radar_stoplist.txt
     restart: unless-stopped
 
   worker:
@@ -72,6 +75,8 @@ services:
     volumes:
       - gtcache:/app/data/cache
       - outbox:/app/data/outbox
+      - ./data/suivi:/app/data/suivi
+      - ./data/seed/radar_stoplist.txt:/app/data/seed/radar_stoplist.txt
     # RG50 : le worker reprend seul, avec rattrapage au demarrage
     restart: unless-stopped
 

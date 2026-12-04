@@ -139,6 +139,8 @@ def load_seed_files(seed_dir=None):
     events.csv : les lignes avec trend_id sont les evenements connus (RG06)."""
     seed_dir = Path(seed_dir or config.SEED_DIR)
     trends = [TrendIn.model_validate(t) for t in _read_json(seed_dir / "trends.json")]
+    # RG74 : les tendances promues par la decouverte sont lues dans un fichier a part, jamais dans trends.json
+    trends += pipeline.discovered_trends_in()
     clients = [ClientIn.model_validate(c) for c in _read_json(seed_dir / "clients.json")]
     cases = []
     for row in _read_csv(seed_dir / "comparable_cases.csv"):
@@ -158,8 +160,11 @@ def load_seed_files(seed_dir=None):
 def seed(session, seed_dir=None):
     trends, clients, cases, events = load_seed_files(seed_dir)
     if not config.WATCHLIST_ENABLED:
-        # RG64 : liste fixe coupee. Les evenements dependent d'une tendance de cette liste
-        trends, events = [], []
+        # RG64 : liste fixe coupee. Les evenements dependent d'une tendance de cette liste.
+        # RG70 : la liste de validation reste chargee (test de reussite), RG74 les decouvertes aussi.
+        trends = [t for t in trends if t.origine != "surveillance"]
+        kept = {t.id for t in trends}
+        events = [e for e in events if e.trend_id in kept]
 
     for t in trends:
         data = t.model_dump(mode="json")
@@ -167,6 +172,8 @@ def seed(session, seed_dir=None):
         existing = session.get(Trend, t.id)
         if existing is None:
             session.add(Trend(**data))
+        elif t.origine == "decouverte":
+            continue        # RG74 : une tendance decouverte deja en base garde ses termes et son historique
         else:
             for key, value in data.items():
                 setattr(existing, key, value)

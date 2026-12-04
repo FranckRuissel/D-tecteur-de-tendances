@@ -58,6 +58,12 @@ def offline_settings(monkeypatch, tmp_path):
     monkeypatch.setitem(config.YOUTUBE, "pause_seconds", 0)
     # Pause Google de la decouverte : aucune attente pendant les tests
     monkeypatch.setattr(config, "DISCOVERY_GOOGLE_PAUSE_SECONDS", 0)
+    # RG73, RG74, RG75 : fichiers ecrits par la decouverte, jamais dans le depot pendant les tests
+    monkeypatch.setattr(config, "DISCOVERY_NGRAM_DIR", str(tmp_path / "ngrammes"))
+    monkeypatch.setattr(config, "DISCOVERED_TRENDS_PATH", str(tmp_path / "suivi" / "tendances_decouvertes.json"))
+    stoplist = tmp_path / "radar_stoplist.txt"
+    stoplist.write_text(Path(config.RADAR_STOPLIST_PATH).read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(config, "RADAR_STOPLIST_PATH", str(stoplist))
     monkeypatch.setitem(config.PINTEREST, "access_token", "")
     monkeypatch.setitem(config.PINTEREST, "pause_seconds", 0)
     monkeypatch.setattr(config, "SCRAPING_ENABLED_SOURCES", [])

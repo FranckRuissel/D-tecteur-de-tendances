@@ -891,8 +891,10 @@ def test_rg70_suivi_sans_youtube_et_google_sur_un_marche(session, monkeypatch):
     yt, gt = collect.YouTubeCollector(), collect.GoogleTrendsCollector()
     assert _pipeline._collect_markets(yt, suivi) == []
     assert _pipeline._collect_markets(gt, suivi) == ["FR"]
-    assert _pipeline._collect_markets(gt, decouverte) == config.MARKETS
-    assert _pipeline._collect_markets(yt, decouverte) == config.MARKETS
+    # RG74 : une tendance decouverte suit la meme regle (YouTube reserve a la decouverte, Google sur un marche)
+    assert _pipeline._collect_markets(gt, decouverte) == ["FR"]
+    assert _pipeline._collect_markets(yt, decouverte) == []
+    assert _pipeline._collect_markets(collect.GdeltCollector(), decouverte) == [None]      # GDELT : sans marche
 
 
 def test_rg70_validation_jamais_comptee_comme_decouverte(session, monkeypatch):

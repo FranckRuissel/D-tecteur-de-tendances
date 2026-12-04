@@ -600,17 +600,11 @@ STATUS_LABELS = {
 # RG44 radar de candidats (remplace RG28)
 # ---------------------------------------------------------------------------
 
-# Candidats suivis par la collecte et seuils de croissance Open Facts (A VALIDER)
-RADAR_MAX_TRACKED = 20
+# RG71 : l'ancien radar (RADAR_MAX_TRACKED, RADAR_FACTS_*, RADAR_NEW_MIN_RECENT) est fusionne dans la decouverte,
+# la limite de suivi est DISCOVERY_MAX_TRACKED_PER_NIGHT
 RADAR_STOPLIST_PATH = str(SEED_DIR / "radar_stoplist.txt")
-# Croissance du nombre de produits : 26 dernieres semaines contre les 26 precedentes
-RADAR_FACTS_WEEKS = 26
-RADAR_FACTS_MIN_PRODUCTS = 5
-RADAR_FACTS_MIN_GROWTH = 0.5
 RADAR_MIN_FAMILIES = 2
 RADAR_UNCLASSIFIED = "a_classer"
-# Terme sans base (croissance inconnue) classe en tete des nouveautes a partir de ce volume recent (A VALIDER)
-RADAR_NEW_MIN_RECENT = RADAR_FACTS_MIN_PRODUCTS
 # Prefixe des tendances creees pour suivre un candidat (memes calculs que les tendances, RG44)
 CANDIDATE_TREND_PREFIX = "cand_"
 
@@ -750,14 +744,13 @@ PARAMS_A_VALIDER = [
     "YOUTUBE_BACKFILL_WEEKS", "CONFIRMATION_FAMILY", "ETS_WINDOW_DAYS", "ETS_WINDOW_POINTS_WEEKLY", "ETS_EPS_PCT",
     "ETS_DEFAULT_WEIGHTS", "ETS_ADAPTIVE_GAMMA", "ETS_CONFIRM_MIN", "STATUS_INSTALLED_WEEKS",
     "STATUS_INSTALLED_DURABILITY_MIN", "STATUS_DECLINE_WINDOWS", "STATUS_DECLINE_RETENTION_MAX", "STATUS_RANK",
-    "RADAR_MAX_TRACKED", "RADAR_FACTS_MIN_PRODUCTS", "RADAR_FACTS_MIN_GROWTH", "PEAK_MAX_RATIO",
+    "PEAK_MAX_RATIO",
     "FORECAST_RELIABILITY", "FORECAST_DIRECTION_HORIZON", "FITNESS_WEIGHTS", "GENETIC.sharing_radius",
     "GENETIC.pair_frequent_min", "GENETIC.cooccurrence_min", "SUBSCRIPTION_RETENTION_DAYS_AFTER_UNSUB",
     "RUN_CATCHUP_HOURS", "RETENTION_RAW_PAYLOAD_DAYS", "RETENTION_RAW_POINTS_DAYS", "RETENTION_OUTBOX_DAYS",
     "SCRAPING.min_pause_seconds", "PINTEREST_CONFIRM_MIN_GROWTH_PCT", "FORECAST_MARKET_SCOPES",
     "TIKTOK_CREATIVE_CENTER.industry_by_sector", "SEASONAL_MAX_GAP_PCT", "ETS_WINDOW_MIN_POINTS_WEEKLY",
-    "RADAR_NEW_MIN_RECENT",
-]
+    ]
 
 # ---------------------------------------------------------------------------
 # API v1 pour le front (RG55) : contrat docs/api/contrat_api_front.md
@@ -821,6 +814,8 @@ INSPIRATION_ACCROCHE = "Piste à explorer :"
 INSPIRATION_AVERTISSEMENT = "À valider avec des données et un {expert}."
 
 PARAMS_A_VALIDER += [
+    "WATCHLIST_GOOGLE_MARKET", "CATALOGUE_WEEKDAY", "DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "DISCOVERY_NGRAM_MIN_COUNT",
+    "DISCOVERY_NGRAM_MIN_RATIO", "DISCOVERY_NGRAM_MAX_BASE", "DISCOVERY_MAX_TRACKED_PER_NIGHT", "DISCOVERY_NO_SIGNAL_WEEKS",
     "SCORE_VALIDEE", "SCORE_EMERGENTE", "CONFIANCE_MIN", "OPP_MIN", "FIT_MIN", "WATCH_OPP", "WATCH_FIT",
     "DELAI_RETRAIT_JOURS", "INSPIRATION_CONFIANCE_MIN", "GO_CENTRE_MIN", "URGENCE_CENTRE_MIN", "CLASSES_V1",
     "CROISSANCE_MIN_SEMAINES", "PERIODES.decalage_jours",
@@ -931,7 +926,9 @@ DISCOVERY_CONTEXT_EXCLUDE_PATTERNS = [
 DISCOVERY_LEXICON_ONLY_SOURCES = ["google_daily"]
 # RG65 roles des sources : les produits Open Facts et les recherches en hausse (pinterest compris) creent
 # les candidats. Toute autre source (Wikipedia, recherches du jour Google) ne fait que confirmer un candidat.
-DISCOVERY_CREATOR_SOURCES = ["facts_food", "facts_beauty", "google_rising", "pinterest"]
+# RG71 : seuls les signaux de recherche et de contenu creent un candidat (requetes Google en hausse, Pinterest,
+# YouTube, presse). Open Facts enrichit et classe, Wikipedia et les recherches du jour Google confirment.
+DISCOVERY_CREATOR_SOURCES = ["google_rising", "pinterest", "youtube", "press"]
 # RG65 promotion : au moins une source creatrice et ce nombre de familles de sources differentes
 DISCOVERY_PROMOTE_MIN_FAMILIES = 2
 # RG65 secondes entre deux graines des requetes Google en hausse (429 frequents)
@@ -950,7 +947,8 @@ DISCOVERY_SOURCES_FULL = 3
 DISCOVERY_RANK_MAX = 50
 DISCOVERY_RATIO_FULL = 5.0
 DISCOVERY_SOURCE_FAMILY = {"google_daily": "google", "google_rising": "google", "wikipedia_top": "wikipedia",
-                           "facts_food": "open_facts", "facts_beauty": "open_facts", "pinterest": "pinterest"}
+                           "facts_food": "open_facts", "facts_beauty": "open_facts", "pinterest": "pinterest",
+                           "youtube": "video", "press": "presse"}
 DISCOVERY_WINDOW_DAYS = 14
 DISCOVERY_NOVELTY_DAYS = 90
 DISCOVERY_NOVELTY_RECENT_DAYS = 7
@@ -961,7 +959,51 @@ DISCOVERY_NOVELTY_MIN_DAYS = 14
 WATCHLIST_ENABLED = _env_bool("WATCHLIST_ENABLED", False)
 # RG70 : la liste de suivi n'est mesuree sur Google Trends que sur ce marche (A VALIDER). YouTube est reserve a la decouverte.
 WATCHLIST_GOOGLE_MARKET = os.getenv("WATCHLIST_GOOGLE_MARKET", "FR")
+# RG74 : YouTube ne mesure aucune tendance suivie (liste de suivi ou decouverte), il sert seulement a la decouverte.
+# Les tendances decouvertes sont mesurees par Wikipedia, GDELT et Google Trends, sur le meme marche Google.
 WATCHLIST_EXCLUDED_SOURCES = ["youtube"]
+# RG71 pipeline A (detection, chaque jour) et pipeline B (catalogue produits Open Facts, une fois par semaine).
+# Jour de la semaine du pipeline B : 0 = lundi (A VALIDER)
+CATALOGUE_WEEKDAY = int(os.getenv("CATALOGUE_WEEKDAY", "0"))
+# RG72 decouverte YouTube : videos publiees ces derniers jours, quelques requetes par secteur, reparties sur
+# plusieurs jours. Cout : 100 unites par recherche, 1 par lot de 50 videos pour les tags. Arret a 90 pour cent
+# du quota quotidien (YOUTUBE["stop_ratio"]).
+DISCOVERY_YOUTUBE_QUERIES = {
+    "food_beverage": _env_list("DISCOVERY_YOUTUBE_QUERIES_FOOD", ["new drink trend", "viral dessert", "nouvelle boisson tendance", "dessert tendance"]),
+    "beauty": _env_list("DISCOVERY_YOUTUBE_QUERIES_BEAUTY", ["new skincare ingredient", "viral skincare", "nouveau soin visage", "ingredient skincare tendance"]),
+    "fragrance": _env_list("DISCOVERY_YOUTUBE_QUERIES_FRAGRANCE", ["new perfume notes", "viral fragrance", "nouveau parfum notes", "parfum tendance"]),
+}
+DISCOVERY_YOUTUBE_MARKETS = _env_list("DISCOVERY_YOUTUBE_MARKETS", ["FR", "US"])
+DISCOVERY_YOUTUBE_DAYS = 7
+# Requetes lancees par jour, tous secteurs confondus, la liste tourne d'un jour a l'autre (A VALIDER)
+DISCOVERY_YOUTUBE_QUERIES_PER_DAY = int(os.getenv("DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "6"))
+DISCOVERY_YOUTUBE_MAX_RESULTS = 50
+DISCOVERY_YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
+DISCOVERY_YOUTUBE_VIDEOS_COST_UNITS = 1
+# RG73 extraction des termes (titres et tags YouTube, titres de presse) : groupes de 1 a 3 mots compares a
+# leur frequence habituelle des semaines precedentes. Seuils A VALIDER.
+DISCOVERY_NGRAM_MAX = 3
+DISCOVERY_NGRAM_MIN_COUNT = int(os.getenv("DISCOVERY_NGRAM_MIN_COUNT", "3"))
+DISCOVERY_NGRAM_BASE_WEEKS = 4
+DISCOVERY_NGRAM_MIN_BASE_FILES = 2
+DISCOVERY_NGRAM_MIN_RATIO = float(os.getenv("DISCOVERY_NGRAM_MIN_RATIO", "2.0"))
+# Niveau habituel maximal : un terme deja frequent n'est pas nouveau, meme s'il monte (A VALIDER)
+DISCOVERY_NGRAM_MAX_BASE = float(os.getenv("DISCOVERY_NGRAM_MAX_BASE", "3"))
+DISCOVERY_NGRAM_DIR = str(DATA_DIR / "cache" / "decouverte" / "ngrammes")
+DISCOVERY_STOPWORDS = [
+    "a", "an", "and", "are", "at", "be", "best", "by", "can", "do", "for", "from", "how", "i", "in", "is", "it", "my",
+    "new", "of", "on", "or", "our", "the", "this", "to", "try", "trying", "vs", "we", "what", "why", "with", "you",
+    "your", "easy", "recipe", "recipes", "review", "tutorial", "video", "shorts", "short", "viral", "trend",
+    "trending", "tiktok", "youtube", "official", "part", "day", "week", "make", "making", "homemade", "top", "first",
+    "au", "aux", "avec", "ce", "ces", "comment", "dans", "de", "des", "du", "en", "et", "la", "le", "les", "ma",
+    "mes", "mon", "ne", "nouveau", "nouvelle", "ou", "par", "pas", "pour", "qui", "sans", "sur", "un", "une",
+    "recette", "recettes", "facile", "tendance", "tendances", "test", "avis", "meilleur", "meilleure", "jour"]
+# RG76 limite de tendances decouvertes suivies par collecte nocturne, les plus recemment confirmees d'abord (A VALIDER)
+DISCOVERY_MAX_TRACKED_PER_NIGHT = int(os.getenv("DISCOVERY_MAX_TRACKED_PER_NIGHT", "12"))
+# RG76 une tendance decouverte sans aucun signal depuis ce nombre de semaines sort du suivi, historique garde (A VALIDER)
+DISCOVERY_NO_SIGNAL_WEEKS = int(os.getenv("DISCOVERY_NO_SIGNAL_WEEKS", "6"))
+# RG74 tendances promues par la decouverte, hors des 18 de data/seed/trends.json. Ecrit par le pipeline.
+DISCOVERED_TRENDS_PATH = str(DATA_DIR / "suivi" / "tendances_decouvertes.json")
 # RG60 promotion
 DISCOVERY_PROMOTE_MIN = float(os.getenv("DISCOVERY_PROMOTE_MIN", "60"))
 DISCOVERY_MAX_NEW_PER_RUN = int(os.getenv("DISCOVERY_MAX_NEW_PER_RUN", "5"))
