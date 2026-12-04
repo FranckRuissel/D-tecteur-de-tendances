@@ -1193,6 +1193,27 @@ def display_term(term):
     return " ".join(text_value.lstrip("#").replace("_", " ").split())
 
 
+def load_brands(path=None):
+    """RG77 : marques exclues (data/marques_exclues.txt), formes normalisees. Fichier absent : aucune."""
+    from pathlib import Path
+
+    p = Path(path or config.BRANDS_EXCLUDED_PATH)
+    if not p.exists():
+        return set()
+    out = set()
+    for line in p.read_text(encoding="utf-8").splitlines():
+        norm = normalize_term(line.split("#", 1)[0].strip())
+        if norm:
+            out.add(norm)
+    return out
+
+
+def contains_any(term, names):
+    """Vrai si un des noms (normalises) apparait en mots entiers dans le terme normalise."""
+    padded = " " + term + " "
+    return any(" " + n + " " in padded for n in names)
+
+
 def place_names():
     """RG71 : noms de pays et de continents (referentiel PAYS_NOMS et CONTINENTS_V1), formes normalisees."""
     names = list(config.PAYS_NOMS.values()) + [c["nom"] for c in config.CONTINENTS_V1.values()]

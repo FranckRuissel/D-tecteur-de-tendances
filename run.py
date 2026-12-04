@@ -865,6 +865,32 @@ def run_main(argv=None):
         return 0 if r.status == RunStatus.SUCCESS else 1
 
 
+def export_main():
+    """RG80 : ecrit data/exports/<date>/ collecte.csv, normalisation.csv, candidats.csv et scores.csv."""
+    folder = Path(config.DATA_DIR) / "exports" / date.today().isoformat()
+    folder.mkdir(parents=True, exist_ok=True)
+    with make_session_factory(init_db(make_engine()))() as session:
+        for step in pipeline.EXPORT_STEPS:
+            path = folder / (step + ".csv")
+            path.write_text(pipeline.export_csv(session, step), encoding="utf-8")
+            print(step.ljust(14) + str(path) + " (" + str(path.read_text(encoding="utf-8").count("\n") - 1) + " lignes)")
+    return 0
+
+
+def regles_main():
+    """RG81 : valide data/regles.toml, explique en francais simple les regles appliquees, journalise les changements."""
+    ok, lines = config.rules_report()
+    print("\n".join(lines))
+    return 0 if ok else 1
+
+
+def rapport_main():
+    """RG82 : rapport lisible du dernier calcul (etat des sources, termes, candidats, rejets, anomalies)."""
+    with make_session_factory(init_db(make_engine()))() as session:
+        print(pipeline.run_report(session))
+    return 0
+
+
 def discover_main():
     """RG62 : decouverte immediate de ce qui monte, avec le score des termes promus."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -968,6 +994,9 @@ COMMANDS = {
     "revoke-key": revoke_key_main,
     "purge": purge_main,
     "doctor": doctor_main,
+    "export": export_main,
+    "regles": regles_main,
+    "rapport": rapport_main,
 }
 
 ARGV_COMMANDS = {"backtest", "create-key", "revoke-key", "ingest", "purge", "run", "send"}

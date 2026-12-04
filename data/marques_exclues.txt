@@ -1,0 +1,34 @@
+# Marques exclues de la decouverte (RG77). Une marque par ligne, en minuscules ou non, accents permis.
+# Un terme qui contient une de ces marques n'est jamais propose comme tendance.
+# Fichier modifiable a la main. Un rejet "marque" dans la file de relecture y ajoute le terme.
+starbucks
+nestle
+coca cola
+pepsi
+red bull
+monster energy
+mcdonald
+kfc
+haagen dazs
+ben jerry
+lindt
+nutella
+ferrero
+oreo
+loreal
+l oreal
+lancome
+dior
+chanel
+sephora
+nivea
+garnier
+the ordinary
+cerave
+la roche posay
+glossier
+rhode
+drunk elephant
+sol de janeiro
+yves saint laurent
+gucci

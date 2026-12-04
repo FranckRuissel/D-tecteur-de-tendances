@@ -1,0 +1,55 @@
+# Regles de traitement de TrendPulse (RG81). Un seul fichier, modifiable sans coder.
+# Verifier apres modification :  docker compose exec worker python run.py regles
+# Une variable d'environnement du meme nom (fichier .env) reste prioritaire : la commande le signale.
+# Tout changement est ecrit avec sa date dans data/suivi/journal_regles.jsonl.
+
+# Valeurs de depart identiques aux valeurs du code : ce fichier ne change rien tant qu'on ne le modifie pas.
+
+[sources]
+# Sources collectees. Une source absente est "desactivee", jamais comptee comme zero.
+actives = ["google_trends", "wikipedia_pageviews", "gdelt", "open_food_facts", "open_beauty_facts",
+           "fragrance_seed", "openalex", "rss_trade_press", "csv_import", "youtube", "pinterest_trends",
+           "tiktok_creative_center"]
+
+[marches]
+liste = ["FR", "US", "GB", "DE", "JP", "KR"]
+# Marche unique de Google Trends pour les tendances suivies (A VALIDER)
+suivi_google = "FR"
+
+[requetes]
+# Graines des requetes Google en hausse, par secteur
+google_food = ["pistachio", "matcha", "ube", "black sesame"]
+google_beauty = ["niacinamide", "centella", "peptide", "ceramide"]
+google_fragrance = ["oud", "tonka", "vetiver", "neroli"]
+# Recherches YouTube (videos des 7 derniers jours, FR et US)
+youtube_food = ["new drink trend", "viral dessert", "nouvelle boisson tendance", "dessert tendance", "new flavor 2026", "nouvelle saveur"]
+youtube_beauty = ["new skincare ingredient", "viral skincare", "nouveau soin visage", "ingredient skincare tendance", "korean skincare new", "actif cosmetique"]
+youtube_fragrance = ["new perfume notes", "viral fragrance", "nouveau parfum notes", "parfum tendance", "niche perfume new", "note olfactive"]
+
+[promotion]
+# Sources qui peuvent creer un candidat (recherche et contenu)
+sources_createurs = ["google_rising", "pinterest", "youtube", "press", "gdelt"]
+# Nombre minimal de familles de sources differentes pour promouvoir un terme
+familles_min = 2
+# Score de buzz minimal (0 a 100) pour promouvoir un terme (A VALIDER)
+score_buzz_min = 60.0
+# Termes promus au plus par calcul (A VALIDER)
+nouveaux_max_par_calcul = 5
+
+[suivi]
+# Liste de suivi des 8 tendances de depart
+liste_de_suivi_active = false
+# Tendances decouvertes collectees au plus par nuit (A VALIDER)
+max_par_nuit = 12
+# Semaines sans signal avant de sortir une tendance decouverte du suivi (A VALIDER)
+semaines_sans_signal = 6
+# Recherches YouTube par jour (A VALIDER)
+youtube_requetes_par_jour = 15
+# Jour du catalogue produits Open Facts : 0 lundi a 6 dimanche (A VALIDER)
+catalogue_jour = 0
+
+[exclusions]
+# Fichiers lus par la decouverte (une entree par ligne ou liste JSON)
+mots = "data/seed/radar_stoplist.txt"
+marques = "data/marques_exclues.txt"
+ingredients_de_base = "data/seed/ingredients_exclus.json"

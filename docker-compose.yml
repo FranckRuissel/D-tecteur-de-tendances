@@ -52,6 +52,8 @@ services:
       # RG74, RG75 : tendances decouvertes et liste d'exclusion, gardees hors de l'image et lisibles sur la machine
       - ./data/suivi:/app/data/suivi
       - ./data/seed/radar_stoplist.txt:/app/data/seed/radar_stoplist.txt
+      - ./data/marques_exclues.txt:/app/data/marques_exclues.txt
+      - ./data/regles.toml:/app/data/regles.toml
     restart: unless-stopped
 
   worker:
@@ -77,6 +79,8 @@ services:
       - outbox:/app/data/outbox
       - ./data/suivi:/app/data/suivi
       - ./data/seed/radar_stoplist.txt:/app/data/seed/radar_stoplist.txt
+      - ./data/marques_exclues.txt:/app/data/marques_exclues.txt
+      - ./data/regles.toml:/app/data/regles.toml
     # RG50 : le worker reprend seul, avec rattrapage au demarrage
     restart: unless-stopped
 

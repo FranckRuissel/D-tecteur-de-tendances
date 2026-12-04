@@ -776,3 +776,136 @@ def test_rg76_limite_par_nuit_et_retrait_sans_signal(session, discovery, monkeyp
     assert {e["statut"] for e in pipeline.load_discovered()} == {"retire_sans_signal"}
     assert not [t for t in pipeline._selected_trends(session, run) if t.origine == "decouverte"]
     assert session.get(Trend, retired[0]) is not None
+
+
+# --- RG77 marques exclues, RG78 GDELT, budget YouTube sur la journee ----------------------------------
+
+def test_rg77_marques_exclues_de_l_extraction_et_des_candidats(session, discovery):
+    items, _r = trending.extract_terms([("Starbucks kalamansi latte", None, "a")] * 4, "press", TODAY, "ZZ")
+    assert items and not any("starbucks" in i["term"] for i in items)
+    discovery["r"] = results(*strong("starbucks sudachi", "food_beverage"), *strong("kalamansi", "food_beverage"))
+    discover(session)
+    assert candidate(session, "starbucks sudachi") is None and candidate(session, "kalamansi") is not None
+
+
+def test_rg77_rejet_marque_alimente_le_fichier_des_marques(session, session_factory, discovery):
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"))
+    discover(session)
+    cand = candidate(session, "kalamansi")
+    with TestClient(create_app(session_factory)) as client:
+        r = client.patch("/api/candidates/" + str(cand.id), headers=H, json={"action": "reject", "motif": "marque"})
+    assert r.status_code == 200, r.text
+    assert "kalamansi" in analytics.load_brands() and "kalamansi" not in analytics.load_stoplist()
+
+
+def test_rg78_gdelt_titres_de_la_semaine(monkeypatch):
+    seen = []
+
+    def fake_json(url, params=None, **kw):
+        seen.append(params)
+        return {"articles": [{"title": "Kalamansi soda conquers cafes", "url": "http://g/1"}] * 3}, 1
+    monkeypatch.setattr(collect, "http_get_json", fake_json)
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    out = trending.gdelt(TODAY)
+    assert len(seen) == len(config.DISCOVERY_GDELT_QUERIES) and all(p["timespan"] == "7d" for p in seen)
+    assert out["state"] == "ok" and any("kalamansi" in i["term"] for i in out["items"])
+    assert config.DISCOVERY_SOURCE_FAMILY["gdelt"] != config.DISCOVERY_SOURCE_FAMILY["press"]
+
+
+def test_rg72_budget_youtube_garde_sur_la_journee(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "DISCOVERY_CACHE_DIR", str(tmp_path))
+    monkeypatch.setitem(config.YOUTUBE, "api_key", "cle-de-test")
+    monkeypatch.setitem(config.YOUTUBE, "daily_units", 1000)        # 900 unites autorisees
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    calls = []
+
+    def fake_json(url, params=None, **kw):
+        calls.append(url)
+        return {"items": []}, 1
+    monkeypatch.setattr(collect, "http_get_json", fake_json)
+    trending.youtube(TODAY)
+    first = len(calls)
+    assert first == 9                     # 9 recherches de 100 unites (900), la dixieme depasserait le plafond
+    trending.youtube(TODAY)
+    assert len(calls) == first            # second calcul le meme jour : plus aucune recherche
+    trending.youtube(TODAY + timedelta(days=1))
+    assert len(calls) > first             # nouveau jour, nouveau budget
+
+
+# --- RG79 a RG82 : relecture, exports, regles, rapport ------------------------------------------------
+
+def test_rg79_relecture_renommer_fusionner_secteur_note_et_transparence(session, session_factory, discovery):
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"), item("sudachi", "pinterest", rank=45, sector="food_beverage"))
+    discover(session)
+    main, twin = candidate(session, "kalamansi"), candidate(session, "sudachi")
+    with TestClient(create_app(session_factory)) as client:
+        url = "/api/candidates/"
+        r = client.patch(url + str(main.id), headers=H, json={"action": "rename", "nouveau_nom": "Kalamansi (agrume)"})
+        assert r.status_code == 200 and r.json()["display_term"] == "Kalamansi (agrume)"
+        r = client.patch(url + str(twin.id), headers=H, json={"action": "merge", "fusion_avec": main.id})
+        assert r.status_code == 200 and r.json()["status"] == "fusionne"
+        assert client.patch(url + str(main.id), headers=H, json={"action": "merge", "fusion_avec": main.id}).status_code in (400, 422)
+        assert client.patch(url + str(main.id), headers=H, json={"action": "note", "note": "a verifier"}).status_code == 200
+        data = {c["id"]: c for c in client.get("/api/candidates", headers=H).json()}
+    assert data[twin.id]["status"] == "fusionne" and "Fusionne avec kalamansi" in data[twin.id]["raison"]
+    c = data[main.id]
+    assert c["familles"] and c["signaux"] and c["raison"].startswith("Promu")
+    assert [d["action"] for d in c["decisions"]] == ["rename", "note"]
+    assert all(s["date"] and s["source"] for s in c["signaux"])
+    assert pipeline.load_discovered()[0]["nom"] == "Kalamansi (agrume)"
+
+
+def test_rg80_exports_csv_par_etape(session, session_factory, discovery):
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"))
+    discover(session)
+    with TestClient(create_app(session_factory)) as client:
+        for step in pipeline.EXPORT_STEPS:
+            r = client.get("/api/exports/" + step + ".csv", headers=H)
+            assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+            assert ";" in r.text.splitlines()[0]
+        assert client.get("/api/exports/inconnu.csv", headers=H).status_code == 404
+        assert client.get("/api/exports/candidats.csv").status_code == 401
+        assert "kalamansi" in client.get("/api/exports/candidats.csv", headers=H).text
+
+
+def test_rg81_fichier_de_regles_valide_applique_et_journalise(tmp_path, monkeypatch):
+    rules = tmp_path / "regles.toml"
+    rules.write_text('[promotion]\nfamilles_min = 3\nscore_buzz_min = 70\n[suivi]\ncatalogue_jour = 2\n', encoding="utf-8")
+    monkeypatch.setattr(config, "DISCOVERY_PROMOTE_MIN_FAMILIES", 2)
+    monkeypatch.setattr(config, "DISCOVERY_PROMOTE_MIN", 60.0)
+    monkeypatch.setattr(config, "CATALOGUE_WEEKDAY", 0)
+    monkeypatch.setenv("CATALOGUE_WEEKDAY", "4")                 # la variable d'environnement reste prioritaire
+    config.journal_rules("test")                                 # photo initiale
+    config.apply_rules(str(rules))
+    assert config.DISCOVERY_PROMOTE_MIN_FAMILIES == 3 and config.DISCOVERY_PROMOTE_MIN == 70.0
+    assert config.CATALOGUE_WEEKDAY == 0
+    ok, lines = config.rules_report(str(rules))
+    text_out = "\n".join(lines)
+    assert ok and "(variable CATALOGUE_WEEKDAY)" in text_out and "(fichier)" in text_out
+    journal = [json.loads(x) for x in Path(config.RULES_JOURNAL_PATH).read_text(encoding="utf-8").splitlines()]
+    changed = {c["regle"]: (c["avant"], c["apres"]) for c in journal[-1]["changements"]}
+    assert changed["promotion.familles_min"] == (2, 3) and changed["promotion.score_buzz_min"] == (60.0, 70.0)
+    # fichier invalide : refuse en entier, rien n'est applique
+    rules.write_text('[promotion]\nfamilles_min = "deux"\n[inconnu]\nx = 1\n', encoding="utf-8")
+    config.apply_rules(str(rules))
+    assert config.DISCOVERY_PROMOTE_MIN_FAMILIES == 3 and len(config.RULES_ERRORS) == 2
+    ok, lines = config.rules_report(str(rules))
+    assert not ok and any("cle inconnue" in x for x in lines)
+    monkeypatch.setattr(config, "RULES_ERRORS", [])
+
+
+def test_rg81_fichier_livre_identique_aux_valeurs_du_code():
+    values, errors = config.load_rules()
+    assert not errors and values
+    assert values[("promotion", "familles_min")] == 2 and values[("suivi", "catalogue_jour")] == 0
+
+
+def test_rg82_rapport_apres_chaque_calcul(session, discovery):
+    discovery["r"] = results(*strong("kalamansi", "food_beverage"), unavailable=("youtube",))
+    run = discover(session)
+    text_out = (Path(config.REPORTS_DIR) / ("rapport_" + str(run.id) + ".txt")).read_text(encoding="utf-8")
+    assert text_out == (Path(config.REPORTS_DIR) / "rapport_dernier_calcul.txt").read_text(encoding="utf-8")
+    assert "Resultat : reussi" in text_out and "youtube" in text_out and "indisponible" in text_out
+    assert "kalamansi" in text_out.lower() and "familles :" in text_out and "Anomalies" in text_out
+    assert ";" not in text_out and "\u2014" not in text_out
+    assert pipeline.run_report(session, 999999) == "Aucun calcul termine."

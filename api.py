@@ -330,14 +330,17 @@ def _decouvertes(session):
     marques = dict(session.execute(select(TrendMention.candidate_id, func.max(TrendMention.brand_count))
                                    .where(TrendMention.observed_on >= limite).group_by(TrendMention.candidate_id)).all())
     sortie = []
-    for c in session.scalars(select(TrendCandidate).where(TrendCandidate.grouping == "decouverte",
-                                                          TrendCandidate.last_observed >= limite)):
+    cands = list(session.scalars(select(TrendCandidate).where(TrendCandidate.grouping == "decouverte",
+                                                              TrendCandidate.last_observed >= limite)))
+    transparence = pipeline.candidate_transparency(session, cands)      # RG79
+    for c in cands:
         tendance = tendances.get(pipeline.candidate_trend_id(c.id))
         sortie.append({"id": "dec-" + str(c.id), "terme": c.display_term or c.ngram,
                        "secteur": config.SECTEUR_BASE_VERS_FRONT.get(c.sector, c.sector), "statut": c.status,
                        "nature": tendance.nature if tendance else None, "score_buzz": c.buzz_score,
                        "nb_sources": c.n_sources, "marques": marques.get(c.id), "sources": c.sources or [], "premiere_observation": c.first_observed,
-                       "derniere_observation": c.last_observed, "tendance_id": tendance.id if tendance else None})
+                       "derniere_observation": c.last_observed, "tendance_id": tendance.id if tendance else None,
+                       **transparence[c.id]})
     sortie.sort(key=lambda d: (d["score_buzz"] is None, -(d["score_buzz"] or 0), d["terme"]))
     return sortie
 
@@ -1267,7 +1270,8 @@ def create_app(session_factory=None):
     def hidden_candidates(session):
         """RG44 : un candidat au statut candidat ou rejete n'est pas encore une tendance a montrer."""
         # RG76 : un candidat retire du suivi (aucun signal) n'est plus montre, son historique reste en base
-        return {t for t, st in pipeline.candidate_statuses(session).items() if st in ("candidat", "rejete", "retire")}
+        return {t for t, st in pipeline.candidate_statuses(session).items()
+                if st in ("candidat", "rejete", "retire", "fusionne")}
 
     def latest_match_run_id(session):
         return session.scalar(select(func.max(ClientMatch.run_id)))
@@ -1492,6 +1496,13 @@ def create_app(session_factory=None):
         if run is None:
             raise HTTPException(status_code=404, detail="Run inconnu")
         return RunOut.model_validate(run)
+
+    @app.get("/api/runs/{run_id}/rapport", dependencies=auth, response_class=PlainTextResponse)
+    def get_run_report(run_id: int, session=Depends(get_session)):
+        """RG82 : rapport en francais simple d'un calcul (sources, termes, candidats, rejets, anomalies)."""
+        if session.get(Run, run_id) is None:
+            raise HTTPException(status_code=404, detail="Run inconnu")
+        return PlainTextResponse(pipeline.run_report(session, run_id))
 
     # -- phase D : explication et recommandations ------------------------------
 
@@ -1740,32 +1751,56 @@ def create_app(session_factory=None):
 
     # -- RG44 : radar de candidats ----------------------------------------------
 
+    @app.get("/api/exports/{etape}.csv", dependencies=auth, response_class=PlainTextResponse)
+    def export_etape(etape: str, session=Depends(get_session)):
+        """RG80 : export CSV d'une etape (collecte, normalisation, candidats, scores), separateur point-virgule."""
+        if etape not in pipeline.EXPORT_STEPS:
+            raise HTTPException(status_code=404, detail="Etape inconnue : " + ", ".join(pipeline.EXPORT_STEPS))
+        return PlainTextResponse(pipeline.export_csv(session, etape), media_type="text/csv; charset=utf-8",
+                                 headers={"Content-Disposition": 'attachment; filename="' + etape + '.csv"'})
+
     @app.get("/api/candidates", response_model=list[TrendCandidateOut], dependencies=auth)
     def candidates(status: Optional[str] = None, limit: int = Query(50, ge=1, le=200), session=Depends(get_session)):
         """Candidats du radar (candidat, suivi, publie, rejete). Jamais d'alerte sur un candidat non publie."""
         q = select(TrendCandidate).order_by(TrendCandidate.id.desc()).limit(limit)
         if status:
             q = q.where(TrendCandidate.status == status)
-        return list(session.scalars(q))
+        rows = list(session.scalars(q))
+        extra = pipeline.candidate_transparency(session, rows)      # RG79
+        return [TrendCandidateOut.model_validate(c).model_copy(update=extra[c.id]) for c in rows]
 
     @app.patch("/api/candidates/{candidate_id}", response_model=TrendCandidateOut, dependencies=admin_auth)
-    def patch_candidate(candidate_id: int, body: CandidatePatch, session=Depends(get_session)):
+    def patch_candidate(candidate_id: int, body: CandidatePatch, request: Request, session=Depends(get_session)):
         """RG44 : approve (publie) ou reject (rejete). sector classe un candidat a_classer."""
         cand = session.get(TrendCandidate, candidate_id)
         if cand is None:
             raise HTTPException(status_code=404, detail="Candidat inconnu")
+        key_id = getattr(request.state, "key_id", None)
+        if body.action in ("rename", "merge", "sector", "note"):      # RG79 file de relecture
+            if body.action == "rename" and not body.nouveau_nom:
+                raise HTTPException(status_code=422, detail="nouveau_nom requis pour renommer")
+            try:
+                pipeline.apply_review(session, cand, body, key_id)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc))
+            session.commit()
+            return TrendCandidateOut.model_validate(cand).model_copy(
+                update=pipeline.candidate_transparency(session, [cand])[cand.id])
         if body.sector is not None:
             cand.sector = body.sector.value
         if body.action == "approve":
             if cand.sector not in ("food_beverage", "fragrance", "beauty"):
                 raise HTTPException(status_code=422, detail="Secteur requis pour publier un candidat a_classer")
             cand.status = "publie"
+            pipeline.record_review(cand, "approve", key_id, secteur=cand.sector, note=body.note)      # RG79
         else:
             cand.status = "rejete"
             # RG75 : un rejet retire la tendance du fichier des decouvertes et alimente la liste d'exclusion
-            pipeline.reject_discovered(cand)
+            pipeline.reject_discovered(cand, body.motif)
+            pipeline.record_review(cand, "reject", key_id, motif=body.motif, note=body.note)      # RG79
         session.commit()
-        return cand
+        return TrendCandidateOut.model_validate(cand).model_copy(
+            update=pipeline.candidate_transparency(session, [cand])[cand.id])
 
     # -- RG48 : abonnements ----------------------------------------------------
 

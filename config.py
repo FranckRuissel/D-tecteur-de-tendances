@@ -928,7 +928,7 @@ DISCOVERY_LEXICON_ONLY_SOURCES = ["google_daily"]
 # les candidats. Toute autre source (Wikipedia, recherches du jour Google) ne fait que confirmer un candidat.
 # RG71 : seuls les signaux de recherche et de contenu creent un candidat (requetes Google en hausse, Pinterest,
 # YouTube, presse). Open Facts enrichit et classe, Wikipedia et les recherches du jour Google confirment.
-DISCOVERY_CREATOR_SOURCES = ["google_rising", "pinterest", "youtube", "press"]
+DISCOVERY_CREATOR_SOURCES = ["google_rising", "pinterest", "youtube", "press", "gdelt"]
 # RG65 promotion : au moins une source creatrice et ce nombre de familles de sources differentes
 DISCOVERY_PROMOTE_MIN_FAMILIES = 2
 # RG65 secondes entre deux graines des requetes Google en hausse (429 frequents)
@@ -948,7 +948,7 @@ DISCOVERY_RANK_MAX = 50
 DISCOVERY_RATIO_FULL = 5.0
 DISCOVERY_SOURCE_FAMILY = {"google_daily": "google", "google_rising": "google", "wikipedia_top": "wikipedia",
                            "facts_food": "open_facts", "facts_beauty": "open_facts", "pinterest": "pinterest",
-                           "youtube": "video", "press": "presse"}
+                           "youtube": "video", "press": "presse", "gdelt": "presse_generale"}
 DISCOVERY_WINDOW_DAYS = 14
 DISCOVERY_NOVELTY_DAYS = 90
 DISCOVERY_NOVELTY_RECENT_DAYS = 7
@@ -969,14 +969,19 @@ CATALOGUE_WEEKDAY = int(os.getenv("CATALOGUE_WEEKDAY", "0"))
 # plusieurs jours. Cout : 100 unites par recherche, 1 par lot de 50 videos pour les tags. Arret a 90 pour cent
 # du quota quotidien (YOUTUBE["stop_ratio"]).
 DISCOVERY_YOUTUBE_QUERIES = {
-    "food_beverage": _env_list("DISCOVERY_YOUTUBE_QUERIES_FOOD", ["new drink trend", "viral dessert", "nouvelle boisson tendance", "dessert tendance"]),
-    "beauty": _env_list("DISCOVERY_YOUTUBE_QUERIES_BEAUTY", ["new skincare ingredient", "viral skincare", "nouveau soin visage", "ingredient skincare tendance"]),
-    "fragrance": _env_list("DISCOVERY_YOUTUBE_QUERIES_FRAGRANCE", ["new perfume notes", "viral fragrance", "nouveau parfum notes", "parfum tendance"]),
+    "food_beverage": _env_list("DISCOVERY_YOUTUBE_QUERIES_FOOD", ["new drink trend", "viral dessert", "nouvelle boisson tendance",
+                                                                   "dessert tendance", "new flavor 2026", "nouvelle saveur"]),
+    "beauty": _env_list("DISCOVERY_YOUTUBE_QUERIES_BEAUTY", ["new skincare ingredient", "viral skincare", "nouveau soin visage",
+                                                             "ingredient skincare tendance", "korean skincare new", "actif cosmetique"]),
+    "fragrance": _env_list("DISCOVERY_YOUTUBE_QUERIES_FRAGRANCE", ["new perfume notes", "viral fragrance", "nouveau parfum notes",
+                                                                   "parfum tendance", "niche perfume new", "note olfactive"]),
 }
 DISCOVERY_YOUTUBE_MARKETS = _env_list("DISCOVERY_YOUTUBE_MARKETS", ["FR", "US"])
 DISCOVERY_YOUTUBE_DAYS = 7
-# Requetes lancees par jour, tous secteurs confondus, la liste tourne d'un jour a l'autre (A VALIDER)
-DISCOVERY_YOUTUBE_QUERIES_PER_DAY = int(os.getenv("DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "6"))
+# Requetes lancees par jour, tous secteurs confondus, la liste tourne d'un jour a l'autre (A VALIDER).
+# 15 requetes sur 2 marches : 30 recherches, 3 030 unites sur 10 000. Les unites deja depensees dans la
+# journee sont gardees dans le cache : un second calcul le meme jour ne depasse jamais le plafond.
+DISCOVERY_YOUTUBE_QUERIES_PER_DAY = int(os.getenv("DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "15"))
 DISCOVERY_YOUTUBE_MAX_RESULTS = 50
 DISCOVERY_YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 DISCOVERY_YOUTUBE_VIDEOS_COST_UNITS = 1
@@ -998,10 +1003,26 @@ DISCOVERY_STOPWORDS = [
     "au", "aux", "avec", "ce", "ces", "comment", "dans", "de", "des", "du", "en", "et", "la", "le", "les", "ma",
     "mes", "mon", "ne", "nouveau", "nouvelle", "ou", "par", "pas", "pour", "qui", "sans", "sur", "un", "une",
     "recette", "recettes", "facile", "tendance", "tendances", "test", "avis", "meilleur", "meilleure", "jour"]
+# RG77 marques exclues de la decouverte, fichier modifiable, alimente par les rejets "marque" de la relecture
+BRANDS_EXCLUDED_PATH = str(DATA_DIR / "marques_exclues.txt")
+# RG78 decouverte GDELT : titres d'articles des 7 derniers jours, une requete par secteur (1 requete toutes les
+# GDELT["pause_seconds"]). Termes extraits comme pour la presse (RG73).
+DISCOVERY_GDELT_QUERIES = {
+    "food_beverage": '("new flavor" OR "food trend" OR "drink trend" OR "nouvelle saveur")',
+    "beauty": '("skincare ingredient" OR "beauty trend" OR "skincare trend")',
+    "fragrance": '("perfume notes" OR "fragrance trend" OR "new fragrance")',
+}
+DISCOVERY_GDELT_MAX_RECORDS = 250
 # RG76 limite de tendances decouvertes suivies par collecte nocturne, les plus recemment confirmees d'abord (A VALIDER)
 DISCOVERY_MAX_TRACKED_PER_NIGHT = int(os.getenv("DISCOVERY_MAX_TRACKED_PER_NIGHT", "12"))
 # RG76 une tendance decouverte sans aucun signal depuis ce nombre de semaines sort du suivi, historique garde (A VALIDER)
 DISCOVERY_NO_SIGNAL_WEEKS = int(os.getenv("DISCOVERY_NO_SIGNAL_WEEKS", "6"))
+# RG79 journal des decisions de relecture et journal des changements de regles (une ligne JSON par evenement)
+REVIEW_JOURNAL_PATH = str(DATA_DIR / "suivi" / "journal_relecture.jsonl")
+RULES_JOURNAL_PATH = str(DATA_DIR / "suivi" / "journal_regles.jsonl")
+REPORTS_DIR = str(DATA_DIR / "suivi" / "rapports")
+RULES_SNAPSHOT_PATH = str(DATA_DIR / "suivi" / "regles_appliquees.json")
+REVIEW_MAX_SIGNALS = 20
 # RG74 tendances promues par la decouverte, hors des 18 de data/seed/trends.json. Ecrit par le pipeline.
 DISCOVERED_TRENDS_PATH = str(DATA_DIR / "suivi" / "tendances_decouvertes.json")
 # RG60 promotion
@@ -1016,3 +1037,182 @@ DISCOVERY_SCORING_STEPS = ["score_ets", "score_durability", "status"]
 DISCOVERY_SOURCE_LABELS = {"google_daily": "recherches du jour Google", "google_rising": "requêtes Google en hausse",
                            "wikipedia_top": "Wikipedia", "facts_food": "produits alimentaires récents",
                            "facts_beauty": "produits beauté récents", "pinterest": "Pinterest"}
+
+
+# ===========================================================================
+# RG81 : regles de traitement lues dans data/regles.toml (un seul fichier modifiable sans coder)
+# Ordre : valeur par defaut du code, puis fichier, puis variable d'environnement (la plus forte).
+# ===========================================================================
+
+RULES_PATH = str(DATA_DIR / "regles.toml")
+# (section, cle) -> (nom dans config, variable d'environnement, type, explication)
+RULES_MAP = {
+    ("sources", "actives"): ("ENABLED_SOURCES", "ENABLED_SOURCES", list, "sources collectees"),
+    ("marches", "liste"): ("MARKETS", "MARKETS", list, "marches suivis"),
+    ("marches", "suivi_google"): ("WATCHLIST_GOOGLE_MARKET", "WATCHLIST_GOOGLE_MARKET", str, "marche Google des tendances suivies"),
+    ("requetes", "google_food"): ("DISCOVERY_SEEDS.food_beverage", "DISCOVERY_SEEDS_FOOD", list, "graines Google, food"),
+    ("requetes", "google_beauty"): ("DISCOVERY_SEEDS.beauty", "DISCOVERY_SEEDS_BEAUTY", list, "graines Google, beaute"),
+    ("requetes", "google_fragrance"): ("DISCOVERY_SEEDS.fragrance", "DISCOVERY_SEEDS_FRAGRANCE", list, "graines Google, parfum"),
+    ("requetes", "youtube_food"): ("DISCOVERY_YOUTUBE_QUERIES.food_beverage", "DISCOVERY_YOUTUBE_QUERIES_FOOD", list, "recherches YouTube, food"),
+    ("requetes", "youtube_beauty"): ("DISCOVERY_YOUTUBE_QUERIES.beauty", "DISCOVERY_YOUTUBE_QUERIES_BEAUTY", list, "recherches YouTube, beaute"),
+    ("requetes", "youtube_fragrance"): ("DISCOVERY_YOUTUBE_QUERIES.fragrance", "DISCOVERY_YOUTUBE_QUERIES_FRAGRANCE", list, "recherches YouTube, parfum"),
+    ("promotion", "sources_createurs"): ("DISCOVERY_CREATOR_SOURCES", None, list, "sources qui creent un candidat"),
+    ("promotion", "familles_min"): ("DISCOVERY_PROMOTE_MIN_FAMILIES", None, int, "familles de sources minimum"),
+    ("promotion", "score_buzz_min"): ("DISCOVERY_PROMOTE_MIN", "DISCOVERY_PROMOTE_MIN", float, "score de buzz minimum"),
+    ("promotion", "nouveaux_max_par_calcul"): ("DISCOVERY_MAX_NEW_PER_RUN", "DISCOVERY_MAX_NEW_PER_RUN", int, "promotions par calcul"),
+    ("suivi", "liste_de_suivi_active"): ("WATCHLIST_ENABLED", "WATCHLIST_ENABLED", bool, "liste de suivi des 8 tendances"),
+    ("suivi", "max_par_nuit"): ("DISCOVERY_MAX_TRACKED_PER_NIGHT", "DISCOVERY_MAX_TRACKED_PER_NIGHT", int, "tendances decouvertes par nuit"),
+    ("suivi", "semaines_sans_signal"): ("DISCOVERY_NO_SIGNAL_WEEKS", "DISCOVERY_NO_SIGNAL_WEEKS", int, "semaines sans signal avant retrait"),
+    ("suivi", "youtube_requetes_par_jour"): ("DISCOVERY_YOUTUBE_QUERIES_PER_DAY", "DISCOVERY_YOUTUBE_QUERIES_PER_DAY", int, "recherches YouTube par jour"),
+    ("suivi", "catalogue_jour"): ("CATALOGUE_WEEKDAY", "CATALOGUE_WEEKDAY", int, "jour du catalogue Open Facts (0 lundi)"),
+    ("exclusions", "mots"): ("RADAR_STOPLIST_PATH", None, str, "liste d'exclusion de mots"),
+    ("exclusions", "marques"): ("BRANDS_EXCLUDED_PATH", None, str, "marques exclues"),
+    ("exclusions", "ingredients_de_base"): ("DISCOVERY_EXCLUDED_INGREDIENTS_PATH", None, str, "ingredients de base exclus"),
+}
+RULES_ERRORS = []
+
+
+def _rule_get(name):
+    if "." in name:
+        dict_name, key = name.split(".", 1)
+        return globals()[dict_name].get(key)
+    return globals()[name]
+
+
+def _rule_set(name, value):
+    if "." in name:
+        dict_name, key = name.split(".", 1)
+        globals()[dict_name][key] = value
+    else:
+        globals()[name] = value
+
+
+def _rule_check(section, key, kind, value):
+    """Retourne la valeur convertie ou leve ValueError avec un message en francais."""
+    if kind is list:
+        if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+            raise ValueError(section + "." + key + " doit etre une liste de textes")
+        return [v.strip() for v in value]
+    if kind is bool:
+        if not isinstance(value, bool):
+            raise ValueError(section + "." + key + " doit valoir true ou false")
+        return value
+    if kind is int:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(section + "." + key + " doit etre un entier positif")
+        if key == "catalogue_jour" and value > 6:
+            raise ValueError("suivi.catalogue_jour doit aller de 0 (lundi) a 6 (dimanche)")
+        return value
+    if kind is float:
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+            raise ValueError(section + "." + key + " doit etre un nombre de 0 a 100")
+        return float(value)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(section + "." + key + " doit etre un texte")
+    value = value.strip()
+    if key == "suivi_google" and (len(value) != 2 or not value.isupper()):
+        raise ValueError("marches.suivi_google doit etre un code pays de 2 lettres majuscules")
+    return value
+
+
+def load_rules(path=None):
+    """RG81 : lit et valide le fichier. Retourne (valeurs {(section, cle): valeur}, erreurs). Fichier absent : rien."""
+    import tomllib
+
+    path = Path(path or RULES_PATH)
+    if not path.exists():
+        return {}, []
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {}, ["fichier illisible : " + str(exc)]
+    values, errors = {}, []
+    for section, block in data.items():
+        for key, value in (block or {}).items():
+            spec = RULES_MAP.get((section, key))
+            if spec is None:
+                errors.append("cle inconnue : " + section + "." + key)
+                continue
+            try:
+                values[(section, key)] = _rule_check(section, key, spec[2], value)
+            except ValueError as exc:
+                errors.append(str(exc))
+    return values, errors
+
+
+def apply_rules(path=None):
+    """RG81 : applique le fichier sauf quand la variable d'environnement est fournie. Un fichier invalide ne change rien."""
+    values, errors = load_rules(path)
+    RULES_ERRORS[:] = errors
+    if errors:
+        return
+    for (section, key), value in values.items():
+        name, env, _kind, _label = RULES_MAP[(section, key)]
+        if env and os.getenv(env):
+            continue
+        if name.endswith("_PATH") and not Path(value).is_absolute():
+            value = str(BASE_DIR / value)
+        _rule_set(name, value)
+
+
+def effective_rules():
+    """{section.cle: valeur appliquee}, pour le journal et l'explication."""
+    return {s + "." + k: _rule_get(spec[0]) for (s, k), spec in RULES_MAP.items()}
+
+
+def journal_rules(origin):
+    """RG81 : compare les regles appliquees a la derniere photo et ecrit chaque changement date. Retourne les changements."""
+    import json as _json
+    from datetime import datetime as _dt, timezone as _tz
+
+    now = {k: v for k, v in effective_rules().items()}
+    snap = Path(RULES_SNAPSHOT_PATH)
+    try:
+        before = _json.loads(snap.read_text(encoding="utf-8")) if snap.exists() else None
+    except (OSError, ValueError):
+        before = None
+    changes = []
+    if before is not None:
+        for k, v in now.items():
+            if _json.dumps(before.get(k), sort_keys=True, default=str) != _json.dumps(v, sort_keys=True, default=str):
+                changes.append({"regle": k, "avant": before.get(k), "apres": v})
+    if before is None or changes:
+        snap.parent.mkdir(parents=True, exist_ok=True)
+        snap.write_text(_json.dumps(now, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+        with Path(RULES_JOURNAL_PATH).open("a", encoding="utf-8") as f:
+            f.write(_json.dumps({"date": _dt.now(_tz.utc).isoformat(timespec="seconds"), "origine": origin,
+                                 "changements": changes if before is not None else "photo initiale"},
+                                ensure_ascii=False, default=str) + "\n")
+    return changes
+
+
+def rules_report(path=None):
+    """RG81 : (ok, lignes) en francais simple pour python run.py regles."""
+    values, errors = load_rules(path)
+    lines = ["Fichier de regles : " + str(Path(path or RULES_PATH))]
+    if not Path(path or RULES_PATH).exists():
+        lines.append("Fichier absent : les valeurs par defaut du code s'appliquent.")
+    if errors:
+        lines.append("Fichier REFUSE, rien n'est applique tant que ces erreurs restent :")
+        lines += ["  - " + e for e in errors]
+        return False, lines
+    lines.append("Fichier valide. Regles appliquees :")
+    for (section, key), spec in RULES_MAP.items():
+        name, env, _kind, label = spec
+        value = _rule_get(name)
+        shown = ", ".join(value) if isinstance(value, list) else ("oui" if value is True else "non" if value is False else value)
+        origin = "variable " + env if env and os.getenv(env) else ("fichier" if (section, key) in values else "defaut du code")
+        lines.append("  - " + label + " : " + str(shown) + "  (" + origin + ")")
+    for label, p in (("mots exclus", RADAR_STOPLIST_PATH), ("marques exclues", BRANDS_EXCLUDED_PATH)):
+        n = sum(1 for line in Path(p).read_text(encoding="utf-8").splitlines() if line.split("#", 1)[0].strip()) \
+            if Path(p).exists() else 0
+        lines.append("  - " + label + " : " + str(n) + " entrees")
+    changes = journal_rules("commande regles")
+    lines.append("Changements depuis la derniere verification : " + (str(len(changes)) if changes else "aucun")
+                 + " (journal : " + RULES_JOURNAL_PATH + ")")
+    for c in changes:
+        lines.append("  - " + c["regle"] + " : " + str(c["avant"]) + " -> " + str(c["apres"]))
+    return True, lines
+
+
+apply_rules()

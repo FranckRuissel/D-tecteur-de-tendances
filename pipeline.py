@@ -13,6 +13,8 @@ Lancement direct : python pipeline.py [--sources gdelt,google_trends] [--skip-co
 """
 
 import argparse
+import csv
+import io
 import json
 import re
 import logging
@@ -579,7 +581,7 @@ def _set_discovered_status(trend_id, status):
             return
 
 
-def reject_discovered(cand):
+def reject_discovered(cand, motif=None):
     """RG75 : rejet en relecture. Retire l'entree du fichier et ajoute le terme a la liste d'exclusion (radar_stoplist.txt).
     Rien n'est efface en base : l'historique de la tendance reste."""
     tid = candidate_trend_id(cand.id)
@@ -588,12 +590,154 @@ def reject_discovered(cand):
     kept = [e for e in entries if e["id"] != tid and not (variants & name_variants(e["nom"]))]
     if len(kept) != len(entries):
         _save_discovered(kept)
-    path = Path(config.RADAR_STOPLIST_PATH)
+    # RG77 : un rejet "marque" alimente data/marques_exclues.txt, les autres la liste d'exclusion du radar
+    brand = motif == "marque"
+    path = Path(config.BRANDS_EXCLUDED_PATH if brand else config.RADAR_STOPLIST_PATH)
     term = analytics.normalize_term(cand.ngram)
-    if term and term not in analytics.load_stoplist():
+    known = analytics.load_brands() if brand else analytics.load_stoplist()
+    if term and term not in known:
         with path.open("a", encoding="utf-8") as f:
             f.write(("\n" if path.exists() and not path.read_text(encoding="utf-8").endswith("\n") else "")
                     + "# rejet relecture " + utcnow().date().isoformat() + "\n" + term + "\n")
+
+
+# ---------------------------------------------------------------------------
+# RG79 : file de relecture et transparence des candidats
+# ---------------------------------------------------------------------------
+
+
+def _append_jsonl(path, entry):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
+
+
+def _read_jsonl(path):
+    path = Path(path)
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            continue
+    return out
+
+
+def record_review(cand, action, key_id=None, **details):
+    """RG79 : chaque decision de relecture est ecrite avec sa date dans data/suivi/journal_relecture.jsonl."""
+    _append_jsonl(config.REVIEW_JOURNAL_PATH, {"date": utcnow().isoformat(timespec="seconds"), "candidat_id": cand.id,
+                                               "terme": cand.display_term or cand.ngram, "action": action, "cle": key_id,
+                                               **{k: v for k, v in details.items() if v is not None}})
+
+
+def review_decisions():
+    """{candidat_id: [decisions]} depuis le journal de relecture."""
+    out = defaultdict(list)
+    for e in _read_jsonl(config.REVIEW_JOURNAL_PATH):
+        out[e.get("candidat_id")].append(e)
+    return out
+
+
+def apply_review(session, cand, body, key_id=None):
+    """RG79 : renommer, fusionner, changer de secteur ou noter. approve et reject restent dans api.patch_candidate."""
+    if body.action == "rename":
+        old = cand.display_term or cand.ngram
+        cand.display_term = body.nouveau_nom.strip()
+        trend = session.get(Trend, candidate_trend_id(cand.id))
+        if trend is not None:
+            trend.label = cand.display_term
+        entries = load_discovered()
+        for e in entries:
+            if e["id"] == candidate_trend_id(cand.id):
+                e["nom"] = cand.display_term
+                _save_discovered(entries)
+                break
+        record_review(cand, "rename", key_id, ancien_nom=old, nouveau_nom=cand.display_term, note=body.note)
+    elif body.action == "merge":
+        target = session.get(TrendCandidate, body.fusion_avec) if body.fusion_avec else None
+        if target is None or target.id == cand.id:
+            raise ValueError("candidat cible de la fusion inconnu")
+        # RG14 : aucune mention n'est deplacee ni effacee, le candidat fusionne reste lisible
+        cand.status = "fusionne"
+        cand.group_label = target.ngram
+        target.sources = sorted(set(target.sources or []) | set(cand.sources or []))
+        reject_discovered_entry(candidate_trend_id(cand.id))
+        record_review(cand, "merge", key_id, fusion_avec=target.id, terme_cible=target.display_term or target.ngram,
+                      note=body.note)
+    elif body.action == "sector":
+        if body.sector is None:
+            raise ValueError("secteur requis")
+        old = cand.sector
+        cand.sector = body.sector.value
+        trend = session.get(Trend, candidate_trend_id(cand.id))
+        if trend is not None:
+            trend.sector = body.sector.value
+        record_review(cand, "sector", key_id, ancien_secteur=old, nouveau_secteur=cand.sector, note=body.note)
+    elif body.action == "note":
+        record_review(cand, "note", key_id, note=body.note)
+
+
+def reject_discovered_entry(trend_id):
+    entries = load_discovered()
+    kept = [e for e in entries if e["id"] != trend_id]
+    if len(kept) != len(entries):
+        _save_discovered(kept)
+
+
+def candidate_reason(cand, families):
+    """RG79 : raison lisible du statut (promotion, refus, attente), d'apres les regles RG60, RG65, RG76."""
+    sources = set(cand.sources or [])
+    creators = sources & set(config.DISCOVERY_CREATOR_SOURCES)
+    if cand.status == "rejete":
+        return "Rejete : refuse en relecture, ou jamais confirme en " + str(config.DISCOVERY_EXPIRE_WEEKS) + " semaines."
+    if cand.status == "retire":
+        return ("Retire du suivi : aucun signal depuis " + str(config.DISCOVERY_NO_SIGNAL_WEEKS)
+                + " semaines. Historique conserve.")
+    if cand.status == "fusionne":
+        return "Fusionne avec " + str(cand.group_label) + " en relecture."
+    if cand.status in ("suivi", "publie"):
+        return ("Promu : signal de recherche ou de contenu (" + ", ".join(sorted(creators)) + ") confirme par "
+                + str(len(families)) + " familles de sources (" + ", ".join(sorted(families)) + ")"
+                + (", valide en relecture." if cand.status == "publie" else ", en attente de relecture."))
+    if not creators:
+        return "En attente : aucune source de recherche ou de contenu, une confirmation seule ne suffit pas."
+    if len(families) < config.DISCOVERY_PROMOTE_MIN_FAMILIES:
+        return ("En attente : une seule famille de sources (" + ", ".join(sorted(families))
+                + "), il en faut " + str(config.DISCOVERY_PROMOTE_MIN_FAMILIES) + ".")
+    if cand.buzz_score is None:
+        return "En attente : score de buzz non calculable (rang et hausse inconnus)."
+    if cand.buzz_score <= config.DISCOVERY_PROMOTE_MIN:
+        return ("En attente : score de buzz " + str(cand.buzz_score) + " sous le seuil de promotion "
+                + str(config.DISCOVERY_PROMOTE_MIN) + ".")
+    return "En attente : promotion limitee a " + str(config.DISCOVERY_MAX_NEW_PER_RUN) + " termes par calcul."
+
+
+def candidate_transparency(session, cands):
+    """RG79 : {candidat_id: champs de transparence} (familles, signaux bruts, raison, decisions)."""
+    ids = [c.id for c in cands]
+    mentions = defaultdict(list)
+    if ids:
+        for m in session.scalars(select(TrendMention).where(TrendMention.candidate_id.in_(ids))
+                                 .order_by(TrendMention.observed_on.desc(), TrendMention.id.desc())):
+            mentions[m.candidate_id].append(m)
+    decisions = review_decisions()
+    out = {}
+    for c in cands:
+        ms = mentions.get(c.id, [])
+        families = sorted({config.DISCOVERY_SOURCE_FAMILY.get(s, s) for s in (c.sources or [])})
+        out[c.id] = {
+            "familles": families,
+            "signaux": [{"source": m.source, "famille": config.DISCOVERY_SOURCE_FAMILY.get(m.source, m.source),
+                         "date": m.observed_on.isoformat(), "marche": m.market, "valeur_brute": m.value, "rang": m.rank,
+                         "hausse": m.ratio, "marques": m.brand_count, "reference": m.ref}
+                        for m in ms[:config.REVIEW_MAX_SIGNALS]],
+            "raison": candidate_reason(c, families),
+            "decisions": decisions.get(c.id, []),
+        }
+    return out
 
 
 def retire_silent(session, today):
@@ -1896,6 +2040,12 @@ def execute_run(session, run):
     run.source_status = status
     run.finished_at = utcnow()
     session.commit()
+    # RG82 : rapport en francais simple ecrit apres chaque calcul, sans jamais faire echouer le calcul
+    try:
+        config.journal_rules("calcul " + str(run.id))
+        write_report(session, run)
+    except Exception:
+        logger.exception("rapport du calcul %s non ecrit", run.id)
     return run
 
 
@@ -2116,3 +2266,158 @@ if __name__ == "__main__":
                     skip_steps=["collect", "normalize"] if args.skip_collect else None)
         print(json.dumps({"run_id": r.id, "status": r.status.value, "error": r.error,
                           "source_status": r.source_status}, indent=2, ensure_ascii=False, default=str))
+
+
+# ---------------------------------------------------------------------------
+# RG80 : exports CSV a chaque etape (collecte, normalisation, candidats, scores)
+# ---------------------------------------------------------------------------
+
+
+def _csv(header, rows):
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(header)
+    for r in rows:
+        w.writerow(["" if v is None else v for v in r])      # une donnee absente reste vide, jamais 0 (RG05)
+    return buf.getvalue()
+
+
+def export_csv(session, step):
+    """RG80 : texte CSV (separateur point-virgule) d'une etape : collecte, normalisation, candidats ou scores."""
+    if step == "collecte":
+        q = select(SourceObservation).order_by(SourceObservation.id.desc()).limit(20000)
+        return _csv(["run_id", "tendance", "source", "marche", "date_collecte", "statut", "erreur"],
+                    ((o.run_id, o.trend_id, o.source_name, o.market, o.collected_at.isoformat(), o.status.value,
+                      (o.error or "")[:200]) for o in session.scalars(q)))
+    if step == "normalisation":
+        q = select(WeeklySignal).order_by(WeeklySignal.trend_id, WeeklySignal.market, WeeklySignal.week).limit(200000)
+        return _csv(["tendance", "marche", "semaine", "type_source", "source", "volume"],
+                    ((w.trend_id, w.market, w.week.isoformat(), w.source_type.value, w.source_name, w.signal_volume)
+                     for w in session.scalars(q)))
+    if step == "candidats":
+        cands = list(session.scalars(select(TrendCandidate).order_by(TrendCandidate.id)))
+        info = candidate_transparency(session, cands)
+        return _csv(["id", "terme", "secteur", "statut", "score_buzz", "nb_familles", "familles", "sources",
+                     "premiere_observation", "derniere_observation", "raison"],
+                    ((c.id, c.display_term or c.ngram, c.sector, c.status, c.buzz_score, len(info[c.id]["familles"]) or None,
+                      ",".join(info[c.id]["familles"]), ",".join(c.sources or []), c.first_observed, c.last_observed,
+                      info[c.id]["raison"]) for c in cands))
+    if step == "scores":
+        sub = select(func.max(TrendScore.id)).where(TrendScore.scoring_version == primary_version()) \
+            .group_by(TrendScore.trend_id, TrendScore.market)
+        rows = session.scalars(select(TrendScore).where(TrendScore.id.in_(sub)).order_by(TrendScore.trend_id, TrendScore.market))
+        return _csv(["tendance", "marche", "semaine", "durabilite", "intervalle_bas", "intervalle_haut", "confiance",
+                     "classe", "criteres_manquants", "version"],
+                    ((s.trend_id, s.market or "global", s.as_of_week.isoformat(), s.durability, s.score_low, s.score_high,
+                      s.confidence, s.classification, ",".join(s.missing_criteria or []), s.scoring_version) for s in rows))
+    raise ValueError("etape inconnue : " + str(step))
+
+
+EXPORT_STEPS = ("collecte", "normalisation", "candidats", "scores")
+
+
+# ---------------------------------------------------------------------------
+# RG82 : rapport lisible d'un calcul
+# ---------------------------------------------------------------------------
+
+REPORT_STATES = {"success": "ok", "error": "erreur", "disabled": "desactivee", "not_applicable": "sans objet",
+                 "indisponible": "indisponible", "bloquee": "bloquee (403, 429 ou robots)", "quota": "quota atteint",
+                 "hors_calendrier": "hors calendrier"}
+
+
+def run_report(session, run_id=None, top=20):
+    """
+    RG82 : rapport en francais simple d'un calcul (le dernier par defaut).
+    Etat de chaque source, termes extraits, candidats, 20 premiers avec source, secteur, famille et score,
+    rejets avec leur raison, anomalies. Une valeur absente est ecrite "inconnu", jamais zero (RG05).
+    """
+    run = session.get(Run, run_id) if run_id else session.scalars(
+        select(Run).where(Run.finished_at.is_not(None)).order_by(Run.id.desc())).first()
+    if run is None:
+        return "Aucun calcul termine."
+    st = run.source_status or {}
+    kind = (run.params or {}).get("kind") or "complet"
+    lines = ["Rapport du calcul " + str(run.id) + " (" + kind + ")",
+             "Resultat : " + ("reussi" if run.status == RunStatus.SUCCESS else "ECHEC, " + str(run.error or "cause inconnue")),
+             "Debut : " + (run.started_at.isoformat(timespec="minutes") if run.started_at else "inconnu")
+             + ", fin : " + (run.finished_at.isoformat(timespec="minutes") if run.finished_at else "inconnue"), ""]
+    anomalies = []
+    collect = {k: v for k, v in st.items() if not k.startswith("_") and isinstance(v, dict)}
+    if collect:
+        lines.append("Collecte des tendances suivies, par source :")
+        for name, summary in sorted(collect.items()):
+            if "state" in summary:
+                lines.append("  - " + name + " : " + REPORT_STATES.get(summary["state"], summary["state"]))
+                continue
+            parts = [str(n) + " " + REPORT_STATES.get(s, s) for s, n in sorted(summary.items())]
+            lines.append("  - " + name + " : " + ", ".join(parts))
+            if not summary.get("success"):
+                anomalies.append("la source " + name + " n'a rien rapporte de valide")
+        lines.append("")
+    tr = st.get("_trending")
+    if tr:
+        counts = tr.get("termes_par_source") or {}
+        down = tr.get("indisponibles") or {}
+        partial = tr.get("partielles") or {}
+        lines.append("Decouverte, par source (termes extraits) :")
+        for name in sorted(set(counts) | set(down)):
+            fam = config.DISCOVERY_SOURCE_FAMILY.get(name, name)
+            if name in down:
+                lines.append("  - " + name + " (" + fam + ") : indisponible, " + str(down[name]))
+            else:
+                lines.append("  - " + name + " (" + fam + ") : " + str(counts.get(name, 0)) + " termes"
+                             + (", " + str(partial[name]) if partial.get(name) else ""))
+        total = sum(counts.get(n, 0) for n in counts if n not in down)
+        lines.append("Total : " + str(total) + " termes. Candidats touches : " + str(tr.get("candidats", "inconnu"))
+                     + ", nouveaux : " + str(tr.get("nouveaux", "inconnu"))
+                     + ", promus : " + str(len(tr.get("promus") or [])) + ".")
+        lines.append("Exclus par les listes (mots et marques) : " + str(tr.get("termes_exclus", "inconnu"))
+                     + ", sans secteur : " + str(tr.get("termes_sans_secteur", "inconnu"))
+                     + ", confirmations sans candidat : " + str(tr.get("confirmations_sans_candidat", "inconnu")) + ".")
+        if tr.get("rejetes_expires"):
+            lines.append("Rejetes car jamais confirmes en " + str(config.DISCOVERY_EXPIRE_WEEKS) + " semaines : "
+                         + str(tr["rejetes_expires"]) + ".")
+        if tr.get("retires_sans_signal"):
+            lines.append("Retires du suivi faute de signal : " + ", ".join(tr["retires_sans_signal"]) + ".")
+        creators = [n for n in counts if n not in down and config.DISCOVERY_SOURCE_FAMILY.get(n) is not None
+                    and n in config.DISCOVERY_CREATOR_SOURCES]
+        if not any(counts.get(n) for n in creators):
+            anomalies.append("aucune source creatrice (recherche ou contenu) n'a rapporte de terme : aucune promotion possible")
+        if total == 0:
+            anomalies.append("aucun terme extrait : sources indisponibles ou bloquees")
+        lines.append("")
+    cands = list(session.scalars(select(TrendCandidate).where(
+        TrendCandidate.grouping == "decouverte", TrendCandidate.status.in_(("candidat", "suivi", "publie")))))
+    cands.sort(key=lambda c: (c.buzz_score is None, -(c.buzz_score or 0), c.id))
+    if cands:
+        info = candidate_transparency(session, cands[:top])
+        lines.append(str(min(top, len(cands))) + " premiers candidats sur " + str(len(cands)) + " (score de buzz) :")
+        for i, c in enumerate(cands[:top], 1):
+            lines.append("  " + str(i) + ". " + (c.display_term or c.ngram) + " | " + str(c.sector or "secteur inconnu")
+                         + " | sources : " + ", ".join(c.sources or []) + " | familles : "
+                         + ", ".join(info[c.id]["familles"]) + " | score : "
+                         + (str(c.buzz_score) if c.buzz_score is not None else "inconnu") + " | statut : " + c.status)
+            lines.append("     " + info[c.id]["raison"])
+        lines.append("")
+    rejected = [e for e in _read_jsonl(config.REVIEW_JOURNAL_PATH) if e.get("action") == "reject"][-10:]
+    if rejected:
+        lines.append("Derniers refus en relecture :")
+        for e in rejected:
+            lines.append("  - " + str(e.get("terme")) + " le " + str(e.get("date", ""))[:10] + ", motif : "
+                         + str(e.get("motif") or "non precise"))
+        lines.append("")
+    if config.RULES_ERRORS:
+        anomalies.append("fichier de regles refuse, valeurs par defaut appliquees : " + "; ".join(config.RULES_ERRORS))
+    lines.append("Anomalies : " + ("aucune." if not anomalies else ""))
+    lines += ["  - " + a for a in anomalies]
+    return "\n".join(lines).replace("; ", ", ")
+
+
+def write_report(session, run):
+    """RG82 : ecrit data/suivi/rapports/rapport_<id>.txt et garde une copie sous rapport_dernier_calcul.txt."""
+    text = run_report(session, run.id)
+    folder = Path(config.REPORTS_DIR)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / ("rapport_" + str(run.id) + ".txt")).write_text(text + "\n", encoding="utf-8")
+    (folder / "rapport_dernier_calcul.txt").write_text(text + "\n", encoding="utf-8")
+    return text

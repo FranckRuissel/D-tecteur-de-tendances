@@ -326,9 +326,10 @@ def extract_terms(texts, source, today, market):
     (folder / (today.isoformat() + ".json")).write_text(json.dumps(counts, ensure_ascii=False), encoding="utf-8")
     usual, files = _usual_counts(source, today)
     measured = files >= config.DISCOVERY_NGRAM_MIN_BASE_FILES
+    brands = analytics.load_brands()
     kept = []
     for gram, n in counts.items():
-        if n < config.DISCOVERY_NGRAM_MIN_COUNT:
+        if n < config.DISCOVERY_NGRAM_MIN_COUNT or analytics.contains_any(gram, brands):      # RG77
             continue
         base = usual.get(gram, 0.0)
         ratio = None
@@ -369,7 +370,13 @@ def youtube(today):
     p = config.YOUTUBE
     if not p["api_key"]:
         return _result("youtube", reason="YOUTUBE_API_KEY absente")
-    budget = collect.QuotaBudget(p["daily_units"], 0, p["stop_ratio"])
+    units_file = Path(config.DISCOVERY_CACHE_DIR) / ("youtube_unites_" + today.isoformat() + ".json")
+    try:
+        used = int(json.loads(units_file.read_text(encoding="utf-8")).get("unites", 0)) if units_file.exists() else 0
+    except (OSError, ValueError):
+        used = 0
+    # Unites deja depensees aujourd'hui reprises : arret avant le plafond meme apres plusieurs calculs
+    budget = collect.QuotaBudget(p["daily_units"], used, p["stop_ratio"])
     after = (today - timedelta(days=config.DISCOVERY_YOUTUBE_DAYS)).isoformat() + "T00:00:00Z"
     texts, reason = [], None
     for sector, query in _youtube_queries(today):
@@ -403,6 +410,8 @@ def youtube(today):
             collect._sleep(p["pause_seconds"])
         if reason and reason.startswith("quota"):
             break
+    units_file.parent.mkdir(parents=True, exist_ok=True)
+    units_file.write_text(json.dumps({"unites": budget.used}), encoding="utf-8")
     if not texts:
         return _result("youtube", reason=reason or "aucune video sur la periode",
                        state="quota" if reason and reason.startswith("quota") else None)
@@ -433,6 +442,31 @@ def press(today):
         return _result("press", reason=" | ".join(errors) or "aucun article sur la periode")
     items, base_reason = extract_terms(texts, "press", today, config.GLOBAL_MARKET)
     return _result("press", items, " | ".join([*errors, base_reason] if base_reason else errors) or None)
+
+
+# --- RG78 GDELT : titres d'articles des 7 derniers jours ----------------------------------------------
+
+def gdelt(today):
+    """RG78 : une requete ArtList par secteur, titres seulement. 429 : arret sans nouvel essai."""
+    texts, errors = [], []
+    for sector, query in config.DISCOVERY_GDELT_QUERIES.items():
+        try:
+            data, _n = collect.http_get_json(config.GDELT["url"], params={
+                "query": query, "mode": "ArtList", "format": "json", "timespan": "7d",
+                "maxrecords": config.DISCOVERY_GDELT_MAX_RECORDS, "sort": "DateDesc"})
+            for art in (data or {}).get("articles") or []:
+                title = (art.get("title") or "").strip()
+                if title:
+                    texts.append((title[:config.RSS["title_max_chars"]], sector, art.get("url") or "gdelt"))
+        except Exception as exc:
+            errors.append(sector + " " + type(exc).__name__ + " " + str(exc)[:100])
+            if _is_429(exc):
+                break
+        collect._sleep(config.GDELT["pause_seconds"])
+    if not texts:
+        return _result("gdelt", reason=" | ".join(errors) or "aucun article sur la periode")
+    items, base_reason = extract_terms(texts, "gdelt", today, config.GLOBAL_MARKET)
+    return _result("gdelt", items, " | ".join([*errors, base_reason] if base_reason else errors) or None)
 
 
 # --- RG57 f) Pinterest, seulement avec un jeton ----------------------------------------------------------
@@ -467,6 +501,7 @@ SOURCES = {
     "press": ("rss_trade_press", press),
     "openalex": ("openalex", _later("openalex")),
     "youtube": ("youtube", youtube),
+    "gdelt": ("gdelt", gdelt),
 }
 # RG71 pipeline B : catalogue produits (Open Food Facts et Open Beauty Facts), une fois par semaine
 CATALOGUE_SOURCES = ("facts_food", "facts_beauty")
@@ -632,6 +667,7 @@ def build_candidates(results, known_terms, stoplist, existing=None):
     by_term, excluded = {}, 0
     basics = analytics.load_excluded_ingredients()
     places = analytics.place_names()
+    brands = analytics.load_brands()      # RG77
     for res in results:
         for item in res["items"]:
             term = analytics.normalize_term(item["term"])
@@ -639,7 +675,7 @@ def build_candidates(results, known_terms, stoplist, existing=None):
                 continue
             # RG71 : lieux rejetes (pays, continents), en plus des listes d'exclusion
             if (term in stoplist or analytics.is_noise_query(term) or analytics.is_excluded_ingredient(term, basics)
-                    or analytics.is_place(term, places)):
+                    or analytics.is_place(term, places) or analytics.contains_any(term, brands)):
                 excluded += 1
                 continue
             by_term.setdefault(term, []).append(item)

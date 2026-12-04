@@ -865,12 +865,27 @@ class TrendCandidateOut(ORMModel):
     status: str
     grouping: str
     created_at: datetime
+    # RG79 transparence (ajouts, facultatifs) : familles, signaux bruts, raison de promotion ou de refus, decisions
+    first_observed: Optional[date] = None
+    last_observed: Optional[date] = None
+    buzz_score: Optional[float] = None
+    n_sources: Optional[int] = None
+    familles: list[str] = Field(default_factory=list)
+    signaux: list[dict[str, Any]] = Field(default_factory=list)
+    raison: Optional[str] = None
+    decisions: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class CandidatePatch(BaseModel):
-    """RG44 : decision admin. approve fait passer a publie, reject a rejete. sector classe un a_classer."""
-    action: str = Field(pattern="^(approve|reject)$")
+    """RG44 : decision admin. approve fait passer a publie, reject a rejete. sector classe un a_classer.
+    RG79 : file de relecture, actions ajoutees : rename (nouveau_nom), merge (fusion_avec), sector, note."""
+    action: str = Field(pattern="^(approve|reject|rename|merge|sector|note)$")
     sector: Optional[Sector] = None
+    nouveau_nom: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    fusion_avec: Optional[int] = None
+    note: Optional[str] = Field(default=None, max_length=500)
+    # RG77 : motif d'un rejet. "marque" alimente data/marques_exclues.txt, sinon radar_stoplist.txt
+    motif: Optional[str] = Field(default=None, pattern="^(marque|bruit|personne|lieu|actualite|autre)$")
 
 
 # ---------------------------------------------------------------------------
@@ -1782,6 +1797,11 @@ class Decouverte(BaseModel):
     premiere_observation: Optional[date] = None
     derniere_observation: Optional[date] = None
     tendance_id: Optional[str] = None
+    # RG79 transparence (ajouts) : familles, signaux bruts (source, date, valeur, rang, hausse), raison, decisions
+    familles: list[str] = Field(default_factory=list)
+    signaux: list[dict[str, Any]] = Field(default_factory=list)
+    raison: Optional[str] = None
+    decisions: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class TendanceFiche(TendanceAllegee):
