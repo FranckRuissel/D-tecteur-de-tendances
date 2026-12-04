@@ -140,6 +140,8 @@
   code { background: #eef1f5; border-radius: 4px; padding: 0 5px; font-size: 12px; }
   #view-test td.st { white-space: nowrap; } #view-test td.inf { color: var(--muted); font-size: 13px; }
   .error { color: var(--down); background: #fde8e8; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+  .loading { color: var(--muted); padding: 20px; text-align: center; font-style: italic; }
+  #demo-bandeau { display: none; background: #7c3aed; color: #fff; font-weight: 700; text-align: center; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; }
 
   /* ===== Mise en page v2 : barre latérale, accueil, espace commercial ===== */
   :root { --bg: #f1f4f9; --accent: #2457d6; --ink: #0f172a; --side: #0f172a; --shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.05); }
@@ -254,6 +256,7 @@
 </header>
 
 <div class="wrap">
+  <div id="demo-bandeau" role="status">Jeu de démonstration figé : clients simulés et données arrêtées à la date du jeu, pas de collecte en direct.</div>
   <div id="errors"></div>
 
   <div class="view" id="view-clients">
@@ -422,6 +425,7 @@
       <p class="hint">Lu dans <code>/api/v1/newsletter/edition</code>. L'inspiration est une hypothèse venue d'un autre secteur, sans score propre.</p>
       <div class="filters" id="v1n-dom"></div></div>
     <div id="v1n-body"><div class="empty">Cliquer sur « Charger ».</div></div>
+    <div class="card"><h2>Édition composée par le pipeline</h2><p class="hint">Aperçu HTML lu dans <code>/api/newsletters/preview</code>, tel qu'il serait envoyé.</p><div id="v1n-apercu"></div></div>
   </div>
 
   <div class="view" id="view-v1rdv">
@@ -523,8 +527,8 @@ function store(k, v) { try { if (v === undefined) return localStorage.getItem(k)
 $("#url").value = store("tp_url") || $("#url").value;
 $("#key").value = store("tp_key") || "";
 $("#jeton").value = store("tp_jeton") || $("#jeton").value;
-// La configuration locale, quand elle existe, prend le pas sur les valeurs memorisees
-if (window.TP_CONFIG) { $("#url").value = window.TP_CONFIG.url; $("#key").value = window.TP_CONFIG.key; }
+// La configuration locale ne fournit que l'URL. La cle se saisit une fois et reste dans ce navigateur (localStorage)
+if (window.TP_CONFIG && window.TP_CONFIG.url) { $("#url").value = window.TP_CONFIG.url; }
 $("#f-market").innerHTML = '<option value="">Tous les pays</option>' +
   ["FR", "US", "GB", "DE", "JP", "KR"].map(m => `<option value="${m}">${MARKETS[m]}</option>`).join("");
 $("#scale").innerHTML = Object.entries(VERDICTS).reverse()
@@ -541,22 +545,27 @@ async function api(path, body) {
   } catch (e) {
     throw new Error(`API injoignable à ${base} (API arrêtée, mauvaise URL, ou page ouverte dans un aperçu qui bloque le réseau : ouvrir le fichier dans Chrome/Safari).`);
   }
-  if (res.status === 401) throw new Error(!$("#key").value.trim()
+  const fail = (msg) => { const err = new Error("Erreur " + res.status + " : " + msg); err.status = res.status; return err; };
+  if (res.status === 401) throw fail(!$("#key").value.trim()
     ? "Clé API manquante : renseigner le champ « Clé API » en haut puis « Charger »."
     : "Clé API refusée : clé invalide ou révoquée. En créer une avec : docker compose exec api python run.py create-key --label \"Votre nom\" --role lecture");
-  if (res.status === 403) throw new Error(path.startsWith("/api/agent")
+  if (res.status === 403) throw fail(path.startsWith("/api/agent")
     ? "Accès refusé : une clé « lecture » ne peut pas interroger l'agent. Utiliser une clé « commercial » ou « admin »."
     : "Accès refusé : cette clé n'a pas les droits pour " + path);
-  if (res.status === 503) throw new Error("L'API n'a pas de clé configurée : définir API_KEY dans .env et redémarrer l'API.");
-  if (!res.ok) throw new Error(`Erreur ${res.status} sur ${path} : ${(await res.text()).slice(0, 200)}`);
+  if (res.status === 503) throw fail("L'API n'a pas de clé configurée : définir API_KEY dans .env et redémarrer l'API.");
+  if (!res.ok) throw fail(`${path} : ${(await res.text()).slice(0, 200)}`);
   return res.json();
 }
+// Trois etats par ecran : chargement, vide (message lisible) et erreur (avec le code HTTP)
+const LOADING = '<div class="loading">Chargement…</div>';
+const errBox = (e) => `<div class="error">${esc(e.message || e)}</div>`;
+function bandeauDemo(flag) { if (flag != null) $("#demo-bandeau").style.display = flag ? "block" : "none"; }
 const showError = (e) => $("#errors").innerHTML = e ? `<div class="error">${esc(e.message || e)}</div>` : "";
 
 async function checkHealth() {
   const h = $("#health");
   try {
-    const r = await api("/api/health"); h.textContent = "API en ligne"; h.className = "ok";
+    const r = await api("/api/health"); h.textContent = "API en ligne"; h.className = "ok"; bandeauDemo(r.jeu_demo);
     const l = r.llm || {};
     const ok = l.enabled && l.reachable && l.model_available !== false;
     $("#brain").innerHTML = `<span class="dot ${ok ? "ok" : "err"}"></span><span>${ok
@@ -566,8 +575,10 @@ async function checkHealth() {
 }
 
 async function loadDashboard() {
+  $("#kpis").innerHTML = LOADING;
   try {
     state.dash = await api("/api/dashboard");
+    bandeauDemo(state.dash.jeu_demo);
     const k = state.dash.kpis;
     renderRun();
     const card = (v, l, s) => `<div class="kpi"><div class="v">${v ?? '<span class="na">n.d.</span>'}</div><div class="l">${l}</div><div class="s">${s}</div></div>`;
@@ -577,19 +588,20 @@ async function loadDashboard() {
       card(k.active_alerts, "alertes", "opportunités à traiter") +
       card(k.watchlist, "à surveiller", "pas encore mûres, à suivre") +
       card(k.mean_durability == null ? null : Math.round(k.mean_durability) + "<small style='font-size:14px;color:var(--muted)'>/100</small>", "score moyen", "toutes tendances confondues");
-  } catch (e) { $("#kpis").innerHTML = ""; }
+  } catch (e) { $("#kpis").innerHTML = errBox(e); }
 }
 
 async function loadTrends() {
   const p = new URLSearchParams();
   if ($("#f-sector").value) p.set("sector", $("#f-sector").value);
   if ($("#f-market").value) p.set("market", $("#f-market").value);
+  $("#trends").innerHTML = LOADING;
   try {
     showError(null);
     state.trends = await api("/api/trends" + (p.toString() ? "?" + p : ""));
     for (const { trend: t } of state.trends) LABELS[t.id] = t;
     renderTrends();
-  } catch (e) { showError(e); $("#trends").innerHTML = '<div class="empty">Impossible de charger les tendances (voir le message en haut).</div>'; }
+  } catch (e) { showError(e); $("#trends").innerHTML = errBox(e); }
 }
 
 function renderTrends() {
@@ -750,10 +762,19 @@ const oppPill = (lvl, v) => { const o = lvl ? oppByName(lvl) : oppOf(v); return 
 Object.assign(state, { clients: [], matches: [], alerts: [], candidates: [], client: null, reco: null, match: null, pitch: null });
 
 async function loadBusiness() {
-  const get = (p) => api(p).catch(e => { console.warn(e); return []; });
+  $("#matrix").innerHTML = '<tr><td>' + LOADING + '</td></tr>';
+  $("#clients").innerHTML = $("#alerts").innerHTML = $("#candidates").innerHTML = LOADING;
+  const errs = {};
+  const get = (k, p) => api(p).catch(e => { errs[k] = e; return []; });
   [state.clients, state.matches, state.alerts, state.candidates] =
-    await Promise.all([get("/api/clients"), get("/api/matches?limit=500"), get("/api/alerts"), get("/api/candidates?limit=50")]);
+    await Promise.all([get("clients", "/api/clients"), get("matches", "/api/matches?limit=500"), get("alerts", "/api/alerts"),
+                       get("candidates", "/api/candidates?limit=50")]);
   renderMatrix(); renderClients(); renderRadar();
+  // Une route en erreur affiche son message et son code, jamais une liste vide trompeuse
+  if (errs.clients || errs.matches) $("#matrix").innerHTML = '<tr><td>' + errBox(errs.clients || errs.matches) + '</td></tr>';
+  if (errs.clients) $("#clients").innerHTML = errBox(errs.clients);
+  if (errs.alerts) $("#alerts").innerHTML = errBox(errs.alerts);
+  if (errs.candidates) $("#candidates").innerHTML = errBox(errs.candidates);
   if (state.selected && state.detail) renderDetail();
 }
 
@@ -1314,7 +1335,10 @@ async function apiv1(path, opt = {}) {
   try { res = await fetch(base + "/api/v1" + path, { method: opt.method || "GET", headers, body: opt.json ? JSON.stringify(opt.json) : opt.form }); }
   catch (e) { throw new Error("API injoignable à " + base + ". Lancer l'API puis recharger."); }
   const corps = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(corps.message || (res.status === 401 ? "Jeton ou clé API refusés : renseigner le jeton de l'espace commercial en haut." : "Erreur " + res.status));
+  if (!res.ok) {
+    const err = new Error("Erreur " + res.status + " : " + (corps.message || (res.status === 401 ? "Jeton ou clé API refusés : renseigner le jeton de l'espace commercial en haut." : "réponse sans message")));
+    err.status = res.status; err.code = corps.code; throw err;
+  }
   $("#v1-sim").textContent = corps.donnees_simulees ? "Données simulées" : "";
   return corps;
 }
@@ -1331,6 +1355,7 @@ function ligneTendance(a) {
 }
 
 async function loadV1Tableau() {
+  $("#v1t-kpis").innerHTML = LOADING;
   try {
     const t = (await apiv1("/tableau")).data;
     $("#v1t-kpis").innerHTML = kc(t.pistes_a_proposer, "pistes à proposer", "tendances proposables à vos clients") +
@@ -1350,14 +1375,37 @@ async function loadV1Tableau() {
 }
 
 let domNews = null;
+// Apercu de l'edition composee par le pipeline (GET /api/newsletters/preview), affiche dans un cadre isole
+async function apercuEdition(dom) {
+  const box = $("#v1n-apercu"), sector = { food: "food_beverage", fragrance: "fragrance", beauty: "beauty" }[dom] || "general";
+  box.innerHTML = LOADING;
+  try {
+    const base = $("#url").value.replace(/\/+$/, "");
+    const r = await fetch(base + "/api/newsletters/preview?sector=" + sector, { headers: { "X-API-Key": $("#key").value.trim() } });
+    if (r.status === 404) { box.innerHTML = '<div class="empty">Aucune édition composée pour ce domaine : lancer « make digest ».</div>'; return; }
+    if (!r.ok) throw new Error("Erreur " + r.status + " : " + (await r.text()).slice(0, 200));
+    const html = await r.text();
+    box.innerHTML = '<iframe title="Aperçu de la newsletter" sandbox="" style="width:100%;height:520px;border:1px solid #ddd;border-radius:8px;background:#fff"></iframe>';
+    box.querySelector("iframe").srcdoc = html;
+  } catch (e) { box.innerHTML = errBox(e.message.startsWith("Erreur") ? e : new Error("API injoignable : " + e.message)); }
+}
+
 async function loadV1News(dom) {
+  $("#v1n-body").innerHTML = LOADING;
   try {
     if (!dom && !domNews) domNews = ((await apiv1("/me")).data.domaines || [])[0] || "fragrance";
     domNews = dom || domNews;
     $("#v1n-dom").innerHTML = '<span class="chips">' + [["food", "Food & Beverage"], ["fragrance", "Fragrance"], ["beauty", "Beauty"]]
       .map(([k, l]) => `<button class="chip ${k === domNews ? "on" : ""}" data-d="${k}">${l}</button>`).join("") + "</span>";
     document.querySelectorAll("#v1n-dom [data-d]").forEach(b => b.onclick = () => loadV1News(b.dataset.d));
-    const e = (await apiv1("/newsletter/edition?domaine=" + domNews)).data;
+    apercuEdition(domNews);
+    let e;
+    try { e = (await apiv1("/newsletter/edition?domaine=" + domNews)).data; }
+    catch (x) {
+      // 404 edition_introuvable : etat vide, pas une panne (aucune tendance validee dans ce domaine)
+      if (x.status === 404) { $("#v1n-body").innerHTML = '<div class="card"><div class="empty">Pas d\'édition commerciale cette période : aucune tendance validée (score de 75 ou plus) dans ce domaine. L\'aperçu ci-dessous montre l\'édition composée par le pipeline.</div></div>'; return; }
+      throw x;
+    }
     const t = e.tendance, te = e.temps, c = e.client, i = e.inspiration;
     const met = (l, v, s) => `<div class="metric"><small>${l}</small><b>${v ?? "—"}<small>${v == null ? "" : " /100"}</small></b>${jauge(v)}<small>${s}</small></div>`;
     const frise = te ? `<div class="tl"><div class="win" style="left:${te.fenetre.min / te.echelle_mois * 100}%;width:${(te.fenetre.max - te.fenetre.min) / te.echelle_mois * 100}%"></div>
@@ -1389,6 +1437,7 @@ async function loadV1News(dom) {
 }
 
 async function loadV1Rdv() {
+  $("#v1r-list").innerHTML = LOADING;
   try {
     const [ts, cs, rdv] = await Promise.all([apiv1("/tendances?limit=200"), apiv1("/clients?limit=200"), apiv1("/rendez-vous?limit=200")]);
     const opt = (a) => `<option value="${esc(a.id)}">${esc(a.nom)}${a.verdict_affiche ? " (" + VT[a.verdict_affiche][0] + ")" : ""}</option>`;
@@ -1424,6 +1473,7 @@ $("#cy-go").onclick = async () => {
 };
 
 async function loadV1Pf() {
+  $("#pf-list").innerHTML = LOADING;
   try {
     const [me, cs] = await Promise.all([apiv1("/me"), apiv1("/clients?limit=200")]);
     state.pf = { me: me.data, crm: cs.data };
