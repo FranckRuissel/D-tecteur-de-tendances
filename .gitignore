@@ -19,3 +19,5 @@ data/import/*.csv
 data/outbox/
 # Exports et sauvegardes locales de la base (jamais versionnes)
 data/exports/
+# Sauvegardes locales (copie de la base, fichiers non suivis) : jamais versionnees
+sauvegardes/

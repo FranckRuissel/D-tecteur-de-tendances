@@ -13,3 +13,4 @@ data/cache
 .DS_Store
 data/outbox
 tests
+sauvegardes

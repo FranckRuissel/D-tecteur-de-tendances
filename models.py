@@ -2033,11 +2033,6 @@ class SanteV1(BaseModel):
     version: str
 
 
-class ErreurV1(BaseModel):
-    code: str
-    message: str
-
-
 T = TypeVar("T")
 
 

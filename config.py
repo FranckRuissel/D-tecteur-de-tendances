@@ -346,7 +346,6 @@ PERSISTENCE_W_SHARE = 0.4  # A VALIDER
 PERSISTENCE_LEVEL_FLOOR = PERSISTENCE_MAD_FLOOR  # A VALIDER
 # Comparaison a la meme periode un an avant a partir de ce nombre de semaines d'historique
 PERSISTENCE_YOY_MIN_WEEKS = 78  # A VALIDER
-SMOOTH_WEEKS = 4
 PEAK_Z = 3.0
 RETENTION_LOW = 0.35
 RETENTION_MID = 0.6
@@ -611,7 +610,6 @@ RADAR_MIN_FAMILIES = 2
 RADAR_UNCLASSIFIED = "a_classer"
 # Terme sans base (croissance inconnue) classe en tete des nouveautes a partir de ce volume recent (A VALIDER)
 RADAR_NEW_MIN_RECENT = RADAR_FACTS_MIN_PRODUCTS
-CANDIDATE_STATUSES = ["candidat", "suivi", "publie", "rejete"]
 # Prefixe des tendances creees pour suivre un candidat (memes calculs que les tendances, RG44)
 CANDIDATE_TREND_PREFIX = "cand_"
 
@@ -691,8 +689,6 @@ MARKET_GROUPS = {
     "asie_pacifique": ["JP", "KR"],
 }
 NEWSLETTER_BLOCKS = ["tendances", "opportunites_clients", "inspiration"]
-NEWSLETTER_FREQUENCIES = ["weekly"]
-NEWSLETTER_LOCALES = ["fr"]
 # Secret des jetons de desinscription (HMAC). Vide : API_KEY. Le jeton n'est stocke qu'en hash.
 SUBSCRIPTION_TOKEN_SECRET = os.getenv("SUBSCRIPTION_TOKEN_SECRET", "")
 # RG48 texte de consentement versionne. Toute modification change la version.
@@ -724,7 +720,6 @@ SCHEDULE = {
 # DAILY_SKIP_STEPS = ["discover", "score_ets", ...]
 DAILY_SKIP_STEPS = ["score_ets", "score_durability", "status", "forecast", "score_timing",
                     "match_clients", "alert", "recommend", "ideate", "narrate", "digest"]
-RUN_KINDS = ["full", "daily", "digest", "discover", "historique"]
 WORKER_POLL_SECONDS = 10
 RUN_STALE_MINUTES = 180
 # Rattrapage au demarrage du worker (A VALIDER)
@@ -784,8 +779,6 @@ WATCH_FIT = 50  # Client Fit minimal d'une compatibilite moyenne (A VALIDER)
 DELAI_RETRAIT_JOURS = 21  # retrait d'une tendance trop tard, en jours (A VALIDER)
 INSPIRATION_CONFIANCE_MIN = 50  # confiance minimale d'une tendance source d'inspiration (A VALIDER)
 CYCLE_DEFAUT_MOIS = 9
-CYCLE_MIN_MOIS = 3
-CYCLE_MAX_MOIS = 24
 # Verdict de temps : centre = (min + max) / 2 - cycle. Au dessus de GO_CENTRE_MIN : go. A partir de URGENCE_CENTRE_MIN : urgence (A VALIDER).
 GO_CENTRE_MIN = 6
 URGENCE_CENTRE_MIN = 1
@@ -821,8 +814,6 @@ INSPIRATION_ESSAIS = 2
 INSPIRATION_ALLEGATIONS = ["anti-âge", "anti-age", "booste", "guérit", "guerit", "détox", "detox", "efficace", "prouvé", "prouve"]
 INSPIRATION_ACCROCHE = "Piste à explorer :"
 INSPIRATION_AVERTISSEMENT = "À valider avec des données et un {expert}."
-INSPIRATION_FORMATS = {"food": ["infusion", "sirop", "boisson", "dessert"], "fragrance": ["accord boisé", "accord gourmand", "note de coeur"],
-                       "beauty": ["soin éclat", "sérum", "soin hydratant"]}
 
 PARAMS_A_VALIDER += [
     "SCORE_VALIDEE", "SCORE_EMERGENTE", "CONFIANCE_MIN", "OPP_MIN", "FIT_MIN", "WATCH_OPP", "WATCH_FIT",
