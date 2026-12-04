@@ -572,9 +572,13 @@ const totalSuivies = (k) => k.trends_official == null ? "ingrédients et notes s
 const badgeOrigine = (i) => i.origine === "decouverte" ? '<span class="sim" style="background:#e0f2fe;color:#0369a1">découverte</span>'
   : i.origine === "officielle" ? '<span class="sim" style="background:#ecfdf5;color:#047857">officielle</span>' : "";
 const scoreTyped = (i) => {
-  const v = i.score ?? i.latest_score?.durability;
+  const v = i.origine === "decouverte" ? i.score : (i.score ?? i.latest_score?.durability);
   if (v == null) return '<span class="na">n.d.</span>';
-  return `${Math.round(v)}<small>/100 ${i.score_type === "buzz" ? "buzz" : "ETS"}</small>`;
+  const main = `${Math.round(v)}<small>/100 ${i.score_type === "buzz" ? "buzz" : "ETS"}</small>`;
+  // RG90 : ETS d'une decouverte a cote du buzz, "Pas assez de signal" pour une serie nulle, jamais 0
+  if (i.origine !== "decouverte") return main;
+  if (i.score_ets_flag === "serie_nulle") return main + ' <small class="na">ETS : pas assez de signal</small>';
+  return i.score_ets != null ? main + ` <small>ETS ${Math.round(i.score_ets)}</small>` : main;
 };
 
 // Trois etats par ecran : chargement, vide (message lisible) et erreur (avec le code HTTP)
@@ -631,7 +635,7 @@ function renderTrends() {
   if (!state.trends.length) { $("#trends").innerHTML = '<div class="empty">Aucune tendance pour ce filtre.</div>'; return; }
   $("#trends").innerHTML = state.trends.map((i) => {
     const { trend: t, latest_score: s } = i;
-    const d = i.score ?? s?.durability, v = verdict(s?.classification);
+    const d = i.origine === "decouverte" ? i.score : (i.score ?? s?.durability), v = verdict(s?.classification);
     return `<div class="trend ${state.selected === t.id ? "active" : ""}" data-id="${esc(t.id)}">
       <div class="top"><span class="name">${esc(t.label)} ${badgeOrigine(i)}${i.statut_decouverte === "surveille" ? ' <span class="hint" style="margin:0">suivie, non confirmée</span>' : ""}</span><span class="score">${scoreTyped(i)}</span></div>
       <div class="sub">${esc(SECTORS[t.sector] || t.sector)} · <span style="color:${v.color};font-weight:600">${esc(v.fr)}</span></div>
@@ -662,6 +666,8 @@ async function selectTrend(id) {
 function renderDetail() {
   const d = state.detail, t = d.trend, sig = d.weekly_signals || [];
   const last = d.score_history?.[d.score_history.length - 1];
+  // RG90 : serie nulle sur toute la periode, la durabilite n'est pas affichee (jamais 0)
+  const serieNulle = state.trends.find(x => x.trend.id === t.id)?.score_ets_flag === "serie_nulle";
   const v = verdict(last?.classification);
   const conf = last?.confidence;
   const confTxt = conf == null ? "inconnue" : conf >= 70 ? "bonne" : conf >= 40 ? "moyenne" : "faible";
@@ -688,7 +694,7 @@ function renderDetail() {
     ${simulated ? '<div class="error" style="color:#7c3aed;background:#f1eaff">Attention : une partie des données de cette tendance est simulée.</div>' : ""}
 
     <div class="verdict">
-      <div class="big">${score(last?.durability)}<small>/100</small></div>
+      <div class="big">${serieNulle ? '<span class="na" style="font-size:18px">Pas assez de signal</span>' : score(last?.durability) + "<small>/100</small>"}</div>
       <div class="txt">${pill(last?.classification)}
         <div style="margin-top:6px">${esc(v.says)}</div>
         <div class="hint" style="margin:4px 0 0">Fiabilité de ce score : <b>${confTxt}</b>
@@ -1337,8 +1343,9 @@ function surVue(v) {
 }
 
 function renderOverview() {
-  const liste = state.trends.filter(i => i.latest_score?.durability != null);
-  const buzzOnly = state.trends.filter(i => i.score_type === "buzz");      // RG85 : decouvertes sans score ETS
+  // RG90 : une serie nulle n'a pas de durabilite affichee, jamais 0
+  const liste = state.trends.filter(i => i.latest_score?.durability != null && i.score_ets_flag !== "serie_nulle");
+  const buzzOnly = state.trends.filter(i => i.origine === "decouverte" && i.score_ets == null);      // RG85 : decouvertes sans score ETS
   if (!liste.length && !buzzOnly.length) { $("#ov-classes").innerHTML = '<div class="empty">Aucun score pour l\'instant.</div>'; $("#ov-top").innerHTML = ""; return; }
   const ordre = Object.keys(VERDICTS), compte = Object.fromEntries(ordre.map(k => [k, 0]));
   liste.forEach(i => { if (compte[i.latest_score.classification] != null) compte[i.latest_score.classification]++; });

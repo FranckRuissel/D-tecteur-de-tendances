@@ -438,6 +438,10 @@ class TrendListItem(BaseModel):
     parent_trend_id: Optional[str] = None       # tendance officielle ou de validation du concept, si elle existe
     marque: Optional[str] = None                # marque reconnue dans le terme
     analyse_ia: Optional[str] = None            # prete ou en_attente
+    # RG90 : champs ajoutes, facultatifs. Durabilite (ETS) d'une decouverte, a cote du score de buzz qui reste affiche.
+    # null quand elle n'est pas calculee ou quand la serie est nulle sur toute la periode (score_ets_flag serie_nulle)
+    score_ets: Optional[float] = None
+    score_ets_flag: Optional[str] = None
 
 
 class WeeklyPoint(BaseModel):

@@ -1056,7 +1056,7 @@ def test_rg85_aucun_champ_existant_ne_change():
             assert now[field] == annotation, name + "." + field + " a change de type"
     added = set(models.TrendListItem.model_fields) - set(CHAMPS_FIGES["TrendListItem"])
     assert added == {"origine", "score_type", "score", "statut_decouverte", "parent_trend", "parent_trend_id", "marque",
-                     "analyse_ia"}
+                     "analyse_ia", "score_ets", "score_ets_flag"}
     assert all(not models.TrendListItem.model_fields[f].is_required() for f in added)
 
 
@@ -1092,7 +1092,8 @@ def test_rg85_suivi_par_score_de_buzz_sans_toucher_au_radar(session, session_fac
         assert cands["kalamansi"]["raison"].startswith("Suivie")
 
 
-def test_rg85_un_score_ets_remplace_le_score_de_buzz(session, session_factory, discovery, monkeypatch):
+def test_rg90_le_score_de_buzz_reste_affiche_et_l_ets_va_a_cote(session, session_factory, discovery, monkeypatch):
+    # RG90 remplace la regle RG85 ou l'ETS prenait la place du score de buzz
     monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
     discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"))
     run = discover(session)
@@ -1102,7 +1103,41 @@ def test_rg85_un_score_ets_remplace_le_score_de_buzz(session, session_factory, d
     session.commit()
     with TestClient(create_app(session_factory)) as client:
         item_ = next(i for i in client.get("/api/trends", headers=H).json() if i["trend"]["id"] == tid)
-    assert item_["score_type"] == "ets" and item_["score"] == 47.5
+    buzz = candidate(session, "kalamansi").buzz_score
+    assert item_["score_type"] == "buzz" and item_["score"] == buzz
+    assert item_["score_ets"] == 47.5 and item_["score_ets_flag"] is None
+
+
+def test_rg90_serie_nulle_donne_score_ets_null_jamais_zero(session, session_factory, discovery, monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"))
+    run = discover(session)
+    tid = pipeline.candidate_trend_id(candidate(session, "kalamansi").id)
+    obs = models.SourceObservation(run_id=run.id, trend_id=tid, source_type=models.SourceType.social,
+                                   source_name="google_trends", market="FR",
+                                   collected_at=datetime(2026, 11, 12, tzinfo=timezone.utc),
+                                   status=models.SourceStatus.success, raw_payload={})
+    session.add(obs)
+    session.flush()
+    for n in range(52):      # serie presente mais nulle sur toute la periode
+        session.add(models.WeeklySignal(observation_id=obs.id, trend_id=tid, market="FR",
+                                        week=TODAY - timedelta(weeks=n), source_type=models.SourceType.social,
+                                        source_name="google_trends", signal_volume=0.0))
+    session.add(TrendScore(run_id=run.id, trend_id=tid, market=None, as_of_week=TODAY, durability=0.0,
+                           classification="Noise/Buzz", scoring_version=pipeline.primary_version()))
+    session.commit()
+    with TestClient(create_app(session_factory)) as client:
+        item_ = next(i for i in client.get("/api/trends", headers=H).json() if i["trend"]["id"] == tid)
+    assert item_["score_ets"] is None and item_["score_ets_flag"] == "serie_nulle"
+    assert item_["score_type"] == "buzz" and item_["score"] == candidate(session, "kalamansi").buzz_score
+    # une seule semaine non nulle suffit : l'ETS calcule est rendu tel quel
+    session.add(models.WeeklySignal(observation_id=obs.id, trend_id=tid, market="FR", week=TODAY - timedelta(weeks=60),
+                                    source_type=models.SourceType.social, source_name="google_trends",
+                                    signal_volume=3.0))
+    session.commit()
+    with TestClient(create_app(session_factory)) as client:
+        item_ = next(i for i in client.get("/api/trends", headers=H).json() if i["trend"]["id"] == tid)
+    assert item_["score_ets"] == 0.0 and item_["score_ets_flag"] is None
 
 
 def test_rg85_limites_par_nuit_total_et_exclusions(session, discovery, monkeypatch):

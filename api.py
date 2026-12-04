@@ -1268,29 +1268,43 @@ def create_app(session_factory=None):
         return {s.trend_id: s for s in session.scalars(select(TrendScore).where(TrendScore.id.in_(sub)))}
 
     def list_item(t, s, buzz):
-        """RG85 : element de liste avec origine, score et type de score. Un score ETS remplace le score de buzz.
-        RG86 a RG88 : statut, concept parent, marque et etat de l'analyse IA des decouvertes."""
+        """RG85 : element de liste avec origine, score et type de score.
+        RG86 a RG88 : statut, concept parent, marque et etat de l'analyse IA des decouvertes.
+        RG90 : pour une decouverte, le score de buzz reste le score affiche et l'ETS va dans score_ets. Une serie
+        entierement a zero donne score_ets null et le flag serie_nulle, jamais 0 (RG05)."""
         durability = s.durability if s is not None else None
         decouverte = t.origine == "decouverte"
         info = buzz.get(t.id) or {}
-        score, kind = (durability, "ets") if durability is not None else ((info.get("buzz"), "buzz") if decouverte else (None, None))
+        if decouverte:
+            score, kind = info.get("buzz"), "buzz"
+        else:
+            score, kind = durability, ("ets" if durability is not None else None)
         extra = {k: info.get(k) for k in ("statut_decouverte", "parent_trend", "parent_trend_id", "marque", "analyse_ia")} \
             if decouverte else {}
+        if decouverte:
+            nulle = info.get("serie_nulle", False)
+            extra.update(score_ets=None if nulle else durability, score_ets_flag="serie_nulle" if nulle else None)
         return TrendListItem(trend=TrendOut.model_validate(t), latest_score=TrendScoreOut.model_validate(s) if s else None,
                              origine="decouverte" if decouverte else "officielle",
                              score=score, score_type=kind if score is not None else None, **extra)
 
     def buzz_scores(session):
-        """RG85, RG87, RG88 : {cand_<id>: score de buzz, statut, concept, marque, analyse} des decouvertes."""
+        """RG85, RG87, RG88 : {cand_<id>: score de buzz, statut, concept, marque, analyse} des decouvertes.
+        RG90 : serie_nulle vaut vrai quand la serie hebdomadaire existe et vaut zero sur toute la periode."""
         cands = list(session.scalars(select(TrendCandidate).where(TrendCandidate.grouping == "decouverte")))
         index, brands = pipeline.concept_index(session), pipeline.known_brands()
         tracked = [pipeline.candidate_trend_id(c.id) for c in cands if c.status in pipeline.TRACKED_STATUSES]
         ready = pipeline.analysis_ready(session, tracked)
+        maxima = dict(session.execute(
+            select(WeeklySignal.trend_id, func.max(WeeklySignal.signal_volume))
+            .where(WeeklySignal.trend_id.in_(tracked), WeeklySignal.signal_volume.is_not(None))
+            .group_by(WeeklySignal.trend_id)).all()) if tracked else {}
         out = {}
         for c in cands:
             tid = pipeline.candidate_trend_id(c.id)
             out[tid] = {"buzz": c.buzz_score, "statut_decouverte": c.status,
                         "analyse_ia": "prete" if tid in ready else "en_attente",
+                        "serie_nulle": tid in maxima and maxima[tid] == 0,
                         **pipeline.discovery_meta(c.display_term or c.ngram, c.sector, index, brands)}
         return out
 

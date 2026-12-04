@@ -167,7 +167,7 @@ Ajouts sans changement des routes existantes.
 
 Découvertes suivies (RG85), champs facultatifs ajoutés sans rien changer aux champs existants :
 
-- Chaque élément de `GET /api/trends` et de `top_trends` dans `GET /api/dashboard` porte `origine` (`officielle` ou `decouverte`), `score` (0 à 100, `null` si inconnu) et `score_type` (`ets` : score calculé par la chaîne officielle, ETS puis durabilité, ou `buzz` : score de buzz de la découverte tant qu'aucun score ETS n'existe). Le champ existant `trend.origine` garde ses valeurs (`surveillance`, `decouverte`).
+- Chaque élément de `GET /api/trends` et de `top_trends` dans `GET /api/dashboard` porte `origine` (`officielle` ou `decouverte`), `score` (0 à 100, `null` si inconnu) et `score_type` (`ets` : score calculé par la chaîne officielle, ETS puis durabilité, ou `buzz` : score de buzz, toujours utilisé pour une découverte depuis RG90, sa durabilité étant dans `score_ets`). Le champ existant `trend.origine` garde ses valeurs (`surveillance`, `decouverte`).
 - `kpis` de `GET /api/dashboard` porte `trends_official` et `trends_discovered`, avec `trends_tracked = trends_official + trends_discovered`.
 - Une découverte dont le score de buzz dépasse 30 passe au statut `surveille` dans `GET /api/candidates` et entre dans les tendances suivies, au plus 10 nouvelles par nuit et 40 en tout. À 30 ou moins, elle reste au statut `candidat`, comme avant. La confirmation (`suivi`) exige toujours plus de 60 et 2 familles de sources.
 - « À surveiller » désigne les tendances classées `Weak Signal` (score de 40 à 59). `kpis.watchlist` compte les couples client et tendance en veille, affichés « pistes client en veille ».
@@ -175,6 +175,7 @@ Découvertes suivies (RG85), champs facultatifs ajoutés sans rien changer aux c
 Concept, marque, statut et analyse des découvertes (RG86 à RG88), champs facultatifs :
 
 - Éléments de `GET /api/trends` d'origine `decouverte` : `statut_decouverte` (`surveille` affiché « Suivie, non confirmée », `suivi` confirmée, `publie`), `parent_trend` (concept parent, par exemple « Ube »), `parent_trend_id` (tendance officielle ou de validation du concept, `null` sinon), `marque` (marque reconnue dans le terme, `null` sinon), `analyse_ia` (`prete` ou `en_attente`, affiché « Analyse IA en attente »).
+- Score d'une découverte (RG90) : `score` reste le score de buzz et `score_type` vaut `buzz`. La durabilité calculée est dans `score_ets`, à côté. Quand la série hebdomadaire vaut zéro sur toute la période, `score_ets` est `null` et `score_ets_flag` vaut `serie_nulle`. Le front affiche alors « Pas assez de signal », jamais 0 (RG05). Les tendances officielles ne changent pas.
 - `GET /api/candidates` et `GET /api/v1/decouvertes` : `parent_trend`, `parent_trend_id`, `marque`. Le champ existant `marques` (nombre de marques Open Facts) ne change pas.
 - `kpis.concepts_discovered` de `GET /api/dashboard` : concepts distincts parmi les découvertes suivies (« dont N concepts distincts »).
 - L'analyse IA d'une découverte est lue dans le champ existant `narrative` de `GET /api/trends/{id}`. Elle est rédigée à chaque calcul pour 5 découvertes au plus, sans chiffre inventé (RG18), avec le modèle de repli si le LLM échoue.
