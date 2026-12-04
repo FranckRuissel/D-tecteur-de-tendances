@@ -4655,6 +4655,17 @@
        }
       ],
       "title": "Trends Discovered"
+     },
+     "concepts_discovered": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Concepts Discovered"
      }
     },
     "type": "object",
@@ -4849,6 +4860,39 @@
       },
       "type": "array",
       "title": "Decisions"
+     },
+     "parent_trend": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Trend"
+     },
+     "parent_trend_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Trend Id"
+     },
+     "marque": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Marque"
      }
     },
     "type": "object",
@@ -9563,6 +9607,39 @@
       },
       "type": "array",
       "title": "Decisions"
+     },
+     "parent_trend": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Trend"
+     },
+     "parent_trend_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Trend Id"
+     },
+     "marque": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Marque"
      }
     },
     "type": "object",
@@ -9679,6 +9756,61 @@
        }
       ],
       "title": "Score"
+     },
+     "statut_decouverte": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Statut Decouverte"
+     },
+     "parent_trend": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Trend"
+     },
+     "parent_trend_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Trend Id"
+     },
+     "marque": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Marque"
+     },
+     "analyse_ia": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Analyse Ia"
      }
     },
     "type": "object",

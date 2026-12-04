@@ -1268,18 +1268,31 @@ def create_app(session_factory=None):
         return {s.trend_id: s for s in session.scalars(select(TrendScore).where(TrendScore.id.in_(sub)))}
 
     def list_item(t, s, buzz):
-        """RG85 : element de liste avec origine, score et type de score. Un score ETS remplace le score de buzz."""
+        """RG85 : element de liste avec origine, score et type de score. Un score ETS remplace le score de buzz.
+        RG86 a RG88 : statut, concept parent, marque et etat de l'analyse IA des decouvertes."""
         durability = s.durability if s is not None else None
         decouverte = t.origine == "decouverte"
-        score, kind = (durability, "ets") if durability is not None else ((buzz.get(t.id), "buzz") if decouverte else (None, None))
+        info = buzz.get(t.id) or {}
+        score, kind = (durability, "ets") if durability is not None else ((info.get("buzz"), "buzz") if decouverte else (None, None))
+        extra = {k: info.get(k) for k in ("statut_decouverte", "parent_trend", "parent_trend_id", "marque", "analyse_ia")} \
+            if decouverte else {}
         return TrendListItem(trend=TrendOut.model_validate(t), latest_score=TrendScoreOut.model_validate(s) if s else None,
                              origine="decouverte" if decouverte else "officielle",
-                             score=score, score_type=kind if score is not None else None)
+                             score=score, score_type=kind if score is not None else None, **extra)
 
     def buzz_scores(session):
-        """RG85 : {cand_<id>: score de buzz} des decouvertes."""
-        return {pipeline.candidate_trend_id(c.id): c.buzz_score for c in session.scalars(
-            select(TrendCandidate).where(TrendCandidate.grouping == "decouverte"))}
+        """RG85, RG87, RG88 : {cand_<id>: score de buzz, statut, concept, marque, analyse} des decouvertes."""
+        cands = list(session.scalars(select(TrendCandidate).where(TrendCandidate.grouping == "decouverte")))
+        index, brands = pipeline.concept_index(session), pipeline.known_brands()
+        tracked = [pipeline.candidate_trend_id(c.id) for c in cands if c.status in pipeline.TRACKED_STATUSES]
+        ready = pipeline.analysis_ready(session, tracked)
+        out = {}
+        for c in cands:
+            tid = pipeline.candidate_trend_id(c.id)
+            out[tid] = {"buzz": c.buzz_score, "statut_decouverte": c.status,
+                        "analyse_ia": "prete" if tid in ready else "en_attente",
+                        **pipeline.discovery_meta(c.display_term or c.ngram, c.sector, index, brands)}
+        return out
 
     def hidden_candidates(session):
         """RG44 : un candidat au statut candidat ou rejete n'est pas encore une tendance a montrer."""
@@ -1338,7 +1351,10 @@ def create_app(session_factory=None):
         last_run = session.scalar(select(Run).order_by(Run.id.desc()).limit(1))
         top = sorted(scores.values(), key=lambda s: (s.durability is not None, s.durability or 0), reverse=True)[:5]
         buzz = buzz_scores(session)
-        discovered = sum(1 for t in trends.values() if t.origine == "decouverte")      # RG85
+        found = [t for t in trends.values() if t.origine == "decouverte"]
+        discovered = len(found)      # RG85
+        # RG87 : un concept par parent reconnu, sinon le terme lui-meme
+        concepts = len({(buzz.get(t.id) or {}).get("parent_trend") or t.label.lower() for t in found})
         return DashboardOut(
             kpis=DashboardKpis(
                 trends_tracked=len(trends),
@@ -1351,6 +1367,7 @@ def create_app(session_factory=None):
                 last_run_finished_at=last_run.finished_at if last_run else None,
                 trends_official=len(trends) - discovered,
                 trends_discovered=discovered,
+                concepts_discovered=concepts,
             ),
             top_trends=[list_item(trends[s.trend_id], s, buzz) for s in top],
             alerts=alerts[:5],

@@ -1008,6 +1008,8 @@ DISCOVERY_STOPWORDS = [
     "recette", "recettes", "facile", "tendance", "tendances", "test", "avis", "meilleur", "meilleure", "jour"]
 # RG77 marques exclues de la decouverte, fichier modifiable, alimente par les rejets "marque" de la relecture
 BRANDS_EXCLUDED_PATH = str(DATA_DIR / "marques_exclues.txt")
+# RG87 : marques reconnues pour l'attribution (colonne Marques), jamais pour exclure un terme
+BRANDS_KNOWN_PATH = str(DATA_DIR / "marques_connues.txt")
 # RG78 decouverte GDELT : titres d'articles des 7 derniers jours, une requete par secteur (1 requete toutes les
 # GDELT["pause_seconds"]). Termes extraits comme pour la presse (RG73).
 DISCOVERY_GDELT_QUERIES = {
@@ -1044,6 +1046,11 @@ DISCOVERY_WIKI_HISTORY_START = "2015-07-01"
 DISCOVERY_MIN_WEEKS_FOR_VALIDATED = int(os.getenv("DISCOVERY_MIN_WEEKS_FOR_VALIDATED", "8"))
 # RG62 etapes executees chaque jour pour les seuls termes promus
 DISCOVERY_SCORING_STEPS = ["score_ets", "score_durability", "status"]
+# RG86 : semaines de signal minimum pour la prevision, le bon moment et le resume IA d'une tendance.
+# En dessous, la tendance est ignoree par ces etapes avec le drapeau "historique insuffisant" (A VALIDER)
+HISTORY_MIN_WEEKS = int(os.getenv("HISTORY_MIN_WEEKS", "8"))
+# RG88 : analyses IA courtes de decouvertes suivies au plus par calcul, les mieux notees sans analyse d'abord (A VALIDER)
+DISCOVERY_ANALYSIS_PER_RUN = int(os.getenv("DISCOVERY_ANALYSIS_PER_RUN", "5"))
 DISCOVERY_SOURCE_LABELS = {"google_daily": "recherches du jour Google", "google_rising": "requêtes Google en hausse",
                            "wikipedia_top": "Wikipedia", "facts_food": "produits alimentaires récents",
                            "facts_beauty": "produits beauté récents", "pinterest": "Pinterest"}

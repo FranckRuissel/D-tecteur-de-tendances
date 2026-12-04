@@ -406,6 +406,7 @@
       <div class="card"><h2>Répartition des tendances</h2><p class="hint">Nombre de tendances par catégorie de score.</p><div id="ov-classes"></div></div>
       <div class="card"><h2>Les plus durables</h2><p class="hint">Cliquer pour ouvrir la fiche.</p><div id="ov-top"></div></div>
     </div>
+    <div class="card"><h2>Découvertes suivies</h2><p class="hint">Triées par score. « Suivie, non confirmée » : score de buzz au-dessus de 30, confirmation à plus de 60 avec 2 familles de sources.</p><div id="ov-dec"></div></div>
   </div>
 
   <div class="view" id="view-v1tab">
@@ -565,7 +566,8 @@ const surveiller = () => state.trends.filter(i => i.latest_score?.classification
 const SURV_LIB = `<span title="${SURV_BULLE}" style="cursor:help;border-bottom:1px dotted">à surveiller ⓘ</span>`;
 // RG85 : total des tendances suivies, officielles et decouvertes
 const totalSuivies = (k) => k.trends_official == null ? "ingrédients et notes surveillés"
-  : `${k.trends_official} officielles + ${k.trends_discovered} découvertes = ${k.trends_tracked}`;
+  : `${k.trends_official} officielles + ${k.trends_discovered} découvertes = ${k.trends_tracked}`
+    + (k.concepts_discovered != null && k.trends_discovered ? `, dont ${k.concepts_discovered} concepts distincts` : "");
 // RG85 : origine et score avec son type (ETS ou buzz), champs facultatifs de /api/trends
 const badgeOrigine = (i) => i.origine === "decouverte" ? '<span class="sim" style="background:#e0f2fe;color:#0369a1">découverte</span>'
   : i.origine === "officielle" ? '<span class="sim" style="background:#ecfdf5;color:#047857">officielle</span>' : "";
@@ -631,7 +633,7 @@ function renderTrends() {
     const { trend: t, latest_score: s } = i;
     const d = i.score ?? s?.durability, v = verdict(s?.classification);
     return `<div class="trend ${state.selected === t.id ? "active" : ""}" data-id="${esc(t.id)}">
-      <div class="top"><span class="name">${esc(t.label)} ${badgeOrigine(i)}</span><span class="score">${scoreTyped(i)}</span></div>
+      <div class="top"><span class="name">${esc(t.label)} ${badgeOrigine(i)}${i.statut_decouverte === "surveille" ? ' <span class="hint" style="margin:0">suivie, non confirmée</span>' : ""}</span><span class="score">${scoreTyped(i)}</span></div>
       <div class="sub">${esc(SECTORS[t.sector] || t.sector)} · <span style="color:${v.color};font-weight:600">${esc(v.fr)}</span></div>
       <div class="bar"><i style="width:${d == null ? 0 : Math.max(2, Math.min(100, d))}%;background:${v.color}"></i></div>
     </div>`;
@@ -693,7 +695,8 @@ function renderDetail() {
           ${last?.score_low != null ? ` · le vrai score se situe probablement entre ${Math.round(last.score_low)} et ${Math.round(last.score_high)}` : ""}</div>
       </div>
     </div>
-    ${summary ? `<div class="summary">${esc(summary)}<div class="who">Résumé rédigé par l'IA à partir des données</div></div>` : ""}
+    ${summary ? `<div class="summary">${esc(summary)}<div class="who">Résumé rédigé par l'IA à partir des données</div></div>`
+      : t.origine === "decouverte" ? '<div class="summary"><i>Analyse IA en attente</i><div class="who">Rédigée au prochain calcul, 5 découvertes au plus par calcul.</div></div>' : ""}
 
     <h3>Pourquoi ce score ?</h3>
     <p class="hint">Plus la barre est pleine, plus ce critère joue en faveur d'une tendance durable.</p>
@@ -995,7 +998,7 @@ function renderRadar() {
     ${state.candidates.map(c => `<tr><td><b>${esc(c.display_term || c.ngram)}</b>${c.group_label && c.group_label !== c.ngram ? `<div class="hint" style="margin:0">groupe : ${esc(c.group_label)}</div>` : ""}</td>
       <td>${esc(SECTORS[c.sector] || c.sector || "—")}</td><td class="num">${c.rise_ratio == null ? "—" : "×" + (Math.round(c.rise_ratio * 10) / 10)}</td>
       <td>${c.recent_count} <span class="hint">(avant ${c.baseline_count})</span></td><td>${c.sources.map(s => esc((SOURCES[s] || [s])[0])).join(", ")}</td>
-      <td>${esc(c.status)}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Aucune nouvelle tendance repérée.</div>';
+      <td>${esc((DEC_STATUT[c.status] || [c.status])[0])}${c.marque ? ` <span class="hint" style="margin:0">· ${esc(c.marque)}</span>` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Aucune nouvelle tendance repérée.</div>';
 }
 
 function renderRun() {
@@ -1348,6 +1351,21 @@ function renderOverview() {
   $("#ov-top").innerHTML = top.map(i => `<div class="toprow" data-id="${esc(i.trend.id)}"><div><span class="n">${esc(i.trend.label)}</span> ${badgeOrigine(i)}
     <small>${esc(SECTORS[i.trend.sector] || i.trend.sector)}</small></div><div>${pill(i.latest_score.classification)} <b style="margin-left:6px">${Math.round(i.latest_score.durability)}</b></div></div>`).join("");
   document.querySelectorAll("#ov-top [data-id]").forEach(r => r.onclick = () => { ouvrir("trends"); selectTrend(r.dataset.id); });
+  renderDecouvertesSuivies();
+}
+
+// RG85 a RG88 : decouvertes suivies, triees par score, avec statut, concept parent, marque et analyse IA
+function renderDecouvertesSuivies() {
+  const box = $("#ov-dec"); if (!box) return;
+  const dec = state.trends.filter(i => i.origine === "decouverte").sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  if (!dec.length) { box.innerHTML = '<div class="empty">Aucune découverte suivie pour l\'instant.</div>'; return; }
+  box.innerHTML = `<table><tr><th>Découverte</th><th>Concept</th><th>Marque</th><th class="num">Score</th><th>Statut</th><th>Analyse IA</th></tr>${dec.map(i => {
+    const [txt, cls] = DEC_STATUT[i.statut_decouverte] || [i.statut_decouverte || "-", ""];
+    return `<tr data-id="${esc(i.trend.id)}" style="cursor:pointer"><td><b>${esc(i.trend.label)}</b></td><td>${esc(i.parent_trend || "-")}</td>
+      <td>${esc(i.marque || "-")}</td><td class="num">${scoreTyped(i)}</td><td><span class="badge ${cls}">${esc(txt)}</span></td>
+      <td>${i.analyse_ia === "prete" ? '<span class="badge ok">prête</span>' : '<span class="hint" style="margin:0">Analyse IA en attente</span>'}</td></tr>`;
+  }).join("")}</table>`;
+  box.querySelectorAll("[data-id]").forEach(r => r.onclick = () => { ouvrir("trends"); selectTrend(r.dataset.id); });
 }
 
 // --- espace commercial (API /api/v1) -----------------------------------------------------
@@ -1544,7 +1562,8 @@ async function runAvecSources(dernier) {
 
 const DEC_SOURCES = { google_daily: "Recherches du jour Google", google_rising: "Requêtes Google en hausse", wikipedia_top: "Wikipedia",
   facts_food: "Produits alimentaires récents", facts_beauty: "Produits beauté récents", pinterest: "Pinterest" };
-const DEC_STATUT = { candidat: ["Observé", ""], suivi: ["Suivi", "ok"], publie: ["Publié", "ok"], rejete: ["Rejeté", "warn"] };
+const DEC_STATUT = { candidat: ["Observé", ""], surveille: ["Suivie, non confirmée", "warn"], suivi: ["Suivi", "ok"], publie: ["Publié", "ok"], rejete: ["Rejeté", "warn"],
+  retire: ["Retirée (sans signal)", ""], fusionne: ["Fusionnée", ""] };
 // RG63 : candidats et promotions de la découverte, avec les sources indisponibles du dernier passage
 async function loadDecouvertes(lastRunId) {
   try {
@@ -1564,7 +1583,7 @@ async function loadDecouvertes(lastRunId) {
     $("#mon-dec").innerHTML = dec.data.length ? `<table><tr><th>Terme</th><th>Domaine</th><th class="num">Score de buzz</th><th>Sources</th><th class="num">Marques</th><th>Statut</th><th>Nature</th></tr>${dec.data.map(c => {
       const [txt, cls] = DEC_STATUT[c.statut] || [c.statut, ""];
       return `<tr><td><b>${esc(c.terme)}</b></td><td>${esc({ food: "Food & Beverage", fragrance: "Fragrance", beauty: "Beauty" }[c.secteur] || c.secteur)}</td>
-        <td class="num">${score(c.score_buzz)}</td><td>${esc(c.sources.map(n => DEC_SOURCES[n] || n).join(", "))}</td><td class="num">${c.marques ?? "-"}</td>
+        <td class="num">${score(c.score_buzz)}</td><td>${esc(c.sources.map(n => DEC_SOURCES[n] || n).join(", "))}</td><td class="num">${esc(c.marque || (c.marques ?? "-"))}</td>
         <td><span class="badge ${cls}">${esc(txt)}</span></td><td>${esc(c.nature || "-")}</td></tr>`;
     }).join("")}</table>` : '<div class="empty">Aucun terme détecté pour le moment.</div>';
   } catch (e) { $("#mon-dec").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }

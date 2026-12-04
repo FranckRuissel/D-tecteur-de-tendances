@@ -733,6 +733,7 @@ def candidate_transparency(session, cands):
                                  .order_by(TrendMention.observed_on.desc(), TrendMention.id.desc())):
             mentions[m.candidate_id].append(m)
     decisions = review_decisions()
+    index, brands = concept_index(session), known_brands()      # RG87
     out = {}
     for c in cands:
         ms = mentions.get(c.id, [])
@@ -745,6 +746,7 @@ def candidate_transparency(session, cands):
                         for m in ms[:config.REVIEW_MAX_SIGNALS]],
             "raison": candidate_reason(c, families),
             "decisions": decisions.get(c.id, []),
+            **discovery_meta(c.display_term or c.ngram, c.sector, index, brands),
         }
     return out
 
@@ -791,6 +793,99 @@ def _promote(session, cand, today, status="suivi"):
 
 
 TRACKED_STATUSES = ("surveille", "suivi", "publie")
+
+
+def known_brands(path=None):
+    """RG87 : {forme normalisee: nom affiche} depuis data/marques_connues.txt ("Nom | variante"), plus les marques
+    exclues. Sert a l'attribution seulement."""
+    out = {}
+    p = Path(path or config.BRANDS_KNOWN_PATH)
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            names = [x.strip() for x in line.split("#", 1)[0].split("|") if x.strip()]
+            for n in names:
+                norm = analytics.normalize_term(n)
+                if norm:
+                    out.setdefault(norm, names[0])
+    for norm in analytics.load_brands():
+        out.setdefault(norm, norm.title())
+    return out
+
+
+def concept_index(session):
+    """RG87 : {forme normalisee: [(tendance_id, libelle, secteur)]} des tendances officielles et de validation,
+    puis des graines de requetes (sans tendance)."""
+    idx = defaultdict(list)
+    for t in session.scalars(select(Trend).where(or_(Trend.origine.is_(None), Trend.origine != "decouverte"))):
+        sector = getattr(t.sector, "value", t.sector)
+        for v in name_variants(t.label) | {analytics.normalize_term(q) for q in (t.query_terms or {}).get("google_trends", [])}:
+            if v and len(v) >= 3:
+                idx[v].append((t.id, t.label, sector))
+    for sector, seeds in config.DISCOVERY_SEEDS.items():
+        for s in seeds:
+            v = analytics.normalize_term(s)
+            if v and not idx.get(v):
+                idx[v].append((None, s, sector))
+    return idx
+
+
+def discovery_meta(term, sector, index, brands):
+    """RG87 : concept parent (meme secteur d'abord, forme la plus longue, tendance plutot que graine) et marque."""
+    norm = analytics.normalize_term(term)
+    hits = [(v, e) for v, entries in index.items() if analytics.contains_any(norm, [v]) for e in entries]
+    parent = max(hits, key=lambda h: (h[1][2] == sector, h[1][0] is not None, len(h[0])))[1] if hits else None
+    found = [n for n in brands if analytics.contains_any(norm, [n])]
+    return {"parent_trend": parent[1] if parent else None, "parent_trend_id": parent[0] if parent else None,
+            "marque": brands[max(found, key=len)] if found else None}
+
+
+def analysis_ready(session, trend_ids):
+    """RG88 : tendances qui ont deja une analyse IA rattachee a l'un de leurs scores."""
+    if not trend_ids:
+        return set()
+    scores = dict(session.execute(select(TrendScore.id, TrendScore.trend_id).where(TrendScore.trend_id.in_(trend_ids))).all())
+    if not scores:
+        return set()
+    done = session.scalars(select(Narrative.entity_id).where(Narrative.entity_type == "trend_score",
+                                                             Narrative.entity_id.in_([str(i) for i in scores])))
+    return {scores[int(i)] for i in done}
+
+
+def analyse_discoveries(session, run, today):
+    """
+    RG88 : a chaque calcul, analyse courte de DISCOVERY_ANALYSIS_PER_RUN decouvertes suivies au plus, les mieux
+    notees sans analyse d'abord. Redaction existante (agent.summarize_trend) : lecture seule, aucun SQL genere,
+    controle RG18 des chiffres, modele de repli si le LLM echoue. Rattachee au dernier score de la tendance,
+    donc lue par la fiche (GET /api/trends/{id}, champ narrative). Une erreur n'arrete jamais le calcul.
+    """
+    cands = list(session.scalars(select(TrendCandidate).where(TrendCandidate.grouping == "decouverte",
+                                                              TrendCandidate.status.in_(TRACKED_STATUSES))))
+    ids = {candidate_trend_id(c.id): c for c in cands}
+    ready = analysis_ready(session, list(ids))
+    todo = sorted((c for t, c in ids.items() if t not in ready), key=lambda c: (-(c.buzz_score or 0), c.id))
+    done, as_of = [], last_closed_week(today)
+    for cand in todo[:config.DISCOVERY_ANALYSIS_PER_RUN]:
+        tid = candidate_trend_id(cand.id)
+        ts = session.scalar(select(TrendScore).where(TrendScore.trend_id == tid).order_by(TrendScore.id.desc()).limit(1))
+        trend = session.get(Trend, tid)
+        if ts is None or trend is None:
+            continue                       # pas encore de score : l'analyse reste en attente
+        try:
+            out = agent.summarize_trend({
+                "trend": _trend_dict(trend), "classification": ts.classification, "missing": ts.missing_criteria,
+                "penalty": (ts.criteria or {}).get("_penalite", {}).get("value"),
+                "active_types": (ts.criteria or {}).get("diversite", {}).get("detail", {}).get("active_types", []),
+                "observation_weeks": (ts.criteria or {}).get("_confiance", {}).get("inputs", {}).get("observation_weeks"),
+                "evidence": build_evidence(session, tid, as_of),
+            })
+            session.add(Narrative(entity_type="trend_score", entity_id=str(ts.id), origin=out.origin,
+                                  model=out.model, content=out.content))
+            session.commit()
+            done.append(tid)
+        except Exception:                  # noqa: BLE001 : RG88, jamais de plantage du calcul
+            session.rollback()
+            logger.exception("analyse IA de %s non ecrite", tid)
+    return done
 
 
 def _excluded_term(cand, stoplist, brands):
@@ -1297,10 +1392,36 @@ def forecast_for_trend(session, trend_id, markets, seed=None):
     return out
 
 
+def short_history(session, run, step):
+    """
+    RG86 : tendances du run avec moins de HISTORY_MIN_WEEKS semaines de signal. Elles sont ignorees par la prevision,
+    le bon moment et le resume IA, et notees dans source_status._historique_insuffisant. Jamais de plantage.
+    """
+    ids = [t.id for t in _selected_trends(session, run)]
+    if not ids:
+        return set()
+    weeks = dict(session.execute(select(WeeklySignal.trend_id, func.count(func.distinct(WeeklySignal.week)))
+                                 .where(WeeklySignal.trend_id.in_(ids), WeeklySignal.signal_volume.is_not(None))
+                                 .group_by(WeeklySignal.trend_id)).all())
+    short = {t for t in ids if weeks.get(t, 0) < config.HISTORY_MIN_WEEKS}
+    if short:
+        status = dict(run.source_status or {})
+        log = dict(status.get("_historique_insuffisant") or {})
+        log["tendances"] = sorted(set(log.get("tendances") or []) | short)
+        log["semaines_min"] = config.HISTORY_MIN_WEEKS
+        log["etapes"] = sorted(set(log.get("etapes") or []) | {step})
+        status["_historique_insuffisant"] = log
+        run.source_status = status
+    return short
+
+
 def step_forecast(session, run, today):
     """RG45 : table forecasts append-only, fiabilite mesuree sur toutes les series du run (par source primaire)."""
     results = []
+    short = short_history(session, run, "forecast")      # RG86
     for trend in _selected_trends(session, run):
+        if trend.id in short:
+            continue
         markets = [r.market for r in session.scalars(select(TrendStatusRow).where(TrendStatusRow.trend_id == trend.id))]
         if config.FORECAST_MARKET_SCOPES is not None:
             markets = [m for m in markets if m in config.FORECAST_MARKET_SCOPES]
@@ -1382,7 +1503,10 @@ def _store_timing(session, run, trend_id, res, client_id=None):
 def step_score_timing(session, run, today):
     as_of = last_closed_week(today)
     cases = _cases(session)
+    short = short_history(session, run, "score_timing")      # RG86
     for trend in _selected_trends(session, run):
+        if trend.id in short:
+            continue
         signals, _ = _load_signals(session, trend.id, as_of)
         markets = tracked_markets(signals)
         series = _case_series(session, trend.sector)
@@ -1725,7 +1849,8 @@ def step_narrate(session, run, today):
                               model=out.model, content=out.content))
     scores = session.scalars(select(TrendScore).where(TrendScore.run_id == run.id, TrendScore.market.is_(None),
                                                       TrendScore.scoring_version == primary_version()))
-    for ts in list(scores)[:config.NARRATE_MAX_ITEMS]:
+    short = short_history(session, run, "narrate")      # RG86
+    for ts in [s for s in scores if s.trend_id not in short][:config.NARRATE_MAX_ITEMS]:
         trend = session.get(Trend, ts.trend_id)
         out = agent.summarize_trend({
             "trend": _trend_dict(trend), "classification": ts.classification, "missing": ts.missing_criteria,
@@ -2073,6 +2198,10 @@ def execute_run(session, run):
             t0 = time.monotonic()
             fn(session, run, today)
             steps_log[name] = round(time.monotonic() - t0, 2)
+        # RG88 : analyses IA differees des decouvertes suivies, a chaque calcul
+        analysed = analyse_discoveries(session, run, today) if config.DISCOVERY_ENABLED else []
+        if analysed:
+            run.source_status = {**(run.source_status or {}), "_analyses_ia": analysed}
         run.status = RunStatus.SUCCESS
         # RG32 : seules les alertes RG13 sont notifiees (dry_run par defaut)
         notify_alerts(session, run)

@@ -10,7 +10,7 @@ Ce tableau sert à préparer un usage commercial. Il ne remplace pas un avis jur
 | Open Food Facts | API publique | Oui | Licence ODbL : citation et partage à l'identique de la base dérivée | à vérifier |
 | Open Beauty Facts | API publique | Oui | Licence ODbL, comme Open Food Facts | à vérifier |
 | OpenAlex | API publique | Oui | Données CC0. Source reportée dans cette version | à vérifier |
-| Presse professionnelle (RSS) | flux RSS activés un par un | Selon chaque éditeur | Titres et liens seulement, jamais le texte complet. Conditions propres à chaque site | à vérifier, flux par flux |
+| Presse professionnelle (RSS) | flux RSS, aucun activé | Non établi | Vérification du 2026-12-04 : aucun des 10 flux n'est clairement autorisé. Food Dive interdit le data mining, Personal Care Magazine et Premium Beauty News interdisent l'usage commercial et les bases de données, Cosmetics Business exige une licence, FoodNavigator, BeverageDaily, Food Business News et Perfumer & Flavorist n'ont pas de conditions lisibles. Détail dans `data/seed/rss_feeds.json` | refusés, licence à demander |
 | YouTube | YouTube Data API v3, clé du client | Oui dans le cadre des conditions de l'API | Quota de 10 000 unités par jour. Règles d'affichage et de conservation des données de l'API | à vérifier |
 | Pinterest Trends | API Pinterest, jeton d'application approuvée | Selon l'accord de l'application | Accès soumis à validation par Pinterest | à vérifier |
 | TikTok Creative Center | aucun, source désactivée | Non | Pas d'API ouverte. Le scraping n'est pas utilisé | désactivée |

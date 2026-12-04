@@ -432,6 +432,12 @@ class TrendListItem(BaseModel):
     origine: Optional[str] = None
     score_type: Optional[str] = None
     score: Optional[float] = None
+    # RG85 a RG88 : champs ajoutes, facultatifs, pour les decouvertes seulement
+    statut_decouverte: Optional[str] = None     # surveille (suivie, non confirmee), suivi (confirmee), publie
+    parent_trend: Optional[str] = None          # concept parent (matcha, ube, pistache...)
+    parent_trend_id: Optional[str] = None       # tendance officielle ou de validation du concept, si elle existe
+    marque: Optional[str] = None                # marque reconnue dans le terme
+    analyse_ia: Optional[str] = None            # prete ou en_attente
 
 
 class WeeklyPoint(BaseModel):
@@ -592,6 +598,8 @@ class DashboardKpis(BaseModel):
     # RG85 : champs ajoutes, facultatifs. trends_tracked = trends_official + trends_discovered
     trends_official: Optional[int] = None
     trends_discovered: Optional[int] = None
+    # RG87 : concepts distincts parmi les decouvertes suivies
+    concepts_discovered: Optional[int] = None
 
 
 class DashboardOut(BaseModel):
@@ -886,6 +894,10 @@ class TrendCandidateOut(ORMModel):
     signaux: list[dict[str, Any]] = Field(default_factory=list)
     raison: Optional[str] = None
     decisions: list[dict[str, Any]] = Field(default_factory=list)
+    # RG87 : concept parent et marque reconnue, facultatifs
+    parent_trend: Optional[str] = None
+    parent_trend_id: Optional[str] = None
+    marque: Optional[str] = None
 
 
 class CandidatePatch(BaseModel):
@@ -1814,6 +1826,10 @@ class Decouverte(BaseModel):
     signaux: list[dict[str, Any]] = Field(default_factory=list)
     raison: Optional[str] = None
     decisions: list[dict[str, Any]] = Field(default_factory=list)
+    # RG87 : concept parent et marque reconnue, facultatifs
+    parent_trend: Optional[str] = None
+    parent_trend_id: Optional[str] = None
+    marque: Optional[str] = None
 
 
 class TendanceFiche(TendanceAllegee):

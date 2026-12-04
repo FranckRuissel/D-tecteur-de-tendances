@@ -356,8 +356,11 @@ def extract_terms(texts, source, today, market):
 # --- RG72 YouTube : videos publiees ces 7 derniers jours, titres et tags ---------------------------------
 
 def _youtube_queries(today):
-    """Requetes du jour : la liste de tous les secteurs tourne pour repartir les recherches sur plusieurs jours."""
-    pairs = [(sector, q) for sector, qs in config.DISCOVERY_YOUTUBE_QUERIES.items() for q in qs]
+    """Requetes du jour : la liste tourne pour repartir les recherches sur plusieurs jours.
+    RG89 : secteurs entrelaces (food, beaute, parfum, food...) pour qu'un budget court couvre chaque secteur."""
+    from itertools import zip_longest
+    groups = [[(sector, q) for q in qs] for sector, qs in config.DISCOVERY_YOUTUBE_QUERIES.items()]
+    pairs = [p for row in zip_longest(*groups) for p in row if p]
     if not pairs:
         return []
     n = min(config.DISCOVERY_YOUTUBE_QUERIES_PER_DAY, len(pairs))

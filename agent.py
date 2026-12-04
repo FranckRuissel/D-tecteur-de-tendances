@@ -246,8 +246,10 @@ def _summary_template(ctx):
     if ctx.get("penalty"):
         explanation += " Pic isolé détecté, pénalité événementielle appliquée."
     return TrendSummaryContent(
-        summary=ctx["trend"]["label"] + " (" + str(ctx["trend"]["sector"]) + "), observé sur "
-                + str(ctx.get("observation_weeks") or 0) + " semaines.",
+        # RG05, RG88 : duree inconnue ecrite comme telle, jamais 0
+        summary=ctx["trend"]["label"] + " (" + str(ctx["trend"]["sector"]) + "), "
+                + ("observé sur " + str(ctx["observation_weeks"]) + " semaines." if ctx.get("observation_weeks")
+                   else "durée d'observation encore inconnue."),
         durability_explanation=explanation,
         cited_evidence_ids=[e["evidence_id"] for e in ctx.get("evidence", [])][:3],
     )

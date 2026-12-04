@@ -1055,7 +1055,8 @@ def test_rg85_aucun_champ_existant_ne_change():
             assert field in now, name + "." + field + " a disparu"
             assert now[field] == annotation, name + "." + field + " a change de type"
     added = set(models.TrendListItem.model_fields) - set(CHAMPS_FIGES["TrendListItem"])
-    assert added == {"origine", "score_type", "score"}
+    assert added == {"origine", "score_type", "score", "statut_decouverte", "parent_trend", "parent_trend_id", "marque",
+                     "analyse_ia"}
     assert all(not models.TrendListItem.model_fields[f].is_required() for f in added)
 
 
@@ -1144,3 +1145,73 @@ def test_rg85_une_decouverte_deja_scoree_est_suivie_sans_nouvelle_mention(sessio
     assert candidate(session, "kalamansi").status == "surveille"
     discover(session, TODAY + timedelta(days=config.DISCOVERY_WINDOW_DAYS + 2))      # score trop ancien : rien de plus
     assert candidate(session, "kalamansi").status == "surveille"
+
+
+def test_rg86_calcul_complet_avec_decouverte_sans_historique(session, discovery, monkeypatch):
+    """RG86 : une decouverte suivie sans historique traverse toutes les etapes sans plantage."""
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    discovery["r"] = results(item("kalamansi", "youtube", ratio=6.0, sector="food_beverage"))
+    discover(session)
+    tid = pipeline.candidate_trend_id(candidate(session, "kalamansi").id)
+    run = pipeline.run_now(session, requested_by="test", as_of_date=TODAY.isoformat(),
+                           skip_steps=["collect", "flatten", "normalize", "discover"])
+    assert run.status == RunStatus.SUCCESS, run.error
+    steps = run.source_status["_steps"]
+    assert all(isinstance(v, (int, float)) for k, v in steps.items() if k not in ("collect", "flatten", "normalize", "discover"))
+    history = run.source_status.get("_historique_insuffisant") or {}
+    assert tid in history.get("tendances", [])
+
+
+
+# --- RG87 a RG89 : concept parent, marque, analyse IA differee, YouTube alimentaire ---------------------
+
+def test_rg87_concept_parent_et_marque(session, session_factory, discovery, monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    discovery["r"] = results(item("dairy queen ube", "google_rising", ratio=6.0, sector="food_beverage"),
+                             item("redbull pistachio berries", "google_rising", ratio=6.0, sector="food_beverage"),
+                             item("ube creamer", "google_rising", ratio=6.0, sector="food_beverage"),
+                             item("kalamansi", "google_rising", ratio=6.0, sector="food_beverage"))
+    discover(session)
+    index, brands = pipeline.concept_index(session), pipeline.known_brands()
+    meta = lambda term: pipeline.discovery_meta(term, "food_beverage", index, brands)
+    assert meta("dairy queen ube")["marque"] == "Dairy Queen" and meta("dairy queen ube")["parent_trend_id"] == "food_ube"
+    assert meta("redbull pistachio berries")["marque"] == "Red Bull"
+    assert meta("redbull pistachio berries")["parent_trend_id"] == "food_pistachio"      # meme secteur que la note parfum
+    assert meta("kalamansi") == {"parent_trend": None, "parent_trend_id": None, "marque": None}
+    with TestClient(create_app(session_factory)) as client:
+        items = {i["trend"]["label"]: i for i in client.get("/api/trends", headers=H).json() if i["origine"] == "decouverte"}
+        assert items["dairy queen ube"]["marque"] == "Dairy Queen" and items["ube creamer"]["parent_trend_id"] == "food_ube"
+        assert items["ube creamer"]["statut_decouverte"] == "surveille" and items["ube creamer"]["analyse_ia"] == "prete"      # RG88 : redigee dans le meme calcul
+        k = client.get("/api/dashboard", headers=H).json()["kpis"]
+        assert k["trends_discovered"] == 4 and k["concepts_discovered"] == 3          # ube, pistache, kalamansi
+        cands = {c["ngram"]: c for c in client.get("/api/candidates", headers=H).json()}
+        assert cands["dairy queen ube"]["marque"] == "Dairy Queen" and cands["dairy queen ube"]["parent_trend"] == "Ube"
+        dec = {d["terme"]: d for d in client.get("/api/v1/decouvertes?limit=50", headers=H).json()["data"]}
+        assert dec["dairy queen ube"]["marque"] == "Dairy Queen" and dec["dairy queen ube"]["marques"] is None
+
+
+def test_rg88_analyse_ia_differee_cinq_au_plus(session, session_factory, discovery, monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_TRACK_MIN", 30.0)
+    monkeypatch.setattr(config, "DISCOVERY_ANALYSIS_PER_RUN", 2)
+    words = ["kalamansi", "sudachi", "calamondin"]
+    discovery["r"] = results(*[item(w, "youtube", ratio=6.0, sector="food_beverage") for w in words])
+    run = discover(session)
+    analysed = run.source_status.get("_analyses_ia") or []
+    assert len(analysed) == 2                                          # plafond par calcul
+    run2 = discover(session)
+    assert len(run2.source_status.get("_analyses_ia") or []) == 1      # la derniere en attente, les autres gardees
+    with TestClient(create_app(session_factory)) as client:
+        tid = analysed[0]
+        fiche = client.get("/api/trends/" + tid, headers=H).json()
+        summary = fiche["narrative"]["content"]["summary"]
+        assert summary and " 0 semaines" not in summary                # RG05 : jamais 0 pour une duree inconnue
+        assert fiche["narrative"]["origin"] == "template"              # LLM coupe dans les tests : modele de repli
+        items = [i for i in client.get("/api/trends", headers=H).json() if i["origine"] == "decouverte"]
+        assert all(i["analyse_ia"] == "prete" for i in items)
+
+
+def test_rg89_youtube_entrelace_les_secteurs(monkeypatch):
+    monkeypatch.setattr(config, "DISCOVERY_YOUTUBE_QUERIES_PER_DAY", 3)
+    for offset in range(6):
+        sectors = [s for s, _q in trending._youtube_queries(TODAY + timedelta(days=offset))]
+        assert len(set(sectors)) == 3                                  # un budget de 3 couvre food, beaute et parfum
