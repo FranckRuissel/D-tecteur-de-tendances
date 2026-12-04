@@ -37,7 +37,8 @@ services:
       # RG55 : 1 sert les JSON de data/seed/maquette sur /api/v1 (donnees_simulees = true). Lancer : DONNEES_SIMULEES=1 docker compose up -d api
       DONNEES_SIMULEES: "${DONNEES_SIMULEES:-0}"
     ports:
-      - "8000:8000"
+      # Publiee sur cette machine seulement. Pour un acces reseau, passer par un proxy HTTPS
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy

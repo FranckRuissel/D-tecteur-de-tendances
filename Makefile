@@ -21,7 +21,7 @@ RUN     := $(COMPOSE) run --rm worker
 
 INGEST_ARGS := $(if $(SOURCES),--sources $(SOURCES)) $(if $(TRENDS),--trends $(TRENDS))
 
-.PHONY: regles rapport sauvegarde help up upgrade build run ingest ingest-full flatten digest send doctor ets-calibrate purge purge-dry-run test
+.PHONY: droits-volumes regles rapport sauvegarde help up upgrade build run ingest ingest-full flatten digest send doctor ets-calibrate purge purge-dry-run test
 
 help:
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -81,3 +81,6 @@ sauvegarde: ## Sauvegarde la base locale et les fichiers de suivi dans sauvegard
 	$(COMPOSE) exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Fc' > $(SAUVEGARDE)/base_locale.dump
 	tar czf $(SAUVEGARDE)/suivi.tgz data/suivi data/marques_exclues.txt data/regles.toml data/seed/radar_stoplist.txt
 	@ls -l $(SAUVEGARDE)
+
+droits-volumes: ## Une seule fois apres le passage au compte app : rend les volumes existants inscriptibles
+	$(COMPOSE) run --rm --no-deps -u root worker chown -R app:app /app/data/cache /app/data/outbox
