@@ -422,13 +422,19 @@ def fake_gt(monkeypatch):
 
 
 def test_csv_prerempli_sans_invention():
+    import csv as _csv
     cases, skipped = runner.load_cases()
-    # Seul Dubai Chocolate a une date citee par l'equipe
-    assert [c["term"] for c in cases] == ["dubai chocolate"]
-    assert cases[0]["as_of"] == date(2023, 12, 31)
-    assert cases[0]["label"] == "buzz"
-    # 7 cas sans date, k-beauty sans label ni date (phase C), ligne TODO
-    assert len(skipped) == 9
+    by_term = {c["term"]: c for c in cases}
+    # Dubai Chocolate : date citee par l'equipe, inchangee
+    assert by_term["dubai chocolate"]["as_of"] == date(2023, 12, 31) and by_term["dubai chocolate"]["label"] == "buzz"
+    # RG84 : les autres dates sont calculees sur Wikipedia, la regle est ecrite dans les notes
+    rows = {r["term"]: r for r in _csv.DictReader(open(config.DATA_DIR / "validation_cases.csv", encoding="utf-8"))}
+    for term, row in rows.items():
+        if term in ("dubai chocolate", "TODO") or not row["as_of_date"]:
+            continue
+        assert "mediane des 26 semaines precedentes" in row["notes"] and row["as_of_date"] in row["notes"]
+    assert rows["k-beauty"]["label"] == "durable" and "a confirmer par l'equipe" in rows["k-beauty"]["notes"]
+    assert [s["term"] for s in skipped] == ["TODO"]
 
 
 def test_aucune_fuite_temporelle(fake_gt):
@@ -618,8 +624,14 @@ def test_cusum_detecte_le_debut():
     assert out["start_week"] is not None and out["start_week"] >= _WEEKS[28].isoformat()
 
 
-def test_backtest_compare_v1_v2(fake_gt):
-    report = runner.compare_versions()
+def test_backtest_compare_v1_v2(fake_gt, tmp_path):
+    # RG84 : le vrai fichier porte maintenant des dates, ce test garde son fichier fixe (cas sans date = manquante)
+    cases = tmp_path / "validation_cases.csv"
+    cases.write_text("term,sector,label,as_of_date,notes,market\n"
+                     "yuzu,food_beverage,durable,,sans date,FR\n"
+                     "dubai chocolate,food_beverage,buzz,2023-12,date au mois,\n"
+                     "k-beauty,beauty,,,sans label ni date,\n", encoding="utf-8")
+    report = runner.compare_versions(path=cases)
     by_term = {r["term"]: r for r in report["cases"]}
     assert set(by_term) == {"yuzu", "dubai chocolate", "k-beauty"}
     assert by_term["yuzu"]["market"] == "FR" and "manquante" in by_term["yuzu"]["status"]
@@ -1270,3 +1282,42 @@ def test_rg55_contexte_par_defaut_et_periodes():
 def test_rg55_etiquettes_calculees_depuis_la_date_de_debut():
     et = scoring.etiquettes_serie(_date(2023, 11, 27), 156)
     assert [(e["index"], e["texte"]) for e in et] == [(0, "nov. 2023"), (78, "mai 2025"), (155, "nov. 2026")]
+
+
+# --- RG84 : backtest avec Wikipedia comme seule source d'historique ------------------------------
+
+def test_rg84_backtest_wikipedia_tronque_et_signale_la_source(monkeypatch):
+    as_of = date(2020, 6, 28)
+    seen = []
+
+    def fake_json(url, params=None, **kw):
+        seen.append(url)
+        if "api.php" in url:
+            return {"query": {"pages": {"1": {"title": "Oat milk"}}}}, 1
+        start, day, items = date(2017, 7, 3), None, []
+        for i in range(7 * 200):
+            day = start + timedelta(days=i)
+            items.append({"timestamp": day.strftime("%Y%m%d") + "00", "views": 100 + i // 7})
+        return {"items": items}, 1
+    monkeypatch.setattr(collect, "http_get_json", fake_json)
+    monkeypatch.setattr(collect, "_sleep", lambda s: None)
+    case = {"term": "oat milk", "sector": "food_beverage", "label": "durable", "as_of": as_of}
+    out = runner.score_case(case, "wikipedia_pageviews")
+    assert out["source"] == "wikipedia_pageviews" and out["article"] == "Oat milk"
+    assert out["last_signal_week"] <= as_of
+    payload = runner.truncate_wikipedia({"series": [{"points": [{"date": "2020-06-28", "views": 1},
+                                                                 {"date": "2020-06-29", "views": 9}]}]}, as_of)
+    assert [p["date"] for p in payload["series"][0]["points"]] == ["2020-06-28"]
+    report = runner.run_backtest([case], "wikipedia_pageviews")
+    assert report["source_historique"] == "wikipedia_pageviews" and "une seule source" in report["avertissement_source"]
+    assert "avertissement_source" not in runner.run_backtest([], "google_trends")
+
+
+def test_rg84_cas_non_mesurable_sans_chiffre(monkeypatch, capsys):
+    monkeypatch.setattr(runner, "wiki_article", lambda term: "Dubai chocolate")
+    old = {"term": "dubai chocolate", "sector": "food_beverage", "label": "buzz", "as_of": date(2015, 1, 31)}
+    out = runner.score_case(old, "wikipedia_pageviews")
+    assert out["durability"] is None and "avant le debut" in out["error"]
+    runner.print_cases([{**out, "as_of": out["as_of"].isoformat()}])
+    line = capsys.readouterr().out.splitlines()[1]
+    assert "non mesurable" in line and not any(ch.isdigit() for ch in line.split("non mesurable")[1])
